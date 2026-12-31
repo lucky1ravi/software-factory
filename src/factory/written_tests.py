@@ -133,7 +133,7 @@ class Bench:
         while waiting and sum(entry["usd"] for entry in played.values()) < max_usd:
             now, waiting = waiting[:at_once], waiting[at_once:]
             with ThreadPoolExecutor(at_once) as pool:
-                results = pool.map(lambda case: self.play(cases, case), now)
+                results = pool.map(lambda case: self.play(cases, case, max_usd), now)
             played |= {
                 case.name: entry for case, entry in zip(now, results, strict=True)
             }
@@ -141,11 +141,11 @@ class Bench:
                 break
         return played
 
-    def play(self, cases: CaseSet, case: Case) -> dict[str, Any]:
+    def play(self, cases: CaseSet, case: Case, max_usd: float) -> dict[str, Any]:
         """One case, from the request to the graded document."""
         records = Records(self.out / case.name / "runs")
         desk = connect(self.factory, self.workflow, self.apps, records)
-        run = _open(desk, cases, case)
+        run = _open(desk, cases, case, max_usd)
         sessions = self._work(desk, run, case)
         state, files = records.load(run), _documents(records.folder(run))
         if case.right["document"] == DECISIONS:
@@ -242,18 +242,22 @@ class Bench:
         return self.claude.ask(Question(GRADER_MODEL, text, GRADER_FORM, usd=1.0))
 
 
-def _open(desk: Desk, cases: CaseSet, case: Case) -> str:
+def _open(desk: Desk, cases: CaseSet, case: Case, max_usd: float) -> str:
     """Start a run that has only the steps to test, and gets the case's files."""
     size = _size(case) if cases.app else "M"
-    limit = desk.flow.workflow.limits.runs[size]
+    limits = desk.flow.workflow.limits
+    limit, route = limits.runs[size], _steps(desk, cases)
+    # The test's money, and in any case enough for every try of this one case.
+    agents = [desk.engine.factory.agents[step.name] for step in route]
+    enough = limits.tries * sum(spec.usd[size] for spec in agents)
     state = RunState(
         run_id=f"test-{case.name}",
         started_by=CLIENT,
         started_at=desk.flow.now(),
         source="a test",
-        limit_usd=limit.usd,
+        limit_usd=min(limit.usd, max(max_usd, enough)),
         limit_hours=limit.hours,
-        route=_steps(desk, cases),
+        route=route,
         size=size,
         app=cases.app,
     )

@@ -22,14 +22,13 @@ def split_skill(text: str) -> tuple[dict[str, str], str]:
 
 
 def worker_text(spec: AgentSpec, skill: str) -> str:
-    """The worker file: the same instructions, plus model, tools and turns."""
+    """The worker file: the same instructions, plus model and tools."""
     header, body = split_skill(skill)
     fields = {
         "name": spec.name,
         "description": header["description"],
         "model": spec.model,
         "tools": ", ".join(spec.tools),
-        "maxTurns": spec.turns,
     }
     front = yaml.safe_dump(fields, sort_keys=False, width=10_000)
     return f"---\n{front}---\n\n{body}"

@@ -3,7 +3,6 @@ name: product-analyst
 description: Turns a sorted request into a one-page brief with questions, and then into requirements that can be tested. Use after the intake.
 model: claude-sonnet-5-6
 tools: Read, Write, Edit
-maxTurns: 40
 ---
 
 # Product Analyst

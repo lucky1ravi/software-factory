@@ -1,7 +1,9 @@
 # Who the agents are, what each one gets, and what it hands over.
 # An agent counts as built once agents/<name>.md exists.
 #
-#   usd       the most that one attempt may cost, by size of run
+#   usd       what one attempt counts as while it works, or when it never says what it
+#             used, by size of run. It doesn't stop the agent: no agent has a limit of its
+#             own on money, turns or time. What stops a run is in .factory/workflow.yaml
 #   needs     files the agent can't start without
 #   also      files it gets when they exist
 #   form      set when the agent's answer is itself the document
@@ -9,15 +11,13 @@
 #             of the app's commands decides afterwards, on a clean machine. With `plans`,
 #             it is told which part another agent may change
 #   looks_again  true for an agent that is started a second time, when a browser has taken
-#             pictures of its page, to improve what it sees. Both share the limits
+#             pictures of its page, to improve what it sees
 
 intake-router:
   number: 1
   title: Intake & Router
   model: claude-haiku-5-5
-  turns: 8
   usd: { S: 0.25, M: 0.25, L: 0.25 }
-  minutes: 5
   tools: [Read]
   needs: [00-request.md, apps.yaml]
   also: [00-sources.md, 00-answers.md, comments/*.md]
@@ -28,9 +28,7 @@ product-analyst:
   number: 2
   title: Product Analyst
   model: claude-sonnet-5-6
-  turns: 40
   usd: { S: 3, M: 3, L: 3 }
-  minutes: 30
   tools: [Read, Write, Edit]
   needs: [00-request.md, 01-intake.yaml]
   also: [screens.md, industry.md, product-plan.md, 00-sources.md, sources/*, 00-answers.md, contract.md, code-map.md, starter.md, 02-*.md, 03-spec-review.md, comments/*.md]
@@ -40,9 +38,7 @@ spec-critic:
   number: 3
   title: Spec Critic & Scope Guard
   model: claude-sonnet-5-6
-  turns: 30
   usd: { S: 2, M: 2, L: 2 }
-  minutes: 20
   tools: [Read, Write, Edit]
   needs: [00-request.md, 01-intake.yaml, 02-prd.md]
   also: [screens.md, industry.md, product-plan.md, 00-sources.md, sources/*, 00-answers.md, contract.md, code-map.md, 03-spec-review.md, 04-*.md, prototype/**, comments/*.md]
@@ -52,9 +48,7 @@ prototype-builder:
   number: 4
   title: Prototype Builder
   model: claude-opus-5-6
-  turns: 250
   usd: { S: 15, M: 40, L: 60 }
-  minutes: 180
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md]
   also: [screens.md, kit/**, industry.md, product-plan.md, 00-sources.md, sources/*, brand.md, app-today/**, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
@@ -65,9 +59,7 @@ architect:
   number: 5
   title: Architect
   model: claude-opus-5-6
-  turns: 50
   usd: { S: 4, M: 4, L: 4 }
-  minutes: 45
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, standards.md, prices.yaml]
   also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, screens.md, situations.md, prototype/parts/*, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
@@ -78,9 +70,7 @@ security-reviewer:
   number: 6
   title: Security Reviewer
   model: claude-sonnet-5-6
-  turns: 40
   usd: { S: 2, M: 2, L: 2 }
-  minutes: 30
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [00-request.md]
   also: [02-prd.md, industry.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, 09-security-scan.md, comments/*.md]
@@ -91,9 +81,7 @@ test-designer:
   number: 7
   title: Test Designer
   model: claude-sonnet-5-6
-  turns: 80
   usd: { S: 2, M: 4, L: 4 }
-  minutes: 45
   tools: [Read, Write, Edit, Bash]
   needs: [00-request.md, 01-intake.yaml]
   also: [industry.md, product-plan.md, 00-sources.md, sources/*, 02-prd.md, contract.md, code-map.md, screens.md, situations.md, prototype/parts/*, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
@@ -104,9 +92,7 @@ task-planner:
   number: 8
   title: Task Planner
   model: claude-sonnet-5-6
-  turns: 25
   usd: { S: 1, M: 1, L: 1 }
-  minutes: 15
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, 07-test-plan.md]
   also: [product-plan.md, contract.md, code-map.md, 05-*.md, adr/**, 06-threat-model.md, 08-tasks.yaml, comments/*.md]
@@ -117,9 +103,7 @@ builder:
   number: 9
   title: Builder
   model: claude-sonnet-5-6
-  turns: 100
   usd: { S: 1.5, M: 3, L: 3 }
-  minutes: 60
   tools: [Read, Write, Edit, Bash]
   needs: [07-test-plan.md]
   also:
@@ -154,9 +138,7 @@ verifier:
   number: 10
   title: Verifier
   model: claude-sonnet-5-6
-  turns: 50
   usd: { S: 1, M: 2, L: 2 }
-  minutes: 30
   tools: [Read, Grep, Glob]
   needs: [07-test-plan.md]
   also:
@@ -189,9 +171,7 @@ release-engineer:
   number: 11
   title: Release Engineer
   model: claude-sonnet-5-6
-  turns: 40
   usd: { S: 0.75, M: 2, L: 2 }
-  minutes: 30
   tools: [Read, Write, Edit]
   needs: [01-intake.yaml]
   also:
@@ -217,9 +197,7 @@ handover-learning:
   number: 12
   title: Handover & Learning
   model: claude-sonnet-5-6
-  turns: 40
   usd: { S: 2, M: 2, L: 2 }
-  minutes: 30
   tools: [Read, Write, Edit]
   needs: [01-intake.yaml, 12-facts.md]
   also: ["*.md", "*.yaml", adr/**, comments/*.md, tasks/*/*.md, tasks/*/*.yaml, merged/*.patch]
@@ -230,9 +208,7 @@ operate-maintain:
   number: 13
   title: Operate & Maintain
   model: claude-sonnet-5-6
-  turns: 30
   usd: { S: 1, M: 1, L: 1 }
-  minutes: 20
   tools: [Read]
   needs: [13-signals.yaml, severity.md]
   also: [code-map.md]
@@ -244,9 +220,7 @@ auditor:
   number: 14
   title: Auditor
   model: claude-sonnet-5-6
-  turns: 30
   usd: { S: 1, M: 1, L: 1 }
-  minutes: 20
   tools: [Read, Grep, Glob]
   needs: [14-overview.md, workflow.yaml]
   also: [runs/**]
@@ -259,9 +233,7 @@ product-planner:
   number: 15
   title: Product Planner
   model: claude-sonnet-5-6
-  turns: 40
   usd: { S: 3, M: 3, L: 3 }
-  minutes: 30
   tools: [Read, Write, Edit]
   needs: [00-request.md]
   also: [industry.md, 00-sources.md, sources/*, code-map.md, product-plan.md, standards.md, comments/*.md]
@@ -272,9 +244,7 @@ project-starter:
   number: 16
   title: Project Starter
   model: claude-sonnet-5-6
-  turns: 60
   usd: { S: 2, M: 4, L: 4 }
-  minutes: 45
   tools: [Read, Write, Edit, Bash]
   needs: [00-request.md, 01-intake.yaml]
   also: [industry.md, product-plan.md, 00-sources.md, sources/*, 00-answers.md, 02-prd.md, contract.md, code-map.md, coding-rules.md, prototype/parts/*, prototype/index.html, 05-*.md, adr/**, 06-threat-model.md, 07-first-project.md, comments/*.md]
@@ -287,9 +257,7 @@ design-reviewer:
   number: 17
   title: Design Reviewer
   model: claude-opus-5-6
-  turns: 80
   usd: { S: 6, M: 10, L: 15 }
-  minutes: 60
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, prototype/pages.json]
   also: [screens.md, product-plan.md, 00-sources.md, sources/*, brand.md, app-today/**, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]

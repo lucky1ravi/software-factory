@@ -8,7 +8,6 @@
     "verdict": { "enum": ["pass", "fix"] },
     "noticed": {
       "type": "array",
-      "maxItems": 5,
       "items": { "type": "string", "minLength": 1, "maxLength": 400 },
       "description": "Faults that you saw and that stay in the app. A person is shown these."
     },

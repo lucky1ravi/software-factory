@@ -147,12 +147,10 @@ def test_a_missing_file_is_reported(folder: Path) -> None:
     assert found(folder) == [Finding("fix", f"{COST} is missing.")]
 
 
-def test_it_asks_at_most_three_questions(folder: Path) -> None:
-    question = {"question": "How many users?", "suggested": "100"}
-    answer = {"status": "needs_answer", "summary": "x", "questions": [question] * 3}
+def test_it_asks_as_many_questions_as_it_needs(folder: Path) -> None:
+    question = {"question": "Who runs it?", "suggested": "We do"}
+    answer = {"status": "needs_answer", "summary": "x", "questions": [question] * 12}
     assert found(folder, answer) == []
-    answer["questions"] = [question] * 4
-    assert found(folder, answer)[0].kind == "fix"
 
 
 def test_the_approver_hears_about_costs_that_nobody_decided(folder: Path) -> None:

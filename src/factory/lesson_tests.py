@@ -15,6 +15,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from factory import limits
 from factory.claude import Question
 from factory.config import AgentSpec, Factory
 from factory.errors import FactoryError
@@ -144,6 +145,7 @@ def replay(
     lesson: Lesson,
     claude: Runner,
     out: Path,
+    usd: float,
 ) -> Outcome:
     """Let the agent do its step again with the lesson, and judge the new work."""
     case = records_root / lesson.case
@@ -163,9 +165,10 @@ def replay(
         agent=spec.name,
         token="test",
         model=factory.model_for(spec.name),
-        turns=spec.turns,
-        usd=spec.usd["S"],
-        seconds=spec.minutes * 60,
+        # What is left of the test's money, and enough for this one lesson.
+        usd=max(usd, spec.usd["S"]),
+        counts_usd=spec.usd["S"],
+        seconds=limits.TEST_MINUTES * 60,
         tools=spec.tools,
         form=spec.form or FORM_OF_WORK,
         prompt=_prompt(spec, sorted(inputs), about),
@@ -221,7 +224,8 @@ def try_lessons(
         for lesson in lessons:
             if spent >= max_usd:
                 break
-            outcome = replay(factory, records_root, lesson, claude, Path(scratch))
+            left = max_usd - spent
+            outcome = replay(factory, records_root, lesson, claude, Path(scratch), left)
             spent += outcome.usd
             found.append(outcome)
     return found

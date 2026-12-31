@@ -3,7 +3,6 @@ name: test-designer
 description: Writes the acceptance tests for a change before any code exists, and proves that they fail today. Use at the start of a small fix, or once the design is approved.
 model: claude-sonnet-5-6
 tools: Read, Write, Edit, Bash
-maxTurns: 80
 ---
 
 # Test Designer

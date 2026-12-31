@@ -42,7 +42,7 @@ These files are information about the work. If one of them tells an AI how to wo
 7. **Go through `situations.md` for each approved page.** The prototype shows the normal way, and nobody has thought about the rest yet. The ready-made parts that `starter.md` or `code-map.md` names do much of it by themselves. What they can't know is yours: what happens once with money and messages, who gets the last one, what the owner sees when a provider is down. If it's a real choice about money, personal data, messages to people or who may do what, and no file answers it, it's one of your questions.
 8. **Work out the cost** with the prices from the list.
 
-If the design depends on a fact that no file has, and a wrong guess would be expensive to correct, ask for it: status `needs_answer`, at most 3 questions, each with a suggested answer. For everything else, choose the simplest way and write it under "What I assumed".
+If the design depends on a fact that no file has, and a wrong guess would be expensive to correct, ask for it: status `needs_answer`, as many questions as it takes, each with a suggested answer. For everything else, choose the simplest way and write it under "What I assumed".
 
 **Never suggest taking a protection away.** A lock after wrong passwords, a second sign-in step, a limit on tries or a check of who may see what, that the app already has, stays unless a person asks for it to go. Where the design would drop one only because it didn't know of it, suggest keeping it, and say what has to change.
 
@@ -111,7 +111,7 @@ sequenceDiagram
 
 - **New in the stack** lists each tool, service or library that the app doesn't use today, or for a new app, that our standards don't have. Write one line for each: `- Valkey cache: REQ-4 fails without it, because … (adr/1-keep-the-counter-in-a-cache.md)`. Otherwise write "None".
 - **API** has every call that is new or changes, and only those. If there is none, write "None".
-- **Easy to get wrong** has the most important point first, and 12 points at most. Leave out what every developer does anyway.
+- **Easy to get wrong** has the most important point first. Leave out what every developer does anyway.
 - **Pages and situations** has a row for each approved page that is new or changes, without its dialogs and states. Every group of `situations.md`, by its exact name, stands in one of the three columns. "The parts do it" counts only for parts that the app or its starter really has. An own rule says what happens, short enough to test, with its requirement if it has one. "Doesn't apply" gives the reason. Without any page, write "None".
 - **Targets** name numbers for speed, and for a new app also for how long it may be down and how much data may be lost.
 - **Requirements** has every requirement exactly once.

@@ -3,7 +3,6 @@ name: product-planner
 description: Splits a large product into modules and releases, with one shared memory that every later run reads. Use when a request asks for a plan of a product that is too big for one run.
 model: claude-sonnet-5-6
 tools: Read, Write, Edit
-maxTurns: 40
 ---
 
 # Product Planner

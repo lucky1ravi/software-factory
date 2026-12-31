@@ -3,7 +3,6 @@ name: project-starter
 description: Writes the first empty project of a new app that no starter kit fits, in the language the app needs. Use once, before the first tests are written.
 model: claude-sonnet-5-6
 tools: Read, Write, Edit, Bash
-maxTurns: 60
 ---
 
 # Project Starter

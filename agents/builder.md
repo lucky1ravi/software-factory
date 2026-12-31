@@ -3,7 +3,6 @@ name: builder
 description: Changes an app's code for one small task until its tests pass. Use when the acceptance tests for the task are there.
 model: claude-sonnet-5-6
 tools: Read, Write, Edit, Bash
-maxTurns: 100
 ---
 
 # Builder

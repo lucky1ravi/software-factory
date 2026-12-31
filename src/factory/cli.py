@@ -52,6 +52,7 @@ from factory.lesson_tests import (
     write_outcomes,
 )
 from factory.lessons import LessonBook
+from factory.limits import CODE_MINUTES, SPARE_MINUTES
 from factory.messages import APP_TESTS
 from factory.new_app import KITS, copy_kit, first_map, new_app, trial_app
 from factory.notice import teams_message
@@ -76,12 +77,8 @@ from factory.workers import out_of_date, worker_files
 from factory.written_tests import Bench, WrittenReport, score_written
 
 log = logging.getLogger("factory")
-# Time for a machine to start, to open a prototype, and to hand the result back.
 # What the app of a case is called that begins with a starter.
 TRIAL_NAME = "Club things"
-SPARE_MINUTES = 8
-# Time to get the packages of an app before its agent starts.
-CODE_MINUTES = 15
 NO_CODE = (
     "The app's repository can't be read. The factory needs a GitHub token for it, "
     "saved in this repository's Actions secrets as APPS_TOKEN."

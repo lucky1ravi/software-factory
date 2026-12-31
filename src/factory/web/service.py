@@ -18,6 +18,7 @@ from factory import creating, providers, several
 from factory.config import App, Factory, Workflow
 from factory.errors import ConfigError, NotAllowedError
 from factory.flow import TASKS_FILE
+from factory.limits import longest
 from factory.new_app import slug_of
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
@@ -838,6 +839,7 @@ class Service:
     def factory_settings(self) -> dict[str, Any]:
         """The agents, gates and limits, to read. Changing them is a code change."""
         factory, workflow = self.settings.factory, self.settings.workflow
+        most_usd = max(limit.usd for limit in workflow.limits.runs.values())
         agents = sorted(factory.agents.values(), key=lambda a: a.number)
         scores = score_cards(run.state for run in self.reader.snapshot().runs)
         return {
@@ -848,8 +850,10 @@ class Service:
                     "number": a.number,
                     "title": a.title,
                     "model": a.model,
-                    "usd": max(a.usd.values()),
-                    "minutes": a.minutes,
+                    # No limit of its own: the money of a whole run, and all the time
+                    # that GitHub gives a job.
+                    "usd": most_usd,
+                    "minutes": longest(a) // 60,
                 }
                 for a in agents
             ],

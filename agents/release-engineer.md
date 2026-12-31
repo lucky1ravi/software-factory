@@ -3,7 +3,6 @@ name: release-engineer
 description: Prepares the release of finished work, with every step, what to watch, and a way back. Use once all changes are merged.
 model: claude-sonnet-5-6
 tools: Read, Write, Edit
-maxTurns: 40
 ---
 
 # Release Engineer

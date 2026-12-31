@@ -3,7 +3,6 @@ name: prototype-builder
 description: Builds a clickable prototype with sample data from the requirements, as good as a finished enterprise product, so that people can approve the screens before any code exists. Use after the requirements are reviewed.
 model: claude-opus-5-6
 tools: Read, Grep, Glob, Write, Edit
-maxTurns: 250
 ---
 
 # Prototype Builder

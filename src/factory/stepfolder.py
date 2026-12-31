@@ -34,8 +34,9 @@ class StepOrder:
     agent: str
     token: str
     model: str
-    turns: int
     usd: float
+    # What the session counts as if it never says what it used.
+    counts_usd: float
     seconds: int
     tools: tuple[str, ...]
     form: str

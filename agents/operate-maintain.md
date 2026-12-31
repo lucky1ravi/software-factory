@@ -3,7 +3,6 @@ name: operate-maintain
 description: Turns signals from a running app into a few clear tickets, and drops the noise. Use every morning, and when an alert fires.
 model: claude-sonnet-5-6
 tools: Read
-maxTurns: 30
 ---
 
 # Operate & Maintain

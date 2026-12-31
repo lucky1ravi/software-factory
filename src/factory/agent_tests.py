@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from factory import limits
 from factory.checks import CheckInput, load_checks
 from factory.config import App, Factory, form_problems, read_yaml
 from factory.engine import HAND_OVER_FORM
@@ -209,7 +210,9 @@ def _case(
     return Case(entry["id"], files, right, entry.get("client", ""), bug, judges)
 
 
-def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFolder:
+def prepare(
+    factory: Factory, cases: CaseSet, case: Case, out: Path, usd: float = 0
+) -> StepFolder:
     """Set up the same step folder that a real step gets."""
     spec = factory.agents[cases.agent]
     drafts = out / f"{case.name}-files"
@@ -234,9 +237,10 @@ def prepare(factory: Factory, cases: CaseSet, case: Case, out: Path) -> StepFold
         agent=spec.name,
         token="test",
         model=factory.model_for(spec.name),
-        turns=spec.turns,
-        usd=spec.usd["S"],
-        seconds=spec.minutes * 60,
+        # What is left of the test's money, and enough for this one case.
+        usd=max(usd, spec.usd["S"]),
+        counts_usd=spec.usd["S"],
+        seconds=limits.TEST_MINUTES * 60,
         tools=spec.tools,
         form=spec.form or HAND_OVER_FORM,
         prompt=prompt,
@@ -254,7 +258,7 @@ def run_cases(
     for case in cases.cases:
         if spent >= max_usd:
             raise ConfigError(f"The test stopped after US${spent:.2f}.")
-        folder = prepare(factory, cases, case, out)
+        folder = prepare(factory, cases, case, out, max_usd - spent)
         result = claude.run(folder)
         if not result.worth_a_retry:
             raise ConfigError(f"The test can't go on. {result.problem}")

@@ -160,7 +160,7 @@ def test_a_run_from_issue_to_first_gate(machines: Machines) -> None:
     machines.bench.play({}, type="small_fix")
     told = machines.event("issues", labeled())
     run = told["run"]
-    assert (told["has_step"], told["issue"], told["minutes"]) == ("true", "7", "13")
+    assert (told["has_step"], told["issue"], told["minutes"]) == ("true", "7", "360")
     assert "The run has started" in machines.message()
     while machines.work_and_save(run)["more"] == "true":
         told = machines.event("workflow_dispatch", {"inputs": {"run": run}})

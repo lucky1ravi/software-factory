@@ -1,4 +1,4 @@
-"""The fixed limits on money, time and repeated failures."""
+"""The fixed limits on a run's money and time. No agent has a limit of its own."""
 
 from __future__ import annotations
 
@@ -10,9 +10,18 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from factory.config import AgentSpec, Limits
 from factory.errors import LimitReachedError
+from factory.pages import LOOK_MINUTES
 from factory.state import RunState
 
 ONE_CENT = 0.01
+# GitHub ends every job after six hours. An agent may work until then.
+JOB_MINUTES = 360
+# One case of a test. One that hangs must not take the results of the others along.
+TEST_MINUTES = 180
+# Time for a machine to start, to open a prototype, and to hand the result back.
+SPARE_MINUTES = 8
+# Time to get the packages of an app before its agent starts.
+CODE_MINUTES = 15
 # Claude says when a used-up plan works again, such as "resets 3pm" or
 # "resets Dec 29, 4:10am (Asia/Calcutta)", or in old ones "limit reached|<time>".
 EPOCH = re.compile(r"limit reached\|(\d{9,11})")
@@ -31,6 +40,18 @@ class Allowance:
 
     usd: float
     seconds: int
+    # What the try counts as until it says what it used.
+    counts_usd: float
+
+
+def longest(spec: AgentSpec) -> int:
+    """How many seconds a session can last before GitHub would end its job."""
+    around = SPARE_MINUTES
+    if spec.looks_again:
+        around += 2 * LOOK_MINUTES
+    if spec.code:
+        around += CODE_MINUTES
+    return (JOB_MINUTES - around) * 60
 
 
 def spent_on(day: date, states: Iterable[RunState], timezone: ZoneInfo) -> float:
@@ -74,7 +95,7 @@ def plan_works_at(said: str, told_at: datetime) -> datetime | None:
 def allowance(
     spec: AgentSpec, state: RunState, spent_today: float, limits: Limits
 ) -> Allowance:
-    """Work out what the next try may use, or say which limit is reached."""
+    """Give the next try all that is left, or say which limit is reached."""
     left_in_run = state.limit_usd - state.spent_usd
     left_today = limits.day_usd - spent_today
     left_seconds = state.limit_hours * 3600 - state.seconds_worked
@@ -89,9 +110,11 @@ def allowance(
         raise LimitReachedError(
             f"This run has used its {state.limit_hours:g} {unit} of working time."
         )
+    left = min(left_in_run, left_today)
     return Allowance(
-        usd=round(min(spec.usd[state.size], left_in_run, left_today), 2),
-        seconds=int(min(spec.minutes * 60, left_seconds)),
+        usd=round(left, 2),
+        seconds=int(min(longest(spec), left_seconds)),
+        counts_usd=round(min(spec.usd[state.size], left), 2),
     )
 
 
