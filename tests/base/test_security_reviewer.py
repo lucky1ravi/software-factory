@@ -97,9 +97,12 @@ def test_every_call_in_a_row_of_the_design_counts(folder: Path) -> None:
     assert found(folder) == [Finding("fix", missing)]
 
 
-def test_too_many_threats_and_a_missing_report_are_refused(folder: Path) -> None:
-    stand_in.attack([HOLE] * 11, "Low")
-    assert "11 threats are too many" in found(folder, PASS)[0].text
+def test_every_threat_may_be_reported(folder: Path) -> None:
+    stand_in.attack([HOLE] * 25, "Low")
+    assert not any("threats" in one.text for one in found(folder, PASS))
+
+
+def test_a_missing_report_is_refused(folder: Path) -> None:
     (folder / REPORT).unlink()
     assert found(folder) == [Finding("fix", f"{REPORT} is missing.")]
 
