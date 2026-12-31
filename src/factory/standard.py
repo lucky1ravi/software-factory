@@ -28,9 +28,11 @@ from factory.documents import (
     WRITTEN,
     Requirement,
     accepted,
+    chosen,
     is_linked_page,
     own_words,
     part,
+    questions_named,
     quotes,
     readable,
     requirements,
@@ -59,7 +61,8 @@ _NUMBER = re.compile(r"S-[1-9]\d*")
 _WORDS, _POINTS = "Word", "No."
 # The approved plan of the whole product says what kind of product it is, too.
 _PLAN = "product-plan.md"
-_QUESTIONS = re.compile(r"questions? \d+(?:(?:, | and |, and )\d+)*", re.IGNORECASE)
+# The person was asked, and their answer didn't say it. So a suggestion counts.
+_ASSUMED = re.compile(r"assumed\.?", re.IGNORECASE)
 _YES_OR_NO = re.compile(r"(yes|no)\b", re.IGNORECASE)
 _LATER = re.compile(r"later\b", re.IGNORECASE)
 _TAKEN_OUT = re.compile(r"taken out\b", re.IGNORECASE)
@@ -68,6 +71,8 @@ _NOT_NEEDED = re.compile(r"(?:doesn['\u2019]t|does not) apply\b\W*(.*)", re.I | 
 _FEWEST_WORDS = 3
 # More numbers than these help nobody in one sentence.
 _MOST_NAMED = 40
+# As much of a cell as a message repeats.
+_MOST_SHOWN = 80
 
 
 @dataclass(frozen=True)
@@ -287,6 +292,14 @@ def prd_problems(standard: Standard, prd: str, folder: Path) -> list[str]:
             problems.append(
                 f'{item.name}: "- Standard:" needs the number of a point, such as S-13.'
             )
+        points, checks = len(set(item.standard)), len(item.checks)
+        if points > checks:
+            problems.append(
+                f"{item.name} meets {points} points of {IN_A_RUN} with {checks} "
+                "checks. Each point needs a check of its own: the list's column "
+                '"How it is proved" says what it covers. Or give a point its own '
+                "requirement."
+            )
         for number in item.standard:
             if why := _misplaced(number, known, counting):
                 problems.append(f"{item.name} names {why}")
@@ -366,7 +379,9 @@ def _kind(
         else:
             answers[word] = said_so[1].casefold() == "yes"
         if questions is None:
-            problems += [why] if (why := _proof(where, folder, row[2])) else []
+            why = _unasked(where, folder, row[2])
+            why = _proof(where, folder, row[2]) if why is None else why
+            problems += [why] if why else []
         else:
             problems += _asked_or_said(where, row[2], questions, folder)
     if missing := [word for word in wanted if word not in answers]:
@@ -429,8 +444,47 @@ def _row(
         )
     if not how.strip():
         return f"{where} needs what was decided."
+    unasked = _unasked(where, folder, source)
+    if unasked is not None:
+        return unasked
     missing = _proof(where, folder, source)
     return f"{missing} If nobody was asked, ask now." if missing else ""
+
+
+def assumed(standard: Standard, prd: str) -> list[str]:
+    """What the requirements take for granted about the list, for the person to check.
+
+    The person was asked and their answer didn't say it, so a suggestion counts.
+    """
+    text = readable(prd)
+    lines = [
+        f"{KIND}: {standard.means[row[0].casefold()]}: {row[1]}"
+        for row in table_rows(part(text, KIND) or "")
+        if len(row) == 3
+        and row[0].casefold() in standard.means
+        and _ASSUMED.fullmatch(row[2].strip())
+    ]
+    asked = {one.number: one.expected for one in standard.points if one.kind == ASKED}
+    for row in table_rows(part(text, POINTS) or ""):
+        if len(row) == 3 and _ASSUMED.fullmatch(row[2].strip()):
+            lines += [
+                f"{asked[number].partition('?')[0]}? {row[1]}"
+                for number in POINT.findall(row[0])
+                if number in asked
+            ]
+    return lines
+
+
+def _unasked(where: str, folder: Path, cell: str) -> str | None:
+    """For a cell that says "Assumed": what is wrong with that. None for other cells."""
+    if not _ASSUMED.fullmatch(cell.strip()):
+        return None
+    if (folder / ANSWERS).is_file():
+        return ""
+    return (
+        f'{where} says "Assumed", but the person wasn\'t asked anything. Ask, or name '
+        "the file and the exact words that say it."
+    )
 
 
 def _chosen(item: Requirement, folder: Path) -> bool:
@@ -440,7 +494,7 @@ def _chosen(item: Requirement, folder: Path) -> bool:
         if name != ANSWERS or not path.is_file():
             # The other checks of a source look at every other file.
             return True
-        if accepted(words, path.read_text(encoding="utf-8")):
+        if chosen(words, path.read_text(encoding="utf-8")):
             return True
     return False
 
@@ -470,16 +524,19 @@ def _no_reason(where: str, how: str) -> str:
 
 
 def _asked_or_said(where: str, cell: str, questions: int, folder: Path) -> list[str]:
-    """A cell of the brief names the question that asks it, or the words that say it."""
-    if not _QUESTIONS.fullmatch(cell.strip().rstrip(".")):
+    """A cell of the brief names the questions that ask it, or the words that say it."""
+    named = questions_named(cell)
+    if not named:
         missing = _proof(where, folder, cell, anywhere=True)
-        return [f'{missing} Or name the question, such as "Question 3".'] * bool(
-            missing
+        other = (
+            'Or name the question by its number, such as "Question 3" or "Questions '
+            '1 and 2", also when another table names it already.'
         )
+        return [f"{missing} {other}"] * bool(missing)
     return [
         f"{where} names question {number}, which isn't there."
-        for number in re.findall(r"\d+", cell)
-        if not 1 <= int(number) <= questions
+        for number in named
+        if not 1 <= number <= questions
     ]
 
 
@@ -494,8 +551,10 @@ def _proof(
     """
     found = quotes("Source", f"- Source: {cell.strip()}")
     if not found:
+        shown = " ".join(cell.split())
+        shown = shown if len(shown) <= _MOST_SHOWN else f"{shown[:_MOST_SHOWN]}..."
         return (
-            f"{where} needs a file and the exact words in its last cell, such as: "
+            f'{where} says "{shown}". It needs a file and the exact words, such as: '
             '00-answers.md, "exact words".'
         )
     name, words = found[0]

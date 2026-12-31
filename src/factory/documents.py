@@ -28,6 +28,11 @@ LINKED_PAGE = "# The page at "
 # How the answers file looks: numbered questions, and then what a person replied.
 REPLIES = re.compile(r"^## \d{4}-.*$", re.MULTILINE)
 QUESTION = re.compile(r"^(\d+)\. (.+)$", re.MULTILINE)
+_SUGGESTION = re.compile(r".* \(suggested: (.*)\)")
+# "Question 3", "Questions 3 and 4", "Questions 7 to 9".
+_NAMED = re.compile(
+    r"\bquestions? (\d+(?:(?:, | and |, and | to | ?[-\u2013] ?)\d+)*)", re.IGNORECASE
+)
 NUMBER = re.compile(r"(?:^|(?<=[\s.;,]))(\d{1,2})[:.)]\s+")
 ACCEPTS = re.compile(
     r"(?:yes|yeah|ok|okay|sure|fine|agreed|correct|good|as (?:you )?suggested"
@@ -126,6 +131,19 @@ def quotes(label: str, text: str) -> list[tuple[str, str]]:
     return re.findall(rf'^- {label}: (\S+?), "(.+)"\s*$', text, re.MULTILINE)
 
 
+def questions_named(cell: str) -> list[int]:
+    """The questions that a cell names, as in "Questions 3 and 4" or "Questions 7 to 9".
+
+    What stands in quotation marks is somebody's own words, and names no question.
+    """
+    outside = re.sub(r'"[^"]*"', "", cell)
+    return [
+        int(number)
+        for found in _NAMED.findall(outside)
+        for number in re.findall(r"\d+", found)
+    ]
+
+
 def part(text: str, name: str) -> str | None:
     """The text under one `##` heading, or None when the heading isn't there."""
     found = re.search(rf"^## {re.escape(name)}\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
@@ -184,6 +202,21 @@ def accepted(words: str, answers: str) -> bool:
     Words that stand only among the choices of a question were offered, not chosen.
     """
     return any(said(words, text) for text in _sorted_out(answers)[0])
+
+
+def chosen(words: str, answers: str) -> bool:
+    """Whether a person picked these words, or accepted the suggestion that has them.
+
+    Here the words of the question itself don't count: it may name all that is offered.
+    """
+    said_or_taken = _sorted_out(answers)[0]
+    return any(said(words, _suggested(text)) for text in said_or_taken)
+
+
+def _suggested(text: str) -> str:
+    """The suggestion of a question. A person's own reply is returned as it is."""
+    found = _SUGGESTION.fullmatch(text.strip())
+    return found[1] if found else text
 
 
 def _sorted_out(answers: str) -> tuple[list[str], list[str]]:

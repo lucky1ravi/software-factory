@@ -400,6 +400,8 @@ def test_a_new_product_needs_every_topic(tmp_path: Path, topic: str) -> None:
         ("Questions 1 and 2", ""),
         ('00-request.md, "until 2 hours" |\n| Users | Question 1', ""),
         ("Questions 1 and 12", "names question 12, which isn't there"),
+        ("Questions 7 to 9", ""),
+        ("Questions 7 to 12", "names question 12, which isn't there"),
         ("Question 12", "names question 12, which isn't there"),
         ("Doesn't apply", "needs a source like"),
         ("It is a small app", "needs a source like"),

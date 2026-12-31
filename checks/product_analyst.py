@@ -22,6 +22,7 @@ from factory.documents import (
     is_linked_page,
     own_words,
     part,
+    questions_named,
     quotes,
     readable,
     requirements,
@@ -36,6 +37,7 @@ from factory.standard import (
     KIND,
     POINTS,
     Standard,
+    assumed,
     brief_problems,
     built_in,
     prd_problems,
@@ -63,7 +65,6 @@ WITH_A_NUMBER = TOPICS[:5]
 SETTLED = "Size and rules"
 # These grow with the questions, and there may be as many as are needed.
 NOT_COUNTED = ("Questions", SETTLED, "Decisions", KIND, POINTS)
-ASKED = re.compile(r"questions? \d+(?:(?:, | and |, and )\d+)*", re.IGNORECASE)
 NOT_NEEDED = re.compile(r"(?:doesn['\u2019]t|does not) apply\W+\w+", re.IGNORECASE)
 PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
 SCREEN = re.compile(r"^- Screen: (?:yes|no)\b", re.MULTILINE)
@@ -136,7 +137,10 @@ def _notes(folder: Path) -> list[Finding]:
         + (" Assumed: nobody said this." if row.assumed else "")
         for row in targets(prd)
     ]
-    open_rules = [f"{ASSUMPTION}{line}" for line in assumptions(prd)] + [
+    standard = _list(folder)
+    about_the_list = assumed(standard, prd) if standard else []
+    open_rules = [f"{ASSUMPTION}{line}" for line in assumptions(prd) + about_the_list]
+    open_rules += [
         f"{ASSUMPTION}{item.name}, {item.title}: {rule}"
         for item in requirements(prd)
         for rule in item.suggested
@@ -187,9 +191,9 @@ def _topics(folder: Path, questions: int) -> Iterator[str]:
     rows = [row for row in table_rows(part(text, SETTLED) or "") if len(row) == 2]
     yield from _names([row[0] for row in rows], BRIEF, SETTLED)
     for topic, where in rows:
-        if ASKED.fullmatch(where.rstrip(".")):
-            for number in re.findall(r"\d+", where):
-                if not 1 <= int(number) <= questions:
+        if named := questions_named(where):
+            for number in named:
+                if not 1 <= number <= questions:
                     what = f"{BRIEF}: {topic} names question {number}"
                     yield f"{what}, which isn't there."
         else:

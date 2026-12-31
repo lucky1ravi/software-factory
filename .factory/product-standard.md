@@ -42,7 +42,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | S-4 | always | customers | A company can connect its own login, once it has proved that the email domain is its own. When that login is broken, an admin still gets in | Clicked through with a test login, and with a domain that isn't theirs |
 | S-5 | always | customers | Our own people see a customer's data only with its yes, for a limited time, and the customer can read when it happened | A test without a yes, and after its end |
 | S-6 | always | customers | A company that leaves gets all its data. It can be deleted or restored without touching another | Done with two companies side by side |
-| S-7 | always | customers | One company's rush doesn't slow down the others | A load test with one very large company |
+| S-7 | always | customers | A rush at one company doesn't hold up the others | A load test with one very large company |
 | S-8 | asked | customers | May one person belong to several companies? | Clicked through |
 | S-9 | asked | customers | What does a company pay for: each person, what it uses, or a plan? What happens when it reaches a limit? | Tests at the limit, and one bill compared by hand |
 | S-10 | offered | customers | People come, change and go by themselves with the customer's own list of people | A test with a made-up list |
@@ -68,7 +68,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | --- | --- | --- | --- | --- |
 | S-21 | always | accounts | The product lists its features. Each one has its permissions: what can be done with it, such as see, add, change, delete and approve | The list is compared with the product: no action is missing from it |
 | S-61 | always | accounts | A role is made by ticking permissions in that list. Whoever is in charge makes, changes and removes roles in the product itself. It starts with the roles that it needs | A new role is ticked together and tried: it can do exactly that, and nothing else |
-| S-62 | always | accounts | People can be put into groups. A role is given to a person or to a group, and a person can have several roles, their own and those of their groups. All of them together say what the person may do | Tried with a person who has one role directly and another through a group |
+| S-62 | always | accounts | People can be put into groups. A role is given to a person or to a group, and a person can have more than one role: their own and those of their groups. All of them together say what the person may do | Tried with a person who has one role directly and another through a group |
 | S-63 | always | accounts | People get permissions through roles only: nobody gets one alone. The code asks for a permission, never for a person or for the name of a role | Every call is tried with a role that lacks its permission, and without any role: all are refused |
 | S-64 | always | accounts | A change to a role or a group counts at once for everybody who has it | A permission is taken from a role while somebody with it is signed in: their next click is refused |
 | S-22 | always | accounts | There is always somebody in charge. The last admin can't be removed, and can't lock themselves out | Tests |
@@ -102,7 +102,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | S-34 | always | messages | Advertising only after a yes. One click ends it | Tests without a yes, and after the click |
 | S-35 | asked | messages | Which ways besides email: SMS, WhatsApp, or on the phone's screen? Each costs money or needs a contract | A real message on a test number |
 | S-66 | always | messages | Each way of sending, such as email, SMS or WhatsApp, is a connector. Whoever is in charge sets it up in the product: the provider, its keys and the sender. A new way or another provider needs no new release | A second provider is set up in the product, and a test message goes out through it |
-| S-36 | offered | messages | Several news in one message a day, and no messages at night | Tests with a clock that is set |
+| S-36 | offered | messages | The news of a day in one message, and no messages at night | Tests with a clock that is set |
 
 ## 7. Money
 
@@ -112,7 +112,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | S-38 | always | sells | Nobody pays twice, and nobody pays without getting what they paid for | Tests with a lost answer, a double click, and a provider that is down |
 | S-39 | always | sells | Card data stays with the payment provider | A look at everything that is sent and saved |
 | S-40 | always | sells | The product's sums are compared with the provider's every day. The owner sees each difference | A test with a difference made on purpose |
-| S-41 | always | sells | Ending is as easy as buying, and it says until when everything still works | Clicked through |
+| S-41 | always | sells | Ending takes no more steps than buying, and it says until when everything still works | Clicked through |
 | S-67 | asked | sells | Which payment provider at the start, such as PayPal or Razorpay? Each needs a contract, and not every one works in every country | A test payment with that provider |
 | S-68 | always | sells | Each payment provider is a connector. The owner sets up any of them in the product, and changes from one to another without a change to the code and without a new release. What was paid before stays with its provider | A second provider is switched on: the next payment goes through it, and an earlier one can still be paid back |
 | S-42 | asked | sells | Receipt or invoice? In whose name, with which tax? (An expert has to confirm this) | One of each kind, read by that expert |

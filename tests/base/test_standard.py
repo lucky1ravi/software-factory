@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from conftest import REPO
 
+from factory.checks import load_checks
+from factory.config import load_factory
 from factory.errors import ConfigError
 from factory.standard import EVERY, KINDS, STANDARD_FILE, read_standard
 
@@ -193,6 +195,17 @@ def test_whoever_signs_in_gets_the_points_about_accounts() -> None:
 def test_what_is_asked_is_a_question_and_nothing_else_is() -> None:
     for point in OWN.points:
         assert ("?" in point.expected) == (point.kind == "asked"), point.number
+
+
+def test_a_point_for_a_requirement_has_no_word_that_requirements_refuse() -> None:
+    """The analyst writes such a point into a requirement, in the list's own words."""
+    checks = load_checks(load_factory(REPO), "product-analyst")
+    vague: re.Pattern[str] = vars(checks)["VAGUE"]
+
+    for point in OWN.points:
+        if point.kind != "asked":
+            found = vague.search(point.expected)
+            assert not found, f"{point.number} says {found[0] if found else ''!r}"
 
 
 def test_no_point_stands_in_two_files() -> None:

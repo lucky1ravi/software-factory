@@ -10,7 +10,7 @@ from conftest import REPO
 
 from factory.checks import CheckInput, load_checks
 from factory.config import load_factory
-from factory.documents import accepted
+from factory.documents import accepted, chosen, questions_named
 
 FACTORY = load_factory(REPO)
 # Small enough to read at a glance. The factory's own list has its own tests.
@@ -177,7 +177,9 @@ NAMES = {
 }
 
 
-def fixes(folder: Path, status: str = "done", **files: Any) -> list[str]:
+def fixes(
+    folder: Path, status: str = "done", kind: str = "fix", **files: Any
+) -> list[str]:
     """What the analyst has to correct. A file is left out with None."""
     given = {"request": REQUEST, "intake": "type: new_product\n", "standard": LIST}
     if status == "done":
@@ -193,7 +195,7 @@ def fixes(folder: Path, status: str = "done", **files: Any) -> list[str]:
     if status == "needs_answer":
         answer["questions"] = FORM
     found = checks.check(CheckInput(answer, folder, (), person_answered=False))
-    return [finding.text for finding in found if finding.kind == "fix"]
+    return [finding.text for finding in found if finding.kind == kind]
 
 
 def changed(text: str, old: str, new: str) -> str:
@@ -210,6 +212,7 @@ def test_questions_that_ask_every_open_point_pass(tmp_path: Path) -> None:
 
 
 NO_SOURCE = '- Source: 00-request.md, "People sign in"\n'
+KIND_NOTE = "Assumption: Kind of product: "
 
 
 @pytest.mark.parametrize(
@@ -239,13 +242,29 @@ NO_SOURCE = '- Source: 00-request.md, "People sign in"\n'
             '- Source: 00-answers.md, "Sign in with Google"\n- Standard: S-3, S-6',
             "REQ-4 builds S-3, which is only offered",
         ),
+        # Neither is one that only the words of a skipped question name.
+        (
+            FILE,
+            '- Source: 00-answers.md, "Does it take money"\n- Standard: S-6',
+            "REQ-4 builds S-6, which is only offered",
+        ),
         # A decision needs the person's word, or a suggestion that they accepted.
         (
             WHO,
             '| S-1 | Only me | 00-answers.md, "Only me" |',
             "the person didn't say or choose it",
         ),
-        (WHO, "| S-1 | Everybody | Assumed |", "needs a file and the exact words"),
+        # Their answer didn't say it: the suggestion counts, and they get it to check.
+        (WHO, "| S-1 | Everybody | Assumed |", ""),
+        (SELLS, "| sells | No | Assumed. |", ""),
+        (WHO, "| S-1 | Everybody | Surely |", "needs a file and the exact words"),
+        # Each point that a requirement meets has a check of its own.
+        (FILE, f"{FILE}, S-4", ""),
+        (
+            FILE,
+            f"{FILE}, S-2, S-4",
+            "REQ-4 meets 3 points of product-standard.md with 2 checks.",
+        ),
         ("| S-1 | Everybody who wants to join, free |", "| S-1 |  |", "was decided"),
         # Numbers that fit nothing.
         ("- Standard: S-2\n", "- Standard: S-2, S-9\n", "REQ-2 names S-9, which"),
@@ -286,6 +305,40 @@ def test_each_rule_for_the_requirements(
     found = "\n".join(fixes(tmp_path, prd=changed(PRD, old, new)))
 
     assert problem in found if problem else found == ""
+
+
+def test_nothing_is_assumed_before_the_person_was_asked(tmp_path: Path) -> None:
+    """Without questions, no answer can have missed the point of one."""
+    prd = changed(PRD, SELLS, "| sells | No | Assumed |")
+    prd = changed(prd, WHO, "| S-1 | Everybody | Assumed |")
+
+    found = "\n".join(fixes(tmp_path, prd=prd, answers=None))
+
+    assert '"sells" under "## Kind of product" says "Assumed", but the person' in found
+    assert 'S-1 under "## Standard" says "Assumed", but the person' in found
+
+
+def test_only_what_is_asked_can_be_assumed(tmp_path: Path) -> None:
+    """An offer waits for later, and what every product has needs no answer."""
+    later = changed(PRD, GOOGLE, "| S-3 | Later | Assumed |")
+    taken_out = changed(PRD, "- Standard: S-2\n", NO_SOURCE)
+    taken_out = changed(taken_out, GOOGLE, f"{GOOGLE}\n| S-2 | Taken out | Assumed |")
+
+    assert "If nobody was asked, ask now" in "\n".join(fixes(tmp_path, prd=later))
+    assert "needs a file and the exact words" in "\n".join(
+        fixes(tmp_path, prd=taken_out)
+    )
+
+
+def test_the_person_gets_what_was_assumed_about_the_list(tmp_path: Path) -> None:
+    assert not [line for line in fixes(tmp_path, kind="note") if KIND_NOTE in line]
+    prd = changed(PRD, SELLS, "| sells | No | Assumed |")
+    prd = changed(prd, WHO, "| S-1 | Everybody who wants to join | Assumed |")
+
+    found = fixes(tmp_path, kind="note", prd=prd)
+
+    assert f"{KIND_NOTE}takes money: No" in found
+    assert "Assumption: Who uses it? Everybody who wants to join" in found
 
 
 def test_what_the_list_asks_for_needs_nobody_who_said_it(tmp_path: Path) -> None:
@@ -379,6 +432,7 @@ Friends share a to-do list.
 5. Question 5? (suggested: yes)
 """
 OFFERS = "| S-3, S-6 | Question 4 |"
+FIRST = "| S-1 | Questions 1 and 2 |"
 
 
 @pytest.mark.parametrize(
@@ -391,6 +445,20 @@ OFFERS = "| S-3, S-6 | Question 4 |"
         ("| S-4 | Question 3 |", '| S-4 | 00-request.md, "sign in" |', ""),
         ("| S-4 | Question 3 |", '| S-4 | 00-request.md, "invited" |', "Copy the"),
         ("| S-4 | Question 3 |", "| S-4 | We will see |", 'such as "Question 3"'),
+        # A question is named by its number, in whatever words.
+        (FIRST, "| S-1 | Questions 1 to 2 |", ""),
+        (FIRST, "| S-1 | Questions 1-2. |", ""),
+        (FIRST, "| S-1 | Question 1, Question 2 |", ""),
+        (FIRST, '| S-1 | Questions 1 and 2, as under "Kind of product" |', ""),
+        (FIRST, "| S-1 | Questions 1 to 9 |", "names question 9, which"),
+        (
+            FIRST,
+            '| S-1 | See "Kind of product" |',
+            'says "See "Kind of product"". It needs a file and the exact words',
+        ),
+        (FIRST, "| S-1 | The same as the kind |", "also when another table names it"),
+        # Words that somebody said name no question.
+        (FIRST, '| S-1 | 00-request.md, "see question 9" |', "Copy the words"),
         ("| S-4 | Question 3 |", "| S-4 | Doesn't apply: no |", "needs the reason"),
         (OFFERS, "| S-3, S-6, S-9 | Question 4 |", "names S-9, which product-"),
         (OFFERS, "| S-3, S-5, S-6 | Question 4 |", "names S-5, which counts only"),
@@ -439,6 +507,25 @@ def test_the_tables_do_not_count_as_words_of_the_brief(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("cell", "numbers"),
+    [
+        ("Question 3", [3]),
+        ("questions 3 and 4.", [3, 4]),
+        ("Questions 1, 2, and 12", [1, 2, 12]),
+        ("Questions 7 to 9", [7, 9]),
+        ("Questions 7-9", [7, 9]),
+        ("Questions 7 \u2013 9", [7, 9]),
+        ("Question 1, Question 2", [1, 2]),
+        ('00-request.md, "see question 5"', []),
+        ("Doesn't apply: nobody signs in", []),
+        ("3", []),
+    ],
+)
+def test_the_questions_that_a_cell_names(cell: str, numbers: list[int]) -> None:
+    assert questions_named(cell) == numbers
+
+
+@pytest.mark.parametrize(
     ("words", "counts"),
     [
         ("Everybody who wants to join", True),
@@ -455,3 +542,21 @@ def test_the_tables_do_not_count_as_words_of_the_brief(tmp_path: Path) -> None:
 )
 def test_what_a_person_said_or_accepted(words: str, counts: bool) -> None:
     assert accepted(words, ANSWERS) is counts
+
+
+@pytest.mark.parametrize(
+    ("words", "counts"),
+    [
+        ("Save a list as a file", True),
+        ("No, it is free", True),
+        ("Everybody who wants to join", True),
+        ("Sign in with Google", False),
+        # Whoever skips a question takes its suggestion, and not its other words.
+        ("Does it take money", False),
+        ("How large is it", False),
+    ],
+)
+def test_what_a_person_picked_of_an_offer(words: str, counts: bool) -> None:
+    assert chosen(words, ANSWERS) is counts
+    # A decision may still quote the question that was accepted.
+    assert accepted("Does it take money", ANSWERS)
