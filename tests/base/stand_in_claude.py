@@ -531,6 +531,24 @@ def analyze(
     write("02-prd.md", prd)
 
 
+def judged() -> str:
+    """A row for each word and point that the requirements settle, if they do."""
+    if not (Path("product-standard.md").is_file() and Path("02-prd.md").is_file()):
+        return ""
+    names: list[str] = []
+    table = ""
+    for line in Path("02-prd.md").read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            table = line[3:].strip()
+        cells = [cell.strip() for cell in line.split("|")[1:-1]]
+        head = not cells or cells[0] in ("Word", "Point") or not cells[0].strip("-: ")
+        if table in ("Kind of product", "Standard") and not head:
+            names += re.findall(r"S-\d+", cells[0]) or [cells[0]]
+    rows = "\n".join(f"| {name} | yes | It is so |" for name in names)
+    start = "\n## Standard\n\n| Row | True | Why |\n| --- | --- | --- |\n"
+    return f"{start}{rows}\n" if names else ""
+
+
 def criticize(issues: list[dict[str, str]], order: str) -> None:
     """Write what the Spec Critic's checks expect, for the work that it reviews."""
     found = [ISSUE.format(number=n, **issue) for n, issue in enumerate(issues, 1)]
@@ -539,7 +557,7 @@ def criticize(issues: list[dict[str, str]], order: str) -> None:
         text = text.replace('- Line: 02-prd.md, "what was asked"', "- Screen: list")
         write("04-prototype-review.md", PROTOTYPE_REVIEW.format(issues=text))
     else:
-        write("03-spec-review.md", REVIEW.format(issues=text))
+        write("03-spec-review.md", REVIEW.format(issues=text) + judged())
 
 
 def judge(issues: list[dict[str, str]]) -> None:

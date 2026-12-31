@@ -41,7 +41,7 @@ spec-critic:
   usd: { S: 2, M: 2, L: 2 }
   tools: [Read, Write, Edit]
   needs: [00-request.md, 01-intake.yaml, 02-prd.md]
-  also: [screens.md, industry.md, product-plan.md, 00-sources.md, sources/*, 00-answers.md, contract.md, code-map.md, 03-spec-review.md, 04-*.md, prototype/**, comments/*.md]
+  also: [screens.md, product-standard.md, industry.md, product-plan.md, 00-sources.md, sources/*, 00-answers.md, contract.md, code-map.md, 03-spec-review.md, 04-*.md, prototype/**, comments/*.md]
   hands_over: [03-spec-review.md, 04-prototype-review.md]
 
 prototype-builder:

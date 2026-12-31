@@ -11,6 +11,7 @@ from factory.errors import ConfigError
 
 LIST = "product-standard.md"
 ANALYST = "product-analyst"
+CRITIC = "spec-critic"
 
 
 def new_product(bench: Bench, *moves: dict[str, Any]) -> None:
@@ -24,12 +25,17 @@ def an_older_run(bench: Bench, *moves: dict[str, Any]) -> None:
     (bench.records.folder(RUN) / LIST).unlink()
 
 
-def test_a_new_run_keeps_a_copy_that_only_the_analyst_reads(bench: Bench) -> None:
+def test_a_new_run_keeps_a_copy_for_the_analyst_and_the_critic(bench: Bench) -> None:
     new_product(bench)
     assert bench.go().step.name == "gate-1"
     assert LIST in bench.files()
     readers = {seen["agent"] for seen in bench.seen() if LIST in seen["files"]}
-    assert readers == {ANALYST}
+    assert readers == {ANALYST, CRITIC}
+    # The critic says of every word and point whether it is settled truly.
+    path = bench.records.folder(RUN) / "03-spec-review.md"
+    review = path.read_text(encoding="utf-8")
+    assert "| accounts | yes |" in review
+    assert "| S-1 | yes |" in review
 
 
 def test_a_later_change_of_the_list_does_not_reach_a_run(bench: Bench) -> None:

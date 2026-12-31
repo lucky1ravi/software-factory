@@ -294,6 +294,131 @@ def test_each_rule_for_the_review_of_a_prototype(
     assert problem in "\n".join(prototype_findings(tmp_path, review))
 
 
+SETTLED = """# A list for the team
+
+## Kind of product
+
+| Word | Is it? | From |
+| --- | --- | --- |
+| accounts | Yes | 00-request.md, "members" |
+| messages | No | Assumed |
+
+## Requirements
+
+### REQ-1: Cancel a class
+A member can cancel a class until 2 hours before it.
+
+### REQ-2: A way back for a forgotten password
+A link by email replaces a forgotten password. It works once, for 30 minutes.
+- Standard: S-13
+
+## Standard
+
+| Point | Settled | From |
+| --- | --- | --- |
+| S-1 | For the members of one studio | 00-request.md, "members" |
+| S-12 | Only by invitation | 00-answers.md, "Until 2 hours before" |
+| S-50, S-51 | Later | Question 4 |
+"""
+JUDGED = """# Review of the requirements
+
+## Issues
+
+### 1. Blocker: The product sends messages
+- About: Kind of product
+- Line: 02-prd.md, "A link by email replaces a forgotten password"
+- Line: product-standard.md, "A forgotten password is replaced through a link"
+- Problem: REQ-2 sends an email, so "No" for messages is wrong.
+  The points for products that send messages are missing: S-31 to S-34.
+- Fix: Write "Yes", and settle those points.
+
+## Scope
+
+| Requirement | Scope | Why |
+| --- | --- | --- |
+| REQ-1 | in | The request asks for it |
+| REQ-2 | in | S-13 of the list |
+
+## Standard
+
+| Row | True | Why |
+| --- | --- | --- |
+| accounts | yes | Members sign in |
+| messages | no | REQ-2 sends an email |
+| S-1 | yes | The request says members |
+| S-12 | yes | Their answer |
+| S-50 | yes | Not chosen |
+| S-51 | yes | Not chosen |
+"""
+ONE_ISSUE = [{"where": "Kind of product", "what": "It sends messages."}]
+
+
+def settled(folder: Path, review: str = JUDGED, listed: bool = True) -> list[str]:
+    """What the checks say about the review of a product that settles the list."""
+    files = {"00-request.md": REQUEST, "00-answers.md": ANSWERS, "02-prd.md": SETTLED}
+    files |= {"03-spec-review.md": review, "01-intake.yaml": REQUEST}
+    if listed:
+        standard = REPO / ".factory" / "product-standard.md"
+        files["product-standard.md"] = standard.read_text(encoding="utf-8")
+    for name, text in files.items():
+        (folder / name).write_text(text, encoding="utf-8")
+    checks = load_checks(FACTORY, AGENT_3)
+    assert checks is not None
+    form = {**FORM, "issues": ONE_ISSUE}
+    given = CheckInput(form, folder, (), person_answered=False)
+    return [finding.text for finding in checks.check(given)]
+
+
+def test_a_review_judges_each_word_and_point_of_the_list(tmp_path: Path) -> None:
+    assert settled(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("## Standard\n\n| Row", "## List\n\n| Row", 'table under "## Standard"'),
+        ("| S-51 | yes | Not chosen |\n", "", "S-51 is 0 times in the table"),
+        ("| S-51 | yes |", "| S-50 | yes |", "S-50 is 2 times in the table"),
+        ("| S-51 | yes |", "| S-13 | yes |", '"S-13" is in the table'),
+        ("| S-1 | yes |", "| S-1 | mostly |", 'S-1 under "## Standard" needs'),
+        ("| S-1 | yes | The request says members |", "| S-1 | yes | |", "S-1 under"),
+        ("| S-12 | yes |", "| S-12 | no |", 'S-12 is "no"'),
+        # An issue about S-13 says nothing about S-1.
+        ("| S-1 | yes |", "| S-1 | no |", 'S-1 is "no"'),
+        ("### 1. Blocker:", "### 1. Suggestion:", 'messages is "no"'),
+        ("| REQ-2 | in |", "| REQ-2 | out |", 'REQ-2 can\'t be "out": it names S-13'),
+        ('"A forgotten password is', '"A lost password is', "Copy the words exactly"),
+    ],
+)
+def test_each_rule_for_the_review_of_a_settled_list(
+    tmp_path: Path, old: str, new: str, problem: str
+) -> None:
+    assert old in JUDGED
+    assert problem in "\n".join(settled(tmp_path, JUDGED.replace(old, new)))
+
+
+def test_a_requirement_of_the_list_can_be_unclear(tmp_path: Path) -> None:
+    unclear = JUDGED.replace("| REQ-2 | in |", "| REQ-2 | unclear |")
+    unclear = unclear.replace(
+        "- About: Kind of product", "- About: Kind of product, REQ-2"
+    )
+    found = settled(tmp_path, unclear)
+    # Only the form is behind: it still names the issue without the requirement.
+    assert found == [
+        "Your form and your review must list the same blockers and "
+        '"should fix" points, in the same order and with the same requirements.'
+    ]
+
+
+def test_a_run_without_the_list_is_reviewed_as_before(tmp_path: Path) -> None:
+    quoted = '"A forgotten password is replaced through a link"'
+    bare = JUDGED.split("## Standard")[0]
+    bare = bare.replace(f"- Line: product-standard.md, {quoted}\n", "")
+    assert settled(tmp_path, bare, listed=False) == []
+    out = bare.replace("| REQ-2 | in |", "| REQ-2 | out |")
+    assert "can't be" not in "\n".join(settled(tmp_path, out, listed=False))
+
+
 def test_a_missing_review_goes_back(tmp_path: Path) -> None:
     checks = load_checks(FACTORY, AGENT_3)
     assert checks is not None
