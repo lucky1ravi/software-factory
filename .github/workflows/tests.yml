@@ -12,13 +12,13 @@ env:
   FACTORY_SEMGREP: ${{ github.workspace }}/../scan/bin/semgrep
 
 jobs:
-  # In four parts at the same time, because one after the other takes long.
+  # In parts at the same time, because one after the other takes long.
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { part: [0, 1, 2, 3] }
+      matrix: { part: [0, 1, 2, browser, longest] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -27,9 +27,19 @@ jobs:
       - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements-dev.txt
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - run: python3 -m venv ../scan && ../scan/bin/pip install --quiet --require-hashes -r requirements-scan.txt
-      # By size, so that each part gets some of the large files.
-      - run: pytest --quiet --durations=12 $(ls -S tests/base/test_*.py | awk -v part="$PART" 'NR % 4 == part')
-        env: { PART: "${{ matrix.part }}" }
+      # Two tests that open many pages in a browser take as long as all the others together.
+      # The files are shared out by size, so that each part gets some of the large ones.
+      - run: |
+          files=tests/base/test_browser.py
+          case "$PART" in
+            longest) only="$LONGEST" ;;
+            browser) only="not ($LONGEST)" ;;
+            *) only="" files=$(ls -S tests/base/test_*.py | grep -v "$files" | awk -v part="$PART" 'NR % 3 == part') ;;
+          esac
+          pytest --quiet --durations=12 -k "$only" $files
+        env:
+          PART: "${{ matrix.part }}"
+          LONGEST: test_the_example_of_the_kit_has_no_problems or test_too_many_screens_are_cut
 
   checks:
     runs-on: ubuntu-24.04

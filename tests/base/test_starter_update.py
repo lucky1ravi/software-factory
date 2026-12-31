@@ -12,7 +12,7 @@ from conftest import REPO
 
 from factory.config import load_apps, load_factory
 from factory.errors import ConfigError
-from factory.new_app import KITS, TAKEN, copy_kit, trial_app
+from factory.new_app import COMPLETE, KITS, TAKEN, copy_kit, trial_app
 from factory.starter_update import (
     FIRST,
     Update,
@@ -319,6 +319,28 @@ def test_an_older_note_of_an_unknown_commit_is_no_obstacle(tmp_path: Path) -> No
     known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
     app = replace(known, name="Trial App", starter="page")
     assert update_app(home, app, app_folder) == Update(changed=("later.txt",))
+
+
+@pytest.mark.parametrize(
+    ("note", "says"),
+    [
+        (f"{'a' * 40}\n{COMPLETE}\n", "Trial App names a commit that this copy"),
+        (f"NOW\n{COMPLETE}\nleft {'b' * 40} both.txt\n", "doesn't have: bbbb"),
+        (f"NOW\n{COMPLETE}\nleft both.txt\n", "doesn't read as it should"),
+        (f"main\n{COMPLETE}\n", "doesn't name a commit"),
+        ("", "doesn't name a commit"),
+    ],
+)
+def test_a_note_that_can_not_be_right_is_said(
+    tmp_path: Path, note: str, says: str
+) -> None:
+    now = git(REPO, "rev-parse", "HEAD").strip()
+    put(tmp_path, {TAKEN: note.replace("NOW", now)})
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+    with pytest.raises(ConfigError, match=says):
+        update_app(REPO, app, tmp_path)
+    assert [one.name for one in tmp_path.iterdir()] == [TAKEN]
 
 
 def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> None:

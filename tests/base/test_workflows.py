@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
@@ -20,6 +21,7 @@ REPO = Path(__file__).parents[2]
 FOLDER = REPO / ".github" / "workflows"
 FILES = sorted(FOLDER.glob("*.yml"))
 CLAUDE = {"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"}
+SAYS = 'pytest() { printf "%s\\n" "$@"; }\n'
 
 
 def load(name: str) -> dict[str, Any]:
@@ -52,14 +54,26 @@ def test_no_workflow_names_a_folder_that_was_moved(path: Path) -> None:
     assert [one for one in waits_for if not any(REPO.glob(one))] == []
 
 
-def test_every_file_with_tests_runs_in_one_of_the_parts() -> None:
+def test_every_test_runs_in_exactly_one_of_the_parts() -> None:
+    """The step itself says so: here it only names what it would run."""
     job = load("tests.yml")["jobs"]["tests"]
-    parts = job["strategy"]["matrix"]["part"]
-    [run] = [step["run"] for step in job["steps"] if "pytest" in step.get("run", "")]
-    assert parts == list(range(len(parts)))
-    assert f"NR % {len(parts)} == part" in run
-    here = REPO / "tests/base"
-    assert set(here.glob("test_*.py")) == set(here.rglob("test_*.py"))
+    [step] = [step for step in job["steps"] if "pytest" in step.get("run", "")]
+    runs: dict[Path, list[str]] = {}
+    for part in job["strategy"]["matrix"]["part"]:
+        asked = subprocess.run(
+            [shutil.which("bash") or "bash", "-c", SAYS + step["run"]],
+            env={**os.environ, **step["env"], "PART": str(part)},
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.splitlines()
+        for name in [one for one in asked if one.endswith(".py")]:
+            runs.setdefault(REPO / name, []).append(asked[asked.index("-k") + 1])
+    assert set(runs) == set((REPO / "tests").rglob("test_*.py"))
+    some = step["env"]["LONGEST"]
+    assert runs.pop(REPO / "tests/base/test_browser.py") == [f"not ({some})", some]
+    assert all(only == [""] for only in runs.values())
 
 
 @pytest.mark.parametrize("step", STEPS)

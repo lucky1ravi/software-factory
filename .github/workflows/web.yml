@@ -28,17 +28,20 @@ jobs:
       # The built screens are kept in the repository, so they must match their source.
       - run: test -z "$(git status --porcelain -- src/factory/web/static)" || (git status --short && exit 1)
 
-  # Every screen in the engines of Chrome, Firefox and Safari: accessibility, errors, width, room
-  # that isn't used, and whether each button can be clicked.
+  # Every screen: accessibility, errors, width, room that isn't used, and whether each button can
+  # be clicked. A change is looked at in Chrome's engine, and what is merged also in those of
+  # Firefox and Safari. Two halves at the same time take half as long.
   browsers:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: ${{ fromJSON(github.event_name == 'push' && '["chromium", "firefox", "webkit"]' || '["chromium"]') }}
+        half: [0, 1]
     env:
       BROWSER: ${{ matrix.browser }}
+      HALF: ${{ matrix.half }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

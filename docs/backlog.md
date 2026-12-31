@@ -355,6 +355,10 @@ Checked without Claude:
   now also tries it on the five real apps with each change of the starters, and runs their tests.
   The first time, this found a fault that my copies didn't have: Bench Tracker and the starter had
   each added the same constructor, and its server no longer compiled. Now such a fix stays out.
+- The product that the Builder had made got all 39 later fixes of the starter. This found a test of
+  the starter that fails in every product with a first page of its own, which is each of them. It is
+  repaired. The product passes all 92 server tests and 132 page tests, the hidden ones among them,
+  and it failed well 111 of 111 times in Chrome.
 - The same on local copies of the five apps: all their page tests and server tests pass.
   What they give to a browser stays the same, except that the style sheets of the one-page apps get
   rules that no page uses.
@@ -373,7 +377,14 @@ Not checked, or known to be weak:
 - "Get starter fixes" reads the code without a compiler, so it can be wrong. The app's own tests
   decide. An app with pages of its own usually keeps the old look as a whole, and the new parts lie
   ready. For Android apps there are no such rules: each file is only merged by itself.
+- Bench Tracker and Room Booking have a sign-in and team pages of their own, and most fixes need the
+  starter's. So they get only 7 and 8 of about 110. I read how both sign people in: they count wrong
+  tries at the same moment already.
 - "Forgot password" needs a mail server, so nobody has tried it.
+- In a prototype, the keyboard loses its place after saving in a dialog. The finished product gives
+  it back.
+- A change of the factory's own screens is now looked at in Chrome only, to save time. Firefox and
+  Safari follow after the merge.
 - There is no part yet to choose one of very many, such as one of 2,000 people. Planned for step 9a.
 - On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the
   screen.
