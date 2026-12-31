@@ -240,7 +240,7 @@
   }
  ],
  "position": 5,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1784,6 +1784,27 @@
    "problems": [
     "It used all the money for this step."
    ],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 5,
+   "token": "0dabcbad4ac20b77",
+   "started_at": "2026-12-31T03:48:04+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 21120,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "left": [],
    "files": {},
