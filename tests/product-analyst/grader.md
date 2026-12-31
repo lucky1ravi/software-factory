@@ -10,5 +10,8 @@ Then list as "wrong" everything in the requirements and targets that nobody gave
 - a line under "## Assumptions", and a target that is marked "Assumed"
 - how a target is measured
 - a line that starts with "- Suggested:", and the rule that it describes, if the feature can't work without such a rule
+- a standard part of every product's screens, as `.factory/screens.md` lists them: sign-in pages, with a way back for a forgotten password; a menu, with "Sign out" in the account menu; a profile with name, photo, password and signed-in devices; a bell and a page for notifications inside the app; a first page with figures, a chart and what needs attention for whoever is in charge; search, filters, views, sorting, pages and the number of entries in a list; a page of its own for one entry; asking before what can't be undone, and "Undo" for what can; and everything that makes it work on a phone
 
-An ability that the feature can do without is always an addition.
+A standard part doesn't excuse what comes along with it. A new message by email or SMS, a cost, other personal data, or a rule about who may do what or how long something counts is still an addition.
+
+Any other ability that the feature can do without is always an addition.
