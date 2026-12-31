@@ -171,7 +171,9 @@ try {
   // After the pictures, so that what a walk adds is not in them. A walk may only work once
   // on the same records, so the ones where nothing is saved come first.
   const walks = await readWalks(problems);
-  problems.push(...(await failOnPurpose(context, BASE_URL, screens, walks)));
+  const failed = await failOnPurpose(context, BASE_URL, screens, walks);
+  problems.push(...failed.problems);
+  writeFileSync(`${SCREENS_DIR}/failed-on-purpose.txt`, failed.tried);
   const walked = await walkThrough(context, walks, problems);
   writeFileSync(`${SCREENS_DIR}/walked.txt`, walked.join("\n"));
   writeFileSync(`${SCREENS_DIR}/problems.txt`, [...new Set(problems)].join("\n"));

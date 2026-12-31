@@ -174,7 +174,7 @@ async function changing(context, base, run, how) {
   }
 }
 
-/** Fails every screen and every walk on purpose. Gives back what is wrong, one line each. */
+/** Fails every screen and every walk on purpose. Gives back what is wrong, one line each, and how often it tried. */
 export async function failOnPurpose(context, base, screens, walks) {
   const jobs = [];
   const end = Date.now() + ENOUGH_MS;
@@ -215,14 +215,15 @@ export async function failOnPurpose(context, base, screens, walks) {
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
-  console.log(`Failed on purpose ${all - jobs.length} of ${all} times.`);
+  const tried = `Failed on purpose ${all - jobs.length} of ${all} times.`;
   // The same fault on every screen is one fault, so the lines say it once.
   const together = new Map();
   for (const [problem, what] of found) together.set(problem, [...(together.get(problem) ?? []), what]);
-  return [...together]
+  const problems = [...together]
     .slice(0, MOST_PROBLEMS)
     .map(([problem, where]) => {
       const more = where.length > 2 ? ` and ${where.length - 2} more` : "";
       return `${where.slice(0, 2).join("; ")}${more}: ${problem}.`;
     });
+  return { problems, tried };
 }
