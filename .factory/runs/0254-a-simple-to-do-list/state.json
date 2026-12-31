@@ -240,7 +240,7 @@
   }
  ],
  "position": 4,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1740,6 +1740,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 5400
+  },
+  {
+   "agent": "design-reviewer",
+   "position": 4,
+   "token": "a717b4baeab8bc4b",
+   "started_at": "2026-12-31T03:40:07+00:00",
+   "limit_usd": 10,
+   "limit_seconds": 3600,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
   }
  ],
  "approvals": [],
