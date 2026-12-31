@@ -758,10 +758,11 @@ Open:
   | The owner's first page names a wish of customers that the product can't receive | Both |
   | On a phone the lists of repairs are long and uneven | Both |
   | Two links under the owner's sign-in break into two lines | Both |
-  | The profile offers a language, though the shop has one | This branch only. The corrected sentence in `screens.md` rules it out, and the sample doesn't follow it yet |
 
-  It needs a small task of its own: correct the sample and the judge, then run this test and the
-  Prototype Builder's again.
+  On this branch the reviewer also said that the sample's profile offers a language, though the
+  shop has one. The corrected sentence in `screens.md` rules that out, so that choice is gone
+  from the sample now. The eight faults above need a small task of their own: correct the sample
+  and the judge, then run this test and the Prototype Builder's again.
 - **Each set ran once with the real Claude,** where the technical plan wanted three runs. The
   Builder and the Verifier weren't run at all, because their instructions didn't change.
 - **On a phone, a wide table in a document can't be reached by keyboard.** The list's own page in
