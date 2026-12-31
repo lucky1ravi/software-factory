@@ -303,14 +303,15 @@ prototype doesn't show.
   What it finds goes back to the Builder.
 - An app that exists keeps its look. The agents get the pictures of its real screens that its last
   finished run took.
+- A request that already waits at Gate 1, such as 254, gets the new rules too, also if you approve it
+  without another round.
 - All starters are in `starters/`, and the page **Starters** shows them.
 
 Checked with the real Claude, on a made-up product whose prototype shows only the normal way:
 
-- The Builder made three pages from it, once with the one-page starter and once with the starter
-  that has a server. It passed 17 of 17 hidden tests, and 30 of 31. The one miss was my mistake:
-  the test waited for a menu that this person doesn't have. I corrected the test, and the same work
-  passes it.
+- The Builder made three pages from it. With the one-page starter it passed 17 of 17 hidden tests.
+  With the starter that has a server it passed 30 of 31. The one miss was my mistake: the test waited
+  for a menu that this person doesn't have. With the test corrected, a new try passed 31 of 31.
 - The product beside its prototype, with the same entries, 12 pictures of each. A reviewer who
   didn't know which was which gave the same mark to 10 pairs and a higher one to the product in 2.
   There the prototype drew a menu with only one page in it. It no longer does.
@@ -324,8 +325,8 @@ Checked without Claude:
 - 31 faults that I put in on purpose. The failure program found its 14 and the Builder's hidden
   tests their 17, and neither reported anything on the good version.
 - The starter failing on purpose in Chrome, Firefox and Safari's engine, and in Chrome also at phone
-  size: 52 of 52 tries were fine each time. The product that the Builder made: 105 of 105 on a
-  computer, and the same at phone size.
+  size: 52 of 52 tries were fine each time. The two products that the Builder made: 105 of 105 and
+  102 of 102 on a computer, and the first one also at phone size.
 - Its list with 100,000 entries, beside another company with just as many: the server answers in 0.4
   seconds or less. The result of a search is on the screen 0.8 seconds after the last letter. Nothing
   of the other company shows up.
