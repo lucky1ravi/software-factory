@@ -25,7 +25,7 @@ from factory.agent_tests import Case, CaseSet
 from factory.claude import Question
 from factory.config import App, Factory, Workflow
 from factory.desk import Desk, connect
-from factory.documents import SUGGESTED, assumptions, said, targets, under
+from factory.documents import PRD, SUGGESTED, assumptions, part, said, targets, under
 from factory.errors import ConfigError
 from factory.known_apps import NewApp, Workshop
 from factory.notes import sort_notes
@@ -35,6 +35,7 @@ from factory.pending import MERGED
 from factory.providers import Runner
 from factory.records import Records
 from factory.routes import RouteStep
+from factory.standard import IN_A_RUN, POINTS
 from factory.state import RunState
 from factory.stepfolder import AgentResult, StepFolder, matches
 from factory.workbench import improve, lay_out, looks_again, run_agent, try_out
@@ -295,8 +296,9 @@ def _open(desk: Desk, cases: CaseSet, case: Case, max_usd: float) -> str:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
     # Every agent of a real run gets these too, unless the case has its own.
+    older = before_the_list(case.files)
     for path in desk.flow.workflow.shared:
-        if not (folder / path.name).exists():
+        if not (folder / path.name).exists() and not (older and path.name == IN_A_RUN):
             shutil.copyfile(path, folder / path.name)
     if any(name.startswith(f"{PROTOTYPE}/") for name in case.files):
         join(folder)
@@ -304,6 +306,20 @@ def _open(desk: Desk, cases: CaseSet, case: Case, max_usd: float) -> str:
     desk.flow.settle(state, folder)
     desk.records.save(state)
     return state.run_id
+
+
+def before_the_list(files: Mapping[str, str]) -> bool:
+    """Whether a case is older than the list of what every product has.
+
+    Only the Product Analyst settles that list, and a run keeps what it started with.
+    So requirements for a new product that settle no list come from a run that never
+    had it, and no agent after the analyst may be judged by it.
+    """
+    if PRD not in files or "01-intake.yaml" not in files:
+        return False
+    form = yaml.safe_load(files["01-intake.yaml"])
+    new = isinstance(form, dict) and form.get("type") == "new_product"
+    return new and part(files[PRD], POINTS) is None
 
 
 def _size(case: Case) -> str:

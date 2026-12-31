@@ -21,6 +21,7 @@ from factory.written_tests import (
     BROWSER_AT_ONCE,
     Bench,
     WrittenReport,
+    before_the_list,
     score_written,
 )
 
@@ -184,6 +185,34 @@ def test_a_design_is_graded_over_all_its_files(
         },
     )
     assert report.ready is ready, report.text()
+
+
+SETTLED = "\n\n## Standard\n\n| Point | Settled | From |\n| --- | --- | --- |\n"
+
+
+@pytest.mark.parametrize(
+    ("kind", "prd", "older"),
+    [
+        # Requirements for a new product that settle no list were written before it.
+        ("new_product", SHORT_PRD, True),
+        ("new_product", SHORT_PRD + SETTLED + "| S-27 | Later | Assumed |\n", False),
+        # A change settles no list, and a real run for one has the file all the same.
+        ("change", SHORT_PRD, False),
+        # No requirements yet: the analyst of this case is the one who settles it.
+        ("new_product", "", False),
+    ],
+)
+def test_a_case_from_before_the_list_gets_no_list(
+    play: Play, tmp_path: Path, kind: str, prd: str, older: bool
+) -> None:
+    files = {**case("one").files, "01-intake.yaml": f"request: A list\ntype: {kind}\n"}
+    if prd:
+        files["02-prd.md"] = prd
+    assert before_the_list(files) is older
+    play(Case("one", files, case("one").right))
+    folder = next(tmp_path.rglob("00-request.md")).parent
+    assert (folder / "standards.md").is_file()
+    assert (folder / "product-standard.md").is_file() is not older
 
 
 def test_a_point_that_is_not_found_counts_as_missing(play: Play) -> None:
