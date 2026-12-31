@@ -306,6 +306,11 @@ prototype doesn't show.
 - A request that already waits at Gate 1, such as 254, gets the new rules too, also if you approve it
   without another round.
 - All starters are in `starters/`, and the page **Starters** shows them.
+- The sign-in that every new product starts with is safer. I read it once more before the merge, and
+  a test showed each of these first. Many wrong passwords sent at the same moment counted as one, so
+  the lock after five tries could be passed by. One code could sign in several times. Whoever had
+  read a temporary password too could still change it after its person had finished. And a lost phone
+  stayed signed in after a new one was set up.
 
 Checked with the real Claude, on a made-up product whose prototype shows only the normal way:
 

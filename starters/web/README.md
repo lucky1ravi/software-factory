@@ -52,8 +52,8 @@ PRODUCT_APPS_PARTNERS_BILLING_KEY=
 
 | Risk | What stops it |
 | --- | --- |
-| A stolen or guessed password | Second factor, 12 characters or more, a lock after five wrong tries |
-| A lost phone or a forgotten password | Ten recovery codes, each good once; only their hashes are kept. An admin can reset a person's sign-in, which ends their sessions. A password can also be reset by email, when that is set up |
+| A stolen or guessed password | Second factor, 12 characters or more, a lock after five wrong tries, also when they all come at the same moment |
+| A lost phone or a forgotten password | Ten recovery codes, each good once; only their hashes are kept. An admin can reset a person's sign-in. A password can also be reset by email, when that is set up. A reset, a new password and a new phone each end the person's sessions, and every sign-in that was only half done |
 | One company reading another's data | Row level security in the database. The app's login can't get around it, and the app refuses to start with a login that could |
 | A forged request from another site | Anti-forgery value, and cookies that stay on this site (`lax` with company sign-in) |
 | A script planted in a page | Strict content security policy |
