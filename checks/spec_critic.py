@@ -37,6 +37,8 @@ ID = re.compile(r"REQ-\d+")
 SCOPES = ("in", "out", "unclear")
 # Whether a word or a point of the list is settled truly.
 TRUE = ("yes", "no")
+# How every product's screens are built. Like the list, it is in the run to be quoted.
+SCREENS = "screens.md"
 
 
 @dataclass(frozen=True)
@@ -157,13 +159,28 @@ def _about(issue: Issue, prd: str) -> Iterator[str]:
         if not issue.field(name):
             yield f'Issue {issue.number} needs a line "- {name}: ...".'
     known = {item.name for item in requirements(prd)}
-    for place in filter(None, issue.field("About").split(",")):
-        ids = set(ID.findall(place))
-        if not (ids <= known if ids else part(prd, place.strip()) is not None):
+    rows = _listed(prd)
+    for raw in filter(None, issue.field("About").split(",")):
+        place, ids = raw.strip(), set(ID.findall(raw))
+        if ids <= known if ids else place in rows or part(prd, place) is not None:
+            continue
+        if by := _met_by(prd, place):
+            # Which requirements an issue covers is read from this line.
             yield (
-                f'Issue {issue.number}: "{place.strip()}" is neither a requirement '
-                f"nor a heading in {PRD}."
+                f'Issue {issue.number}: "{place}" has no row in {PRD}. It is met by '
+                f"{by}, so give the requirement."
             )
+        else:
+            also = f', nor a row under "{KIND}" or "{POINTS}"' if rows else ""
+            yield (
+                f'Issue {issue.number}: "{place}" is neither a requirement nor a '
+                f"heading in {PRD}{also}."
+            )
+
+
+def _met_by(prd: str, point: str) -> str:
+    """The requirements that name this point of the list."""
+    return ", ".join(one.name for one in requirements(prd) if point in one.standard)
 
 
 def _lines(issue: Issue, folder: Path) -> Iterator[str]:
@@ -173,7 +190,8 @@ def _lines(issue: Issue, folder: Path) -> Iterator[str]:
         yield f'Issue {issue.number} needs a line like: - Line: {PRD}, "exact words"'
     for name, words in lines:
         attached = ATTACHED.fullmatch(name)
-        known = name in (PRD, IN_A_RUN) or SPOKEN.fullmatch(name) or attached
+        ours = name in (PRD, IN_A_RUN, SCREENS)
+        known = ours or SPOKEN.fullmatch(name) or attached
         if not known or not (folder / name).is_file():
             yield f"Issue {issue.number}: {name} isn't a file that you can quote."
             continue
@@ -292,8 +310,10 @@ def _decide(
         )
     known = {item.name for item in requirements(prd)}
     topics = {row.topic for row in targets(prd)}
-    # A row that settles a point of the list can need a person as much as a requirement.
-    listed = set(_listed(prd))
+    # A point of the list can need a person as much as a requirement: one that a row
+    # settles, and one that a requirement meets.
+    met = (point for one in requirements(prd) for point in one.standard)
+    listed = {*_listed(prd), *met}
     also = f', nor a row under "{KIND}" or "{POINTS}"' if listed else ""
     for number, one in enumerate(answer.get("decide") or [], 1):
         for place in one["about"]:

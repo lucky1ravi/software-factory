@@ -49,7 +49,7 @@ Take these steps in order, and collect what you find.
    - **A requirement that names a point.** Read the point's whole sentence in the list. Each part of it must be in the requirement, and the checks must prove it the way the column "How it is proved" says. A point that is met in name only is a gap.
    - **The first month.** Take each kind of user through their first day, a normal day, a bad day and their last day. On a bad day they forgot the password, lost the phone, made a mistake, or something failed. What would they miss that the list has, and that was settled away or met in name only?
 
-   A point about who gets in, about money or about personal data that is missing or settled wrongly is a blocker. Any other is a "should fix". Give the heading "Kind of product" or "Standard" after "About", or the requirement that names the point. Nothing that the list doesn't name becomes an issue in this step: that is step 2.
+   A point about who gets in, about money or about personal data that is missing or settled wrongly is a blocker. Any other is a "should fix". After "About", give the row's own word or point, such as S-57, or the heading "Kind of product" or "Standard". A point that a requirement names has no row, so give that requirement. Nothing that the list doesn't name becomes an issue in this step: that is step 2.
 
 ## What counts as an issue
 
@@ -95,8 +95,8 @@ Write only `03-spec-review.md`, in exactly this form, because a program reads it
 | REQ-2 | out | Nobody asked for a waiting list |
 ```
 
-- **About** names the requirements, separated by commas, or a heading such as "Out of scope". If a whole requirement is missing, write "Requirements".
-- **Line** names one file and gives the exact words that you copied. Use `...` where you leave words out. For a contradiction, write two of these lines. To show what a point of the list says, quote `product-standard.md`. From `00-answers.md`, quote what the person answered: a question or its suggestion proves nothing once they answered it in their own words, and a program refuses such a line.
+- **About** names the requirements, separated by commas, or a heading such as "Out of scope". If a whole requirement is missing, write "Requirements". A row under "Kind of product" or "Standard" is named by its word or its point, such as S-57.
+- **Line** names one file and gives the exact words that you copied. Use `...` where you leave words out. For a contradiction, write two of these lines. To show what a point of the list says, quote `product-standard.md`, and for a part that every screen has, `screens.md`. From `00-answers.md`, quote what the person answered: a question or its suggestion proves nothing once they answered it in their own words, and a program refuses such a line.
 - If there are no issues, write "None" under "Issues".
 - **Scope** has one row for every requirement in `02-prd.md`: `in`, `out` or `unclear`. For client work, compare it with the contract. Otherwise, compare it with the request, the answers and the comments. Everything that is `out` or `unclear` needs an issue. A requirement that names a point of `product-standard.md` is never `out`. If it holds more than the point says, it is `unclear`.
 
@@ -146,7 +146,7 @@ For each point:
 - `about`: the requirements, the topics under "Targets" or the headings in `02-prd.md` that it concerns. For a row under "Kind of product" or "Standard", give its word or its point, such as `S-57`.
 - `screen`: only when you review a prototype, and only if one screen shows the point: its id from `pages.json`.
 
-Write for someone who has never seen our files: no codes such as REQ-1, no file names and no technical words outside `about` and `change`.
+Write for someone who has never seen our files: no codes such as REQ-1 or S-13, no file names and no technical words outside `about` and `change`.
 
 `themes` sorts the small rules, so that a person opens only what interests them. Put every requirement that has a "Suggested" line into exactly one theme, 3 to 8 in all, such as "Signing in" or "Reminders". `about` says in one short sentence what is inside. With fewer than 6 "Suggested" lines, leave `themes` out.
 

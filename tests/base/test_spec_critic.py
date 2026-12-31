@@ -407,15 +407,64 @@ def test_each_rule_for_the_review_of_a_settled_list(
         ("messages", ""),
         ("S-12", ""),
         ("S-51", ""),
-        # A requirement meets this point, so the requirement is the place.
-        ("S-13", '"S-13" is neither a requirement'),
+        # A point that a requirement meets is there as well.
+        ("S-13", ""),
         ("S-99", 'nor a row under "Kind of product" or "Standard".'),
     ],
 )
-def test_a_decision_can_be_about_a_row_of_the_list(
+def test_a_decision_can_be_about_a_point_of_the_list(
     tmp_path: Path, place: str, problem: str
 ) -> None:
     found = "\n".join(settled(tmp_path, decide=[{**JOIN, "about": [place]}]))
+    assert problem in found
+    assert bool(found) == bool(problem)
+
+
+@pytest.mark.parametrize(
+    ("place", "problem"),
+    [
+        ("Kind of product", ""),
+        # A row is named by its word or its point.
+        ("messages", ""),
+        ("S-12", ""),
+        ("REQ-2, S-12", ""),
+        # The issue has to say which requirement it is about.
+        ("S-13", '"S-13" has no row in 02-prd.md. It is met by REQ-2, so give the'),
+        ("S-99", "neither a requirement nor a heading in 02-prd.md, nor a row under"),
+        ("Money", '"Money" is neither a requirement nor a heading'),
+    ],
+)
+def test_an_issue_can_be_about_a_row_of_the_list(
+    tmp_path: Path, place: str, problem: str
+) -> None:
+    old = "- About: Kind of product"
+    assert old in JUDGED
+    review = JUDGED.replace(old, f"- About: {place}")
+    form = [{**ONE_ISSUE[0], "where": place}]
+    found = "\n".join(settled(tmp_path, review, issues=form))
+    assert problem in found
+    assert bool(found) == bool(problem)
+
+
+@pytest.mark.parametrize(
+    ("line", "problem"),
+    [
+        ('screens.md, "A row opens the thing itself."', ""),
+        ('screens.md, "A row opens nothing."', "isn't in screens.md"),
+        ('industry.md, "Anything."', "industry.md isn't a file that you can quote"),
+    ],
+)
+def test_a_review_can_quote_how_screens_are_built(
+    tmp_path: Path, line: str, problem: str
+) -> None:
+    screens = (REPO / ".factory" / "screens.md").read_text(encoding="utf-8")
+    (tmp_path / "screens.md").write_text(screens, encoding="utf-8")
+    (tmp_path / "industry.md").write_text("Anything.", encoding="utf-8")
+    old = (
+        '- Line: product-standard.md, "A forgotten password is replaced through a link"'
+    )
+    assert old in JUDGED
+    found = "\n".join(settled(tmp_path, JUDGED.replace(old, f"- Line: {line}")))
     assert problem in found
     assert bool(found) == bool(problem)
 

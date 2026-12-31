@@ -22,7 +22,7 @@ MOST_DECISIONS = 8
 CHOICES = "Please change these points."
 OWN_WORDS = "In my own words:"
 # Codes that say something to an agent, and nothing to a person.
-CODE = re.compile(r"\b(?:REQ|ADR|T)-\d+|\b[LKP]\d{1,3}\b|\b\d\d-[a-z-]+\.(?:md|yaml)")
+CODE = re.compile(r"\b(?:REQ|ADR|T|S)-\d+|\b[LKP]\d{1,3}\b|\b\d\d-[a-z-]+\.(?:md|yaml)")
 _REQUIREMENT = re.compile(r"^(REQ-\d+), ([^:]+): (.+)$", re.DOTALL)
 _TARGET = re.compile(
     r"^(?P<topic>[^:]+): (?P<target>.+?) \(measured: (?P<measured>.+)\)"
