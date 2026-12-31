@@ -167,7 +167,6 @@
     "REQ-21",
     "REQ-41",
     "REQ-5",
-    "REQ-51",
     "REQ-6",
     "REQ-7"
    ],
@@ -365,6 +364,24 @@
     "REQ-7",
     "REQ-8",
     "REQ-9"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "task-offline",
+   "title": "One task: ticked without internet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-18",
+    "REQ-29",
+    "REQ-7"
    ],
    "door": false,
    "home": false,

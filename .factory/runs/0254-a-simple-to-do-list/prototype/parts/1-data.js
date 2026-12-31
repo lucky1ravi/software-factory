@@ -32,7 +32,8 @@ function historyOf(u, acts, bySelf, r) {
   return [...out, ...bySelf].sort((x, y) => y.at - x.at).map((e, i) => ({ ...e, id: `h${i}`, at: new Date(e.at) }));
 }
 
-function makeData() {
+/* `past` is for the pages on which the sample person is on Free again: "cancelled" or "missed". The last paid month is over then. */
+function makeData(past = "") {
   const r = kit.random(23), now = Date.now(), used = {};
   const plans = [
     { id: "free", name: "Free", price: 0, sms: 5, wa: 5, people: 3, tasks: 50, on: true, star: false },
@@ -85,7 +86,8 @@ function makeData() {
     if (i === 0 || u.age < 9 || !r.chance(0.46)) return;
     // Some of the first users are still on plans that nobody can buy any more.
     const early = u.age > 260 && i % 3 === 0 ? (i % 2 ? "starter" : "launch") : "", any = u.age > 260 && r.chance(0.25) ? "starter" : r.pick(["pro", "pro", "pro", "max"]);
-    const p = plan(early || any), startAge = Math.max(1, u.age - r.int(4, 40)), start = safeDay(kit.day(-startAge, r.int(11, 21), r.int(0, 59)));
+    const p = plan(early || any), startAge = Math.max(1, u.age - r.int(4, 40)), start = kit.day(-startAge, r.int(11, 21), r.int(0, 59));
+    if (start.getDate() > 28) start.setDate(start.getDate() - 3); // Every month has this day, and the renewals don't all fall on the 28th.
     const price = p.id === "pro" && startAge > 300 ? 79 : p.price, months = r.chance(0.36) ? r.int(1, 7) : 99, life = early ? 99 : months;
     let k = 0, missed = false;
     for (; ; k++) {
@@ -98,8 +100,10 @@ function makeData() {
     }
     if (!missed && monthsOn(start, k) > now) u.sub = { plan: p.id, price, limits: limits(p), since: start, next: monthsOn(start, k), state: k === life || u.blocked ? "ends" : "renews", to: null };
   });
-  const next = safeDay(kit.day(12, 10, 30));
-  me.sub = { plan: "pro", price: 99, limits: limits(plan("pro")), since: monthsOn(next, -9), next, state: "renews", to: null };
+  const next = safeDay(kit.day({ cancelled: -19, missed: -1 }[past] ?? 12, 10, 30));
+  if (past === "cancelled") note(me, +next - 5 * DAY, "Plan cancelled", "Plan and payments");
+  if (past === "missed") pay({ user: me, plan: "Pro", price: 99, amount: 99, at: next, state: "Failed" });
+  me.sub = past ? null : { plan: "pro", price: 99, limits: limits(plan("pro")), since: monthsOn(next, -9), next, state: "renews", to: null };
   pay({ user: me, plan: "Pro", price: 99, amount: 49, at: new Date(+monthsOn(next, -9) - 6 * MIN), state: "Failed", coupon: "SAVE50", kind: "First payment" });
   for (let k = 9; k > 0; k--) pay({ user: me, plan: "Pro", price: 99, amount: k === 9 ? 49 : 99, at: monthsOn(next, -k), coupon: k === 9 ? "SAVE50" : "", kind: k === 9 ? "First payment" : "Renewal" });
   coupons[0].usedBy.push({ user: me, email: me.email, at: monthsOn(next, -9), got: "₹50 off" });

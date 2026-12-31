@@ -35,4 +35,8 @@
 - Review: a long email address has a line of its own in shared tasks, notifications and the question before deleting.
 - Review: plan buttons are switched off while a payment waits, and without internet with "Needs internet".
 - Last look: users show a state only when blocked, and "Paid so far" instead. "Needs you" has more room. Some early users are on withdrawn plans. On a phone, the plan page without internet and the date on the invoice no longer break.
+- Third review: a phone asks for notifications before it shows a notice, and only those who had an account see a notice. "Nothing yet" shows a new account. Blocking has no "Undo".
+- Third review: a coupon is given back when its planned move is called off, also by blocking, a refund, a free plan or deleting. On Free, the last paid month is over.
+- Third review: without internet, no message says that others have a change already, and the reminder line says what may still be sent (new page "One task: ticked without internet").
+- Latest look: "Shared with me" says "You can update" or "You can edit" in plain words, because the old sign looked like a button. "What you use" also shows the most people on one task. Sample renewals no longer pile up on the 28th.
 - Clear rule for refunds of earlier months (point 8). In a history, nothing happens between "Signed out" and "Signed in" (point 10).

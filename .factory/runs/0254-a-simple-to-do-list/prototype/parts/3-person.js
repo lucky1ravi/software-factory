@@ -16,21 +16,25 @@ function changed(text, undo) {
   kit.toast(d.offline ? `${text}. Kept on this device until the internet is back` : text, { undo: () => { undo(); d.wait = d.wait.filter((x) => x !== undo); } });
 }
 const fails = () => { const d = D(); if (!d.failSave) return false; d.failSave = false; kit.toast("Not saved: the app didn't answer. Nothing already saved was erased. Try again.", { icon: "warning" }); return true; };
-const keep = (t, names) => { const was = Object.fromEntries([...names, "waiting"].map((n) => [n, t[n]])); return () => Object.assign(t, was); };
+const keep = (t, names) => { const was = Object.fromEntries([...names, "waiting", "online"].map((n) => [n, t[n]])); return () => Object.assign(t, was); };
+/* While a change waits, `online` holds what was last saved: a reminder goes by that until the connection is back. */
+const waits = (t) => { const off = D().offline; return { waiting: off, online: off ? t.online || { done: t.done, remind: t.remind } : null }; };
 
 /* ---------- what is told at the top of a page ---------- */
 /* The most urgent comes first. On a laptop all messages lie in one block. On a phone only the first one shows, in two lines at most,
-   with "1 more" for the rest, so that the list stays in sight. The question about this device waits while something needs an answer. */
+   with "1 more" for the rest, so that the list stays in sight. There the question about this device comes before a notice, because without
+   an answer the phone gets no reminder. It waits only while something else needs an answer. A notice is for those who had an account when it was sent. */
 let tellNow = [];
 function tells(d, offlineText, first) {
-  const notice = d.notices.find((n) => !d.closed.includes(n.id)), askNow = !first && !d.offline && !d.refused.length && d.permit === "ask" && offered("Notification") && d.me.ways.Notification;
-  const waits = d.wait.length ? ` ${many(d.wait.length, "change waits", "changes wait")} to be sent.` : "", shut = { icon: "close", bare: true, look: "quiet", small: true };
+  const notice = d.notices.find((n) => n.at > d.me.since && !d.closed.includes(n.id)), askNow = !first && !d.offline && !d.refused.length && d.permit === "ask" && offered("Notification") && d.me.ways.Notification;
+  const unsent = d.wait.length ? ` ${many(d.wait.length, "change waits", "changes wait")} to be sent.` : "", shut = { icon: "close", bare: true, look: "quiet", small: true };
+  const ask = askNow && { icon: "bell", req: "REQ-21", title: "Get reminders on this device.", text: "You hear its usual sound.", short: ["Get reminders here?", ""], acts: [{ title: "Allow notifications", small: true, look: "main", open: "permit" }] };
+  const news = notice && { tone: "slim", icon: "horn", req: "REQ-51", title: "Notice.", text: notice.text, short: ["", cut(notice.text, 66)], cutOff: notice.text.length > 66, acts: [{ title: "Close notice", ...shut, do: "closeNotice", arg: notice.id }] };
   tellNow = [
     ...d.refused.map((x, i) => { const act = { title: "Got it", do: "gotIt", arg: String(i) }; return { tone: "warn", req: x.req || "REQ-30", title: x.title, text: x.text, short: x.short || [x.title, ""], acts: [{ ...act, small: true }], quick: [{ ...act, ...shut }] }; }),
     first,
-    d.offline && { tone: "warn", req: "REQ-29", title: "No internet.", text: offlineText + waits, short: ["No internet.", waits.trim() || "You can go on, but not share."] },
-    notice && { tone: "slim", icon: "horn", req: "REQ-51", title: "Notice.", text: notice.text, short: ["", cut(notice.text, 66)], cutOff: notice.text.length > 66, acts: [{ title: "Close notice", ...shut, do: "closeNotice", arg: notice.id }] },
-    askNow && { icon: "bell", req: "REQ-21", title: "Get reminders on this device.", text: "You hear its usual sound.", short: ["Get reminders on this device.", ""], acts: [{ title: "Allow notifications", small: true, look: "main", open: "permit" }] },
+    d.offline && { tone: "warn", req: "REQ-29", title: "No internet.", text: offlineText + unsent, short: ["No internet.", unsent.trim() || "You can go on, but not share."] },
+    ...(small() ? [ask, news] : [news, ask]),
   ].filter(Boolean);
   if (!tellNow.length) return "";
   return `<div class="tells">${small() ? tellShort(tellNow[0], tellNow.length - 1) : tellNow.map(tell).join("")}</div>`;
@@ -83,13 +87,15 @@ function taskTable(t) {
 const tickBox = (t, big = "") => `<button type="button" class="tick ${big}" role="checkbox" aria-checked="${t.done}" aria-label="${t.done ? "Untick" : "Tick"} ${esc(t.text)}" data-do="tick" data-arg="${t.id}"${rights(t).tick ? "" : " disabled"}>${t.done ? kit.icon("check", big ? 20 : 15) : ""}</button>`;
 const faces = (t) => `<span class="k-faces">${t.people.slice(0, 3).map((p) => kit.face(p.user.name, "s", p.user.photo)).join("")}</span>`;
 const ACCESS = { "View only": "eye", Update: "check", Edit: "edit" };
-const access = (mode) => `<span class="bit access">${kit.icon(ACCESS[mode], 15)}${mode}</span>`;
+/* In a list it is a fact, not something to press: plain words without a sign. */
+const access = (mode) => `<span class="bit">${{ "View only": "View only", Update: "You can update", Edit: "You can edit" }[mode]}</span>`;
 function taskRow(t, picking) {
   const own = t.owner === D().me, can = rights(t), owner = t.owner;
   const line = [
     picking && t.done && !t.archived && badge("Done", "good"), t.due && `<span class="bit">${kit.icon("calendar", 15)}${dueText(t)}</span>`, isLate(t) && badge("Overdue", "bad"), isToday(t) && badge("Today", "warn"),
-    t.archived && badge("Archived"), !own && !t.archived && access(myShare(t).mode),
+    t.archived && badge("Archived"),
     t.remind && t.remind > new Date() && !t.done && !t.archived && `<span class="bit">${kit.icon("bell", 15)}${small() ? dayTime(t.remind) : exact(t.remind)}</span>`,
+    !own && !t.archived && access(myShare(t).mode),
     own && t.people.length && `<span class="bit">${faces(t)}Shared with ${t.people.length}</span>`, t.waiting && `<span class="bit">${kit.icon("clock", 15)}Waits to be sent</span>`,
   ].filter(Boolean).join("");
   const from = own ? "" : `${kit.face(owner ? owner.name : "Deleted account", "s", owner?.photo)}<span class="from-name">${esc(owner ? owner.name : "Deleted account")}</span>${owner ? `<span class="mail">${mailHtml(owner.email)}</span>` : ""}`;
@@ -111,7 +117,8 @@ function addForm(d) {
   // On a phone it is one line with "+". The due date comes only when the person is in the box, and stays until the task is added.
   after: () => button({ title: "Add task", icon: "plus", bare: small(), look: "main", form: "add" }) + (small() && d.adding ? button({ title: "Cancel", look: "quiet", do: "addCancel" }) : ""),
   save: (v) => {
-    const t = { id: `t${++d.last}x`, owner: d.me, text: v.text.trim(), made: new Date(), due: v.due ? new Date(`${v.due}T12:00`) : null, timed: false, remind: null, done: false, doneAt: null, people: [], archived: null, waiting: d.offline };
+    const t = { id: `t${++d.last}x`, owner: d.me, text: v.text.trim(), made: new Date(), due: v.due ? new Date(`${v.due}T12:00`) : null, timed: false, remind: null, done: false, doneAt: null, people: [], archived: null };
+    Object.assign(t, waits(t));
     d.adding = document.activeElement?.id === "add-text"; stopPicking();
     d.tasks.unshift(t); d.draft = ""; d.refused = d.refused.filter((x) => x.req !== "REQ-31"); log(d.me, "Task added", "Tasks");
     if (kit.ui.tables.mine) Object.assign(kit.ui.tables.mine, { page: 1, text: "", filters: {}, view: "All", order: "Newest first" });
@@ -153,10 +160,23 @@ const MODE_SAYS = { "View only": "You can see this task.", Update: "You can see 
 const whenRow = (icon, title, text, acts) => `<li><span class="k-pic main">${kit.icon(icon)}</span><div><b>${esc(title)}</b><small>${esc(text)}</small></div>${acts ? `<div class="k-acts">${kit.buttons(acts)}</div>` : ""}</li>`;
 /* The whole task in one card: tick it, read all of it, and see its dates. The headline has the wording already, so it stands here only if it was cut. */
 const stateSays = (t, can) => `${t.done && t.doneAt ? `Ticked ${kit.soft(when(t.doneAt))}. ` : ""}Added ${kit.soft(when(t.made))}.${t.waiting ? " A change waits to be sent." : ""}${!can.tick && !t.archived ? " You can't tick it." : ""}`;
+/* What the reminder will do. While a change waits, only what was last saved is sure, so nothing is promised. */
+const willRing = (x) => !x.done && !!x.remind && x.remind > new Date();
+function remindSays(t, can) {
+  if (t.archived) return "Archived tasks send no reminders";
+  if (t.waiting && t.online) {
+    const before = willRing(t.online), after = willRing(t);
+    if (before && !after) return `${t.remind ? "May" : "The old one may"} still be sent if the connection doesn't return in time`;
+    if (after && !before) return "Sent only if the connection returns in time";
+    if (before && +t.online.remind !== +t.remind) return `Until the connection is back, ${exact(t.online.remind)} still counts`;
+  }
+  if (!t.remind) return can.edit ? "It can be set with or without a due date" : "Nobody has set one";
+  return t.remind < new Date() ? "This reminder is over" : t.done ? "Not sent while the task is ticked" : "Sent once, to everyone on the task";
+}
 const taskCard = (t, can) => kit.card({ req: "REQ-7 REQ-10 REQ-18", body: `${t.text.length > 60 ? `<p class="wording">${esc(t.text)}</p>` : ""}<ul class="when">${[
   `<li>${tickBox(t, "large")}<div><b>${t.done ? "Done" : t.archived ? "It was not done" : "To do"}</b><small>${stateSays(t, can)}</small></div></li>`,
   whenRow("calendar", t.due ? dueText(t) : "No due date", t.due ? (isLate(t) ? "Overdue" : t.done || t.archived ? "Due date" : `Due ${kit.soft(near(t.due))}`) : "A task needs no date", can.edit && [{ title: t.due ? "Change date" : "Set a date", small: true, open: "edit", arg: t.id }, t.due && { title: "Remove date", small: true, look: "quiet", do: "noDue", arg: t.id }]),
-  whenRow("bell", t.remind ? exact(t.remind) : "No reminder", t.archived ? "Archived tasks send no reminders" : !t.remind ? (can.edit ? "It can be set with or without a due date" : "Nobody has set one") : t.remind < new Date() ? "This reminder is over" : t.done ? "Not sent while the task is ticked" : "Sent once, to everyone on the task", can.edit && [{ title: t.remind ? "Change time" : "Set a reminder", small: true, open: "edit", arg: t.id }, t.remind && t.remind > new Date() && { title: "Remove reminder", small: true, look: "quiet", do: "noRemind", arg: t.id }]),
+  whenRow("bell", t.remind ? exact(t.remind) : "No reminder", remindSays(t, can), can.edit && [{ title: t.remind ? "Change time" : "Set a reminder", small: true, open: "edit", arg: t.id }, t.remind && t.remind > new Date() && { title: "Remove reminder", small: true, look: "quiet", do: "noRemind", arg: t.id }]),
 ].join("")}</ul>` });
 const gone = (title, to) => kit.head({ title: "This task isn't here", path: [[title, to]] }) + kit.card({ title: "Nothing to show", body: kit.empty({ icon: "search", title: "No such task in your list", text: "It was deleted, or it isn't shared with you.", acts: [{ title: `Go to “${title}”`, look: "main", to }] }) });
 const taskBadge = (t) => ` ${t.archived ? badge("Archived") : t.done ? badge("Done", "good") : isLate(t) ? badge("Overdue", "bad") : isToday(t) ? badge("Today", "warn") : badge("To do", "main")}`;
@@ -187,9 +207,9 @@ function editForm(t) {
     if (!rights(t).edit) { kit.toast("Not saved. The owner changed your access to this task.", { icon: "warning" }); return true; }
     if (fails()) return false;
     const undo = keep(t, ["text", "due", "timed", "remind"]);
-    Object.assign(t, { text: v.text.trim(), due: day(v.due, v.time), timed: !!v.time, remind: day(v.day, v.at), waiting: d.offline });
+    Object.assign(t, { text: v.text.trim(), due: day(v.due, v.time), timed: !!v.time, remind: day(v.day, v.at), ...waits(t) });
     log(d.me, "Task changed", "Tasks");
-    return changed(t.people.length ? "Saved for everyone on the task" : "Saved", undo);
+    return changed(d.offline ? "Changed" : t.people.length ? "Saved for everyone on the task" : "Saved", undo);
   } });
 }
 
@@ -212,7 +232,7 @@ const newsPage = (_, d) => kit.head({ title: "Notifications", text: "Shared task
 /* ---------- plan and payments ---------- */
 const mainState = (u) => (!u.sub ? "" : badge({ renews: "Renews monthly", ends: "Cancelled", gift: "Given to you free", days: "Free days" }[u.sub.state], u.sub.state === "renews" ? "good" : "warn"));
 function planPage(_, d) {
-  const me = d.me, s = me.sub, most = limitsOf(me), own = d.payments.filter((p) => p.user === me).sort((a, b) => b.at - a.at), have = mineOf(d).length, moves = s && ["renews", "ends"].includes(s.state);
+  const me = d.me, s = me.sub, most = limitsOf(me), own = d.payments.filter((p) => p.user === me).sort((a, b) => b.at - a.at), have = mineOf(d).length, crowd = Math.max(0, ...mineOf(d).map((t) => t.people.length)), moves = s && ["renews", "ends"].includes(s.state);
   const waiting = d.paying && new Date(+d.paying.at + 15 * MIN);
   const offer = (p) => { const now = s ? s.plan === p.id : p.id === "free"; if (now && !(s?.state === "ends" && p.id !== "free")) return { title: "Your plan now", off: true }; if (p.id === "free") return s?.state === "renews" ? { title: "Go to Free", open: "cancelPlan" } : { title: "Free comes next", off: true }; if (s?.to?.plan === p.id) return { title: `Starts on ${date(s.next)}`, off: true }; return { title: now ? `Renew ${p.name}` : moves ? `Move to ${p.name}` : `Buy ${p.name}`, look: p.star ? "main" : "", open: "buy", arg: p.id }; };
   // A button is ready to use only while it would work: not without internet, and not while a payment waits.
@@ -224,7 +244,7 @@ function planPage(_, d) {
     + (d.paying ? tell({ tone: "warn", req: "REQ-42", title: `A payment of ${money(d.paying.price)} for ${planOf(d.paying.plan).name} is waiting.`, text: `If it isn't confirmed by ${time(waiting)}, it is cancelled, and you can try again.`, acts: [{ title: "Go on paying", small: true, look: "main", open: "pay", off: d.offline }] }) : "")
     + (s?.to ? tell({ icon: "calendar", req: "REQ-42", title: `${planOf(s.to.plan).name} starts on ${date(s.next)}.`, text: `${money(s.to.first)} is charged on that day. Until then you keep ${planName(me)}, and nothing is charged.`, acts: [{ title: `Stay on ${planName(me)}`, small: true, do: "stay", off: d.offline }] }) : "")
     + kit.grid(kit.card({ size: "w7", title: `You are on ${planName(me)}`, req: "REQ-43", acts: s?.state === "renews" ? [d.offline && !small() && needs, { title: "Cancel the plan", small: true, open: "cancelPlan", off: d.offline }] : [], body: `${kit.facts([s && ["State", mainState(me)], ["Price", s?.price ? `${money(s.price)} a month` : money(0)],[s ? (s.state === "renews" && !s.to ? "Next payment" : "Runs until") : "Next payment", s ? date(s.next) : "None"], ["People on one task", `Up to ${most.people}`], ...textWays().map((w) => [`${w} reminders a day`, `Up to ${w === "SMS" ? most.sms : most.wa}`])])}${d.offline && small() && s?.state === "renews" ? '<p class="k-quiet gap">Cancelling needs internet.</p>' : ""}` }),
-      kit.card({ size: "w5", title: "What you use", req: "REQ-41", body: `<div class="pile">${kit.meter({ title: "Tasks of your own", value: have, of: most.tasks || 0, show: most.tasks === null ? `${number(have)}, no limit` : undefined })}${textWays().map((w) => kit.meter({ title: `${w} reminders today`, value: me.sent[w], of: daily(me, w) })).join("")}</div>${most.tasks !== null && have >= most.tasks ? '<p class="k-soft gap">All your tasks stay, but you can\'t add more until you are under the limit.</p>' : ""}` }))
+      kit.card({ size: "w5", title: "What you use", req: "REQ-41", body: `<div class="pile">${kit.meter({ title: "Tasks of your own", value: have, of: most.tasks || 0, show: most.tasks === null ? `${number(have)}, no limit` : undefined })}${kit.meter({ title: "Most people on one of your tasks", value: crowd, of: most.people })}${textWays().map((w) => kit.meter({ title: `${w} reminders today`, value: me.sent[w], of: daily(me, w) })).join("")}</div>${most.tasks !== null && have >= most.tasks ? '<p class="k-soft gap">All your tasks stay, but you can\'t add more until you are under the limit.</p>' : ""}${crowd > most.people ? `<p class="k-soft gap">Everyone stays on your tasks, but you can't add a person to a task that has ${number(most.people)} or more.</p>` : ""}` }))
     + `<div class="line"><h2>Plans</h2><p>Prices include GST. Have a coupon? You enter it before you pay.</p></div>${withNeeds(kit.offers(d.plans.filter((p) => p.on).map((p) => ({ title: p.name, star: p.star, price: money(p.price), per: p.price ? "a month" : "for as long as you like", gets: gets(p), req: "REQ-40", act: act(p) }))))}`
     + '<div class="line"><h2>Your payments</h2><p>Open one to see its GST invoice.</p></div>' + listOf({ id: "my-payments", req: "REQ-45", label: "Your payments", rows: own, few: "One person pays once a month", search: ["plan", "invoice", "coupon"], find: "Search by plan or invoice", filters: [{ title: "State", of: (p) => p.state }], sort: { by: "Day", down: true }, name: (p) => p.invoice || "failed payment", open: "invoice",
       columns: [{ title: "Plan", value: (p) => p.plan, show: (p) => `${esc(p.plan)}, ${p.kind.toLowerCase()}<small>${p.invoice || "No invoice"}</small>` }, { title: "Day", value: (p) => +p.at, show: (p) => date(p.at) }, { title: "Coupon", value: (p) => p.coupon, show: (p) => esc(p.coupon || "–") }, { title: "Amount", right: true, value: (p) => p.amount, show: (p) => money(p.amount) }, { title: "State", value: (p) => p.state, show: payState }],
@@ -237,8 +257,8 @@ function buyPanel(id) {
   return { panel: true, title: `${later ? (same ? "Renew" : "Move to") : "Buy"} ${p.name}`, text: later ? `You keep ${planName(me)} until ${start}. Nothing is charged today.` : "The plan starts as soon as the payment is confirmed.", form: "buy", save, req: "REQ-42 REQ-48", body: kit.form({ id: "buy", fields: [{ name: "coupon", title: "Coupon code", free: true, check: (v) => couponProblem(v, p, me), like: "Such as SAVE50" }],
     after: (v) => { const now = quote(p, me, v.coupon); return `${now.c ? kit.note({ icon: "ticket", title: `${now.c.code}:`, text: couponGives(now.c) }) : ""}${kit.facts([[`${p.name}, one month`, money(p.price)], now.c && !now.days && ["Coupon", `− ${money(p.price - now.price)}`], [later ? `To pay on ${start}` : "To pay now", `<b class="sum">${money(now.price)}</b>`], ["GST", "Included, with an invoice"]])}${kit.says(now.days ? [`₹0 for ${now.days} days, then Free, no renewal.`, "No payment details are needed."] : !now.price ? ["₹0 for one month, then Free, no renewal.", "No payment details are needed."] : later ? [`${p.name} starts on ${start}. ${money(now.price)} is charged on that day, and not before.`, same ? "The price and limits of today count for the new months." : `The renewal of ${planName(me)} is cancelled at the payment service.`, `After that it renews for ${money(p.price)} a month until you cancel.`] : [`It renews every month for ${money(p.price)} until you cancel.`])}`; },
     save: (v) => {
-      const now = quote(p, me, v.coupon), use = (got) => now.c?.usedBy.push({ user: me, email: me.email, at: new Date(), got });
-      if (later) { Object.assign(s, { to: { plan: p.id, price: p.price, first: now.price } }); use(`₹${p.price - now.price} off`); log(me, `Move to ${p.name} planned`, "Plan and payments"); kit.toast(`${p.name} starts on ${start}. Nothing is charged until then`); return true; }
+      const now = quote(p, me, v.coupon), use = (got) => { const one = now.c && { user: me, email: me.email, at: new Date(), got }; if (one) now.c.usedBy.push(one); return one; };
+      if (later) { freeCoupon(me); s.to = { plan: p.id, price: p.price, first: now.price, coupon: now.c, used: use(`₹${p.price - now.price} off`) }; log(me, `Move to ${p.name} planned`, "Plan and payments"); kit.toast(`${p.name} starts on ${start}. Nothing is charged until then`); return true; }
       if (now.price) { d.paying = { plan: p.id, price: now.price, coupon: now.c?.code || "", at: new Date() }; kit.show("pay"); return true; }
       startPlan(me, p, { state: "days", days: now.days || Math.round((monthsOn(safeDay(new Date()), 1) - Date.now()) / DAY) }); use(now.days ? `${now.days} free days` : "One month at ₹0"); log(me, "Coupon used", "Plan and payments");
       kit.toast(`You are on ${p.name} until ${date(me.sub.next)}. Nothing was charged`);

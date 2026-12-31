@@ -38,7 +38,7 @@ function dashboard(_, d) {
       kit.card({ size: "w5", title: "Needs you", flush: true, req: "REQ-44", body: [refund, lost, week, closing].some((x) => x.length) ? kit.todo([
         refund.length && { icon: "coin", tone: "warn", title: `${many(refund.length, "charge", "charges")} to refund`, text: `${money(sum)} came in late and gives no plan`, acts: [{ title: "See charges", small: true, to: "payments/To refund" }] },
         week.length && { icon: "message", tone: "bad", title: `${many(week.length, "message", "messages")} failed`, text: "In the last 7 days", acts: [{ title: "See messages", small: true, to: "messages" }] },
-        lost.length && { icon: "card", tone: "bad", title: `${many(lost.length, "renewal", "renewals")} not paid`, text: "In 30 days. They are on Free now", acts: [{ title: "See payments", small: true, to: "payments/Failed" }] },
+        lost.length && { icon: "card", tone: "bad", title: `${many(lost.length, "renewal", "renewals")} not paid`, text: `In 30 days. ${lost.length === 1 ? "The user is" : "They are"} on Free now`, acts: [{ title: "See payments", small: true, to: "payments/Failed" }] },
         closing.length && { icon: "ticket", title: `${many(closing.length, "coupon ends", "coupons end")} soon`, text: closing.map((c) => c.code).slice(0, 2).join(", "), acts: [{ title: "See coupons", small: true, to: "coupons" }] },
       ].filter(Boolean)) : kit.empty({ icon: "check", title: "Nothing needs you", text: "Refunds, failed messages and missed payments show here." }) }),
       kit.chart({ id: "people", size: "w7", title: "Registered users", text: `At the end of ${SPAN_SAYS[kind]}`, labels, series: [{ title: "Users", values: joined }], kind: "line", height: 220, none: "Nobody has signed up yet" }),

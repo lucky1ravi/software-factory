@@ -48,11 +48,19 @@ const mineOf = (d, u = d.me) => d.tasks.filter((t) => t.owner === u && !t.archiv
 const ends = (u, state, price, days) => ({ plan: "", price, since: new Date(), next: days ? kit.day(days, 23, 59) : monthsOn(safeDay(new Date()), 1), state, to: null });
 function startPlan(u, plan, { paid = 0, state = "renews", days = 0, code = "" } = {}) {
   const d = D();
+  freeCoupon(u);
   u.sub = { ...ends(u, state, state === "renews" ? plan.price : 0, days), plan: plan.id, limits: { sms: plan.sms, wa: plan.wa, people: plan.people, tasks: plan.tasks } };
   if (paid) { d.payments.unshift({ id: `p${d.payments.length + 1}`, user: u, email: u.email, plan: plan.name, price: plan.price, amount: paid, coupon: code, at: new Date(), state: "Paid", kind: "First payment", refund: 0, refundAt: null, invoice: `TD-${String(++d.invoice).padStart(4, "0")}` }); log(u, `Paid ₹${paid} for ${plan.name}`, "Plan and payments"); }
 }
 
 /* ---------- coupons ---------- */
+/* A planned move that is called off, for any reason, gives its coupon back: nothing was paid with it. */
+function freeCoupon(u) {
+  const to = u.sub?.to;
+  if (!to?.used) return false;
+  to.coupon.usedBy = to.coupon.usedBy.filter((x) => x !== to.used);
+  return true;
+}
 const couponState = (c) => (!c.on ? "Switched off" : c.end && c.end < new Date() ? "Ended" : c.uses && c.usedBy.length >= c.uses ? "Used up" : "On");
 const COUPON_TONE = { On: "good", Ended: "", "Used up": "warn", "Switched off": "" };
 const couponGives = (c) => (c.kind === "percent" ? `${c.value}% off one payment` : c.kind === "amount" ? `${money(c.value)} off one payment` : `${many(c.value, "free day", "free days")} of ${planOf(c.plan).name}`);
@@ -63,7 +71,7 @@ function couponProblem(code, plan, u) {
   if (state === "Switched off") return "This coupon is switched off.";
   if (state === "Ended") return `This coupon ended on ${date(c.end)}.`;
   if (state === "Used up") return "This coupon is used up.";
-  if (c.uses && c.usedBy.some((x) => x.user === u)) return "You have used this coupon already.";
+  if (c.uses && c.usedBy.some((x) => x.user === u && x !== u.sub?.to?.used)) return "You have used this coupon already.";
   if (c.kind === "days" && c.plan !== plan.id) return `This coupon is for the plan ${planOf(c.plan).name}.`;
   if (u.sub && (c.kind === "days" || priceWith(c, plan.price) === 0)) return "This coupon works only while you are on Free.";
   return "";
@@ -85,7 +93,7 @@ const latestPaid = (d, u) => d.payments.filter((p) => p.user === u && p.state !=
 function reportRefund(p) {
   const d = D(), u = p.user, current = u && p.kind !== "Late charge" && u.sub && ["renews", "ends"].includes(u.sub.state) && latestPaid(d, u) === p;
   Object.assign(p, { state: "Refunded", refund: p.amount, refundAt: new Date() });
-  if (current) u.sub = null;
+  if (current) { freeCoupon(u); u.sub = null; }
   if (u) log(u, `₹${p.amount} refunded`, "Plan and payments", false);
   return current ? `${u.name} is on Free now` : "No plan changes";
 }
@@ -95,6 +103,7 @@ const invoiceBody = (p) => { const g = D().gst, [net, tax] = taxOf(p); return `<
 /* ---------- deleting an account: what goes, and what stays ---------- */
 function eraseUser(u) {
   const d = D();
+  freeCoupon(u);
   d.tasks = d.tasks.filter((t) => t.owner !== u || t.people.length);
   for (const t of d.tasks) { if (t.owner === u) Object.assign(t, { owner: null, archived: t.archived || new Date(), remind: null }); t.people = t.people.filter((x) => x.user !== u); }
   d.tasks = d.tasks.filter((t) => t.owner || t.people.length);
