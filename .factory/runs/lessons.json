@@ -3077,6 +3077,33 @@
    "case": "lesson-tests/L114",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L115",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "Please build the prototype again with the new screen standard. Super admin: a real dashboard, and tables with search, filters, sorting and pages for users, payments, plans, coupons and messages, with one plan marked as recommended. Users: their own sign-in, a profile with photo, \"My tasks\" and \"Shared with me\" as separate places, and \"Sign out\" only in the account menu. Without internet, paying and cancelling must be refused.",
+   "said": "Please build the prototype again with the new screen standard. Super admin: a real dashboard, and tables with search, filters, sorting and pages for users, payments, plans, coupons and messages, with one plan marked as recommended. Users: their own sign-in, a profile with photo, \"My tasks\" and \"Shared with me\" as separate places, and \"Sign out\" only in the account menu. Without internet, paying and cancelling must be refused.",
+   "by": "lucky1ravi",
+   "at": "2026-12-31T02:18:49+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L115",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

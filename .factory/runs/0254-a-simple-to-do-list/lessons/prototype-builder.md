@@ -19,3 +19,4 @@ Others have made these, or they were found while the factory was tested. Don't m
 - K2: Never state that something was run, read or checked unless you did it here. If you couldn't, say what is not checked.
 - K3: Before you hand over, read your order again and tick off each thing it asks for. Stopping early and leaving a part out are common failures.
 - K26: Fill screens with long names, many rows, an empty list and an error, and make them fit a narrow phone. Short sample data hides these faults.
+- K34: A person refused a prototype that fulfilled its requirements but was too plain: the owner's first page was a table of totals, lists had no search, sorting or pages, "Sign out" was a menu item, and shared tasks weren't apart from one's own. Fulfilled requirements are the least, not the goal.

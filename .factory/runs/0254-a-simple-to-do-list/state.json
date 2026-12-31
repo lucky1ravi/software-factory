@@ -3,8 +3,8 @@
  "started_by": "lucky1ravi",
  "started_at": "2026-12-29T14:58:11+00:00",
  "source": "https://github.com/lucky1ravi/software-factory/issues/254",
- "limit_usd": 400,
- "limit_hours": 60,
+ "limit_usd": 600,
+ "limit_hours": 90,
  "route": [
   {
    "kind": "agent",
@@ -45,6 +45,17 @@
    "reviews": null,
    "rounds": 0,
    "after_rounds": "ask",
+   "when": null,
+   "task": null,
+   "steps": [],
+   "app": null
+  },
+  {
+   "kind": "agent",
+   "name": "design-reviewer",
+   "reviews": "prototype-builder",
+   "rounds": 4,
+   "after_rounds": "next_gate",
    "when": null,
    "task": null,
    "steps": [],
@@ -228,23 +239,14 @@
    "app": null
   }
  ],
- "position": 5,
- "status": "waiting",
+ "position": 3,
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
- "fresh_from": 16,
- "waiting": {
-  "kind": "gate",
-  "what": "gate-1",
-  "since": "2026-12-30T09:26:59+00:00",
-  "note": "",
-  "back_to": null,
-  "reminded": [
-   "approver"
-  ]
- },
+ "fresh_from": 25,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -732,7 +734,7 @@
   },
   {
    "agent": "spec-critic",
-   "position": 4,
+   "position": 5,
    "token": "67f6bc48a945b08e",
    "started_at": "2026-12-29T15:43:28+00:00",
    "limit_usd": 2,
@@ -805,7 +807,7 @@
   },
   {
    "agent": "spec-critic",
-   "position": 4,
+   "position": 5,
    "token": "075b63a72a96765b",
    "started_at": "2026-12-29T15:51:30+00:00",
    "limit_usd": 2,
@@ -1324,7 +1326,7 @@
   },
   {
    "agent": "spec-critic",
-   "position": 4,
+   "position": 5,
    "token": "fddc3ef26fc24845",
    "started_at": "2026-12-30T09:16:32+00:00",
    "limit_usd": 2,
@@ -1397,7 +1399,7 @@
   },
   {
    "agent": "spec-critic",
-   "position": 4,
+   "position": 5,
    "token": "79267be3d515e483",
    "started_at": "2026-12-30T09:24:22+00:00",
    "limit_usd": 2,
@@ -1434,22 +1436,37 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "prototype-builder",
+   "position": 3,
+   "token": "b31a2ab696109bb3",
+   "started_at": "2026-12-31T02:18:49+00:00",
+   "limit_usd": 40,
+   "limit_seconds": 10800,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 5400
   }
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {
-  "product-analyst and spec-critic": 2,
-  "prototype-builder and spec-critic": 2
- },
- "failures": {
-  "product-analyst: req-# says \"simple\". say how much, with a number.": 1
- },
- "to_fix": [],
- "open_points": [
-  "REQ-28, REQ-23, REQ-52: The rules disagree on what is left after someone deletes their account. REQ-28.a says only payment records remain, but the day's count of phone codes keeps the number and the failed-message list holds the email for 30 days. Name the code count as an exception in REQ-28.a and under \"Kept for\", and add a \"Suggested\" line that deleting an account removes its failed messages.",
-  "REQ-49, REQ-24; settings, plans: After you stop offering SMS or WhatsApp, users still see limits and plan lines that promise it. The reminder settings keep the daily number, its entry box and the 'Needed for SMS and WhatsApp' text, and plan lines still list the messages, against REQ-49 and lesson L32 (worked out from the page code, not clicked). Leave a way that is not offered out of all of these, and hide the limit and phone number boxes when neither is offered."
+ "rounds": {},
+ "failures": {},
+ "to_fix": [
+  "Follow the comment in comments/gate-1-2.md."
  ],
+ "open_points": [],
  "broke": [
   "L17",
   "L89",
@@ -1461,7 +1478,9 @@
   "L18",
   "L37"
  ],
- "learning": [],
+ "learning": [
+  "L115"
+ ],
  "warned": [],
  "log": [
   {
@@ -1548,6 +1567,16 @@
    "at": "2026-12-30T18:04:51+00:00",
    "by": "control program",
    "what": "sent a reminder"
+  },
+  {
+   "at": "2026-12-31T02:18:49+00:00",
+   "by": "lucky1ravi",
+   "what": "sent gate-1 back to prototype-builder"
+  },
+  {
+   "at": "2026-12-31T02:18:49+00:00",
+   "by": "control program",
+   "what": "the Design Reviewer looks at the prototype too"
   }
  ],
  "pulls": {},
