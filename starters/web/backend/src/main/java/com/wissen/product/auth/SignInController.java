@@ -30,10 +30,11 @@ public class SignInController {
 
     /**
      * Between the password and the code, a person isn't signed in yet. A new key waits
-     * here until it has given a right code.
+     * here until it has given a right code. Once the password, the phone or a reset has
+     * changed the account elsewhere, `resets` doesn't fit any more: the person starts again.
      */
-    record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until, String newSecret)
-            implements Serializable {
+    record Pending(UUID companyId, UUID id, int resets, SignInService.Next next, Instant until,
+            String newSecret) implements Serializable {
     }
 
     record Credentials(@NotBlank @Size(max = 200) String email, @NotBlank @Size(max = 200) String password) {
@@ -93,8 +94,8 @@ public class SignInController {
 
     @PostMapping("/new-password")
     Step newPassword(@Valid @RequestBody NewPassword body, HttpSession session) {
-        Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
-        signIn.changePassword(account, body.password());
+        Account account = signIn.changePassword(waiting(session, SignInService.Next.NEW_PASSWORD),
+                body.password());
         SignInService.Next next = codeStep(account);
         keep(session, account, next);
         return new Step(next);
@@ -105,8 +106,8 @@ public class SignInController {
         Account account = waiting(session, SignInService.Next.SET_UP_CODE);
         SignInService.Setup setup = signIn.newSecondFactor(account);
         Pending pending = (Pending) session.getAttribute(PENDING);
-        session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.next(),
-                pending.until(), setup.secret()));
+        session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.resets(),
+                pending.next(), pending.until(), setup.secret()));
         return setup;
     }
 
@@ -120,7 +121,8 @@ public class SignInController {
         if (pending.next() == SignInService.Next.CODE) {
             signIn.checkCode(account, body.code());
         } else if (pending.newSecret() != null) {
-            recoveryCodes = signIn.confirmSecondFactor(account, pending.newSecret(), body.code());
+            recoveryCodes = RecoveryCodes.fresh();
+            account = signIn.confirmSecondFactor(account, pending.newSecret(), body.code(), recoveryCodes);
         } else {
             throw startAgain();
         }
@@ -143,7 +145,8 @@ public class SignInController {
 
     static void keep(HttpSession session, Account account, SignInService.Next next) {
         Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
-        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(), next, until, null));
+        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(),
+                account.signInResets(), next, until, null));
     }
 
     private Account waiting(HttpSession session, SignInService.Next... allowed) {
@@ -152,6 +155,7 @@ public class SignInController {
                 && pending.until().isAfter(Instant.now())
                 && List.of(allowed).contains(pending.next())) {
             return signIn.current(pending.companyId(), pending.id())
+                    .filter(account -> account.signInResets() == pending.resets())
                     .orElseThrow(SignInController::startAgain);
         }
         throw startAgain();

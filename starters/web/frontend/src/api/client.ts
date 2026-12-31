@@ -2,8 +2,13 @@
 
 /** The status of a call that got no answer at all. */
 export const NO_ANSWER = 0;
+/** The status of a call that took too long, whoever gave up: this page, or what stands in front of the app. */
+export const TOO_LATE = 504;
+/** So long a call may take. Nobody waits for ever, and a large file needs its time. */
+const SECONDS = { usual: 60, file: 600 };
 
 const UNREACHABLE = "The app can't be reached. Check your connection and try again.";
+const OFFLINE = "You are offline, so this wasn't sent. Try again when the connection is back.";
 // The change may have arrived although its answer didn't. Saying that it failed could be wrong.
 const UNKNOWN =
   "The connection was lost, so we can't tell whether this was saved. Check it before you try again.";
@@ -23,7 +28,7 @@ function usualWords(status: number): string {
   if (status === 404) {
     return GONE;
   }
-  return [502, 503, 504].includes(status) ? NOT_NOW : FAILED;
+  return [502, 503, TOO_LATE].includes(status) ? NOT_NOW : FAILED;
 }
 
 let tellSignedOut: () => void = () => undefined;
@@ -34,6 +39,13 @@ export function onSignedOut(listener: () => void): () => void {
   return () => {
     tellSignedOut = () => undefined;
   };
+}
+
+let tellUnsure: () => void = () => undefined;
+
+/** Calls `listener` when nobody knows whether a change was done. */
+export function onUnsure(listener: () => void): void {
+  tellUnsure = listener;
 }
 
 export class ApiError extends Error {
@@ -67,14 +79,26 @@ function read(text: string): { isData: boolean; body: unknown } {
   }
 }
 
-async function call(path: string, init: RequestInit): Promise<unknown> {
+/** The app may have done it all the same, so the words say so, and the pages look again. */
+function unsure(): string {
+  tellUnsure();
+  return UNKNOWN;
+}
+
+async function call(path: string, init: RequestInit, seconds = SECONDS.usual): Promise<unknown> {
+  const changes = !!init.method;
+  // Known before anything is sent, so here nobody has to wonder whether it arrived.
+  const offline = !navigator.onLine;
   let response: Response;
   let text: string;
   try {
-    response = await fetch(path, { credentials: "same-origin", ...init });
+    const signal = AbortSignal.timeout(seconds * 1000);
+    response = await fetch(path, { credentials: "same-origin", signal, ...init });
     text = await response.text();
-  } catch {
-    throw new ApiError(NO_ANSWER, init.method ? UNKNOWN : UNREACHABLE);
+  } catch (error) {
+    const late = (error as Error).name === "TimeoutError";
+    const words = late ? NOT_NOW : UNREACHABLE;
+    throw new ApiError(late ? TOO_LATE : NO_ANSWER, !changes ? words : offline ? OFFLINE : unsure());
   }
   const { isData, body } = read(text);
   if (!response.ok) {
@@ -84,9 +108,10 @@ async function call(path: string, init: RequestInit): Promise<unknown> {
     if (response.status === 401 && !path.startsWith("/api/sign-in")) {
       tellSignedOut();
     }
+    const lost = changes && [502, TOO_LATE].includes(response.status);
     throw new ApiError(
       response.status,
-      typeof detail === "string" ? detail : usualWords(response.status),
+      typeof detail === "string" ? detail : lost ? unsure() : usualWords(response.status),
       told.fields,
       told.current,
     );
@@ -113,7 +138,7 @@ async function send<T>(
   more: Record<string, string> = {},
 ): Promise<T> {
   const file = data instanceof Blob;
-  return (await call(path, {
+  const init = {
     method,
     headers: {
       "Content-Type": file ? data.type : "application/json",
@@ -121,7 +146,8 @@ async function send<T>(
       ...more,
     },
     body: file ? data : data === undefined ? undefined : JSON.stringify(data),
-  })) as T;
+  };
+  return (await call(path, init, file ? SECONDS.file : SECONDS.usual)) as T;
 }
 
 /** So long the same thing sent again counts as another try, not as a second one. */

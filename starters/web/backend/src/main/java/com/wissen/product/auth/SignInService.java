@@ -17,6 +17,8 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -39,6 +41,12 @@ public class SignInService {
     }
 
     public record Setup(String secret, String address) {
+    }
+
+    private enum Tried {
+        RIGHT,
+        WRONG,
+        LOCKED
     }
 
     private static final int TRIES = 5;
@@ -78,25 +86,22 @@ public class SignInService {
         boolean right = passwords.matches(password, found.map(Account::passwordHash).orElse(nobody));
         Account account = found.filter(Account::active)
                 .orElseThrow(() -> refused("an unknown or switched-off account"));
-        if (account.isLocked(clock.instant())) {
-            throw refused("a locked account " + account.id());
-        }
-        if (!right) {
-            countFailure(account);
-            throw refused("a wrong password for " + account.id());
-        }
+        refuseUnless(account, "a wrong password", held -> right);
         return account;
     }
 
-    public void changePassword(Account account, String newPassword) {
+    /** Returns the account as it is afterwards. Whoever else began to sign in starts again. */
+    public Account changePassword(Account account, String newPassword) {
         PasswordRules.check(newPassword);
         if (passwords.matches(newPassword, account.passwordHash())) {
             throw new AppException(HttpStatus.BAD_REQUEST, "Choose a different password.");
         }
         String hash = passwords.encode(newPassword);
-        scope.run(account.companyId(), () -> {
-            accounts.setPassword(account.id(), hash);
+        return scope.call(account.companyId(), () -> {
+            hold(account);
+            accounts.replacePassword(account.id(), hash);
             history.add(account.companyId(), account.id(), "changed their password", account.email());
+            return accounts.byId(account.id()).orElseThrow();
         });
     }
 
@@ -104,11 +109,12 @@ public class SignInService {
     public void changeOwnPassword(UUID company, UUID id, String now, String wanted) {
         Account account = current(company, id)
                 .orElseThrow(() -> new AppException(HttpStatus.UNAUTHORIZED, "Sign in again."));
-        if (account.isLocked(clock.instant())) {
+        boolean right = passwords.matches(now, account.passwordHash());
+        Tried tried = judge(account, held -> right);
+        if (tried == Tried.LOCKED) {
             throw new AppException(HttpStatus.CONFLICT, "Too many wrong tries. Try again in 15 minutes.");
         }
-        if (!passwords.matches(now, account.passwordHash())) {
-            countFailure(account);
+        if (tried == Tried.WRONG) {
             throw new AppException(HttpStatus.BAD_REQUEST, "This isn't your password.", "current");
         }
         PasswordRules.check(wanted, "password");
@@ -117,6 +123,7 @@ public class SignInService {
         }
         String hash = passwords.encode(wanted);
         scope.run(company, () -> {
+            hold(account);
             accounts.replacePassword(id, hash);
             accounts.clearFailures(id);
             history.add(company, id, "changed their password", account.email());
@@ -139,49 +146,53 @@ public class SignInService {
         return new Setup(secret, address);
     }
 
-    /** Saves the new key once it has given a right code, and returns new recovery codes. */
-    public List<String> confirmSecondFactor(Account account, String secret, String code) {
-        // A new key has no used time step yet.
-        long step = accept(account, secret, code, 0);
-        List<String> codes = RecoveryCodes.fresh();
-        scope.run(account.companyId(), () -> {
-            accounts.setSecondFactorSecret(account.id(), cipher.lock(secret));
-            accounts.acceptSecondFactor(account.id(), step);
-            recoveryCodes.replace(account.companyId(), account.id(),
-                    codes.stream().map(RecoveryCodes::hash).toList());
-            history.add(account.companyId(), account.id(), "set up a second factor", account.email());
-            history.add(account.companyId(), account.id(), "signed in", account.email());
+    /**
+     * Saves the new key once it has given a right code, together with new recovery codes.
+     * Returns the account as it is afterwards: whoever is signed in elsewhere is out.
+     */
+    public Account confirmSecondFactor(Account account, String secret, String code, List<String> newCodes) {
+        AtomicReference<Account> ready = new AtomicReference<>();
+        refuseUnless(account, "a wrong code", held -> {
+            // A new key has no used time step yet.
+            OptionalLong step = Totp.accept(secret, code, clock.instant(), 0);
+            step.ifPresent(used -> {
+                accounts.setSecondFactorSecret(held.id(), cipher.lock(secret));
+                accounts.acceptSecondFactor(held.id(), used);
+                recoveryCodes.replace(held.companyId(), held.id(),
+                        newCodes.stream().map(RecoveryCodes::hash).toList());
+                history.add(held.companyId(), held.id(), "set up a second factor", held.email());
+                history.add(held.companyId(), held.id(), "signed in", held.email());
+                ready.set(accounts.byId(held.id()).orElseThrow());
+            });
+            return step.isPresent();
         });
-        return codes;
+        return ready.get();
     }
 
     public void checkCode(Account account, String code) {
-        if (account.secondFactorSecret() == null) {
-            throw refused("a code for account " + account.id());
-        }
-        long step = accept(account, cipher.open(account.secondFactorSecret()), code,
-                account.secondFactorLastStep());
-        scope.run(account.companyId(), () -> {
-            accounts.acceptSecondFactor(account.id(), step);
-            history.add(account.companyId(), account.id(), "signed in", account.email());
+        refuseUnless(account, "a wrong code", held -> {
+            OptionalLong step = held.secondFactorSecret() == null
+                    ? OptionalLong.empty()
+                    : Totp.accept(cipher.open(held.secondFactorSecret()), code, clock.instant(),
+                            held.secondFactorLastStep());
+            step.ifPresent(used -> {
+                accounts.acceptSecondFactor(held.id(), used);
+                history.add(held.companyId(), held.id(), "signed in", held.email());
+            });
+            return step.isPresent();
         });
     }
 
     /** Uses up one recovery code. The person then sets up a new phone. */
     public void useRecoveryCode(Account account, String code) {
-        refuseIfLocked(account);
-        boolean right = scope.call(account.companyId(), () -> {
-            boolean found = recoveryCodes.use(account.id(), RecoveryCodes.hash(code));
+        refuseUnless(account, "a wrong recovery code", held -> {
+            boolean found = recoveryCodes.use(held.id(), RecoveryCodes.hash(code));
             if (found) {
-                accounts.clearFailures(account.id());
-                history.add(account.companyId(), account.id(), "used a recovery code", account.email());
+                accounts.clearFailures(held.id());
+                history.add(held.companyId(), held.id(), "used a recovery code", held.email());
             }
             return found;
         });
-        if (!right) {
-            countFailure(account);
-            throw refused("a wrong recovery code for " + account.id());
-        }
     }
 
     /** The account as it is now, or nothing when it was switched off in the meantime. */
@@ -189,28 +200,42 @@ public class SignInService {
         return scope.call(company, () -> accounts.byId(id).filter(Account::active));
     }
 
-    private long accept(Account account, String secret, String code, long lastStep) {
-        refuseIfLocked(account);
-        OptionalLong step = Totp.accept(secret, code, clock.instant(), lastStep);
-        if (step.isEmpty()) {
-            countFailure(account);
-            throw refused("a wrong code for " + account.id());
-        }
-        return step.getAsLong();
-    }
-
-    private void refuseIfLocked(Account account) {
-        if (account.isLocked(clock.instant())) {
-            throw refused("a locked account " + account.id());
+    private void refuseUnless(Account account, String wrong, Predicate<Account> right) {
+        switch (judge(account, right)) {
+            case LOCKED -> throw refused("a locked account " + account.id());
+            case WRONG -> throw refused(wrong + " for " + account.id());
+            case RIGHT -> {
+            }
         }
     }
 
-    private void countFailure(Account account) {
-        int failures = account.failedSignIns() + 1;
-        Instant until = failures >= TRIES ? clock.instant().plus(LOCKED_FOR) : null;
-        // After a lock, counting starts again.
-        scope.run(account.companyId(),
-                () -> accounts.recordFailure(account.id(), until == null ? failures : 0, until));
+    /**
+     * Judges one try, and counts it when it's wrong. Tries for the same account wait here for
+     * each other: a hundred at the same moment are a hundred, not one. So `right` has to be
+     * quick, and gets the account as it is after the try before. Compare a password earlier.
+     */
+    private Tried judge(Account account, Predicate<Account> right) {
+        return scope.call(account.companyId(), () -> {
+            Account held = hold(account);
+            if (held.isLocked(clock.instant())) {
+                return Tried.LOCKED;
+            }
+            if (right.test(held)) {
+                return Tried.RIGHT;
+            }
+            boolean enough = held.failedSignIns() + 1 >= TRIES;
+            // After a lock, counting starts again.
+            accounts.recordFailure(held.id(), enough ? 0 : held.failedSignIns() + 1,
+                    enough ? clock.instant().plus(LOCKED_FOR) : null);
+            return Tried.WRONG;
+        });
+    }
+
+    /** What somebody began before a reset, a new password or a new phone ends here. */
+    private Account hold(Account seen) {
+        return accounts.hold(seen.id())
+                .filter(now -> now.active() && now.signInResets() == seen.signInResets())
+                .orElseThrow(() -> refused("a step from before a reset of " + seen.id()));
     }
 
     private AppException refused(String what) {

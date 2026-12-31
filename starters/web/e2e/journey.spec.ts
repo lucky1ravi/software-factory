@@ -99,6 +99,15 @@ test("the first admin signs in, adds a person and switches them off again", asyn
   await page.getByLabel("Email", { exact: true }).fill("asha@example.com");
   await page.getByLabel("Temporary password").fill("temporary words 1");
   await accessible(page, "add a person");
+  // Only a real browser shows whether these lose the text, or send the form.
+  await page.goBack();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await page.keyboard.press("Escape");
+  await accessible(page, "leaving a form");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Leave without saving?")).toBeHidden();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Asha Rao");
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Add person" }).click();
   await expect(page.getByText("asha@example.com")).toBeVisible();
 

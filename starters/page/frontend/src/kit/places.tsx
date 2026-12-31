@@ -107,7 +107,7 @@ export function PhoneMenu({ places, now }: LinksProps) {
 
 function AllPages({ places, now, onClose }: LinksProps & { onClose: () => void }) {
   const box = useRef<HTMLElement>(null);
-  const layer = useCover(box, "a[aria-current]");
+  const layer = useCover(box, "a[aria-current]", onClose);
   return (
     layer &&
     createPortal(
@@ -119,7 +119,6 @@ function AllPages({ places, now, onClose }: LinksProps & { onClose: () => void }
           aria-label="All pages"
           tabIndex={-1}
           onClick={(event) => event.target instanceof Element && event.target.closest("a") && onClose()}
-          onKeyDown={(event) => event.key === "Escape" && onClose()}
         >
           <Links places={places} now={now} />
         </nav>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,17 +6,135 @@ import { Confirm } from "./Confirm";
 import { Chart, Meter, Split, Stat, steps } from "./figures";
 import { Finder, type Found } from "./Finder";
 import { Frame, type Place } from "./Frame";
-import { Kit } from "./Kit";
-import { Facts, Icon, Person, Todo } from "./parts";
+import { Kit, Over } from "./Kit";
+import { Menu } from "./Menu";
+import { Facts, Icon, Person, Todo, Waiting } from "./parts";
 import { Offer, Pick, Row, Rows, Sections, Tabs, Toggle } from "./sections";
 import { Site } from "./Site";
 import { TableView } from "./TableView";
+import { ago } from "./time";
 
 const MONTHS = ["Oct", "Nov", "Dec"];
 const SALES = { title: "Sales", labels: MONTHS, series: [{ title: "This year", values: [1200, 0, 3400] }] };
 const TWO = [...SALES.series, { title: "Last year", values: [900, 1100, 1300] }];
 const told = () => screen.getByRole("status").textContent;
 const texts = (all: HTMLElement[]) => all.map((one) => one.textContent);
+
+describe("Escape", () => {
+  const nothing = () => undefined;
+
+  it("closes a panel whose button is gone after the click", async () => {
+    function Bell() {
+      const [seen, setSeen] = useState(false);
+      const body = () => (seen ? <p>You have seen everything.</p> : <button onClick={() => setSeen(true)}>Seen</button>);
+      return (
+        <Menu label="News" items={[]} body={body}>
+          News
+        </Menu>
+      );
+    }
+    render(<Bell />, { wrapper: Kit });
+    const user = userEvent.setup();
+    await user.tab();
+    await user.keyboard("{Enter}{Enter}");
+    screen.getByText("You have seen everything.");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "News" }));
+  });
+
+  it("closes a question that failed, and only what is on top", async () => {
+    const onClose = vi.fn();
+    render(
+      <Kit>
+        <Confirm title="Delete it?" says={[]} act="Delete" onAct={() => Promise.reject(new Error("No."))} onDone={nothing} onClose={onClose} />
+        <Menu label="More" items={[{ title: "Print", act: nothing }]}>
+          More
+        </Menu>
+      </Kit>,
+    );
+    const user = userEvent.setup();
+    const act = screen.getByRole("button", { name: "Delete" });
+    await user.click(act);
+    act.blur();
+    await screen.findByText("No.");
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the keyboard", () => {
+  it("goes back only when the page can be used again", async () => {
+    render(<Finder find={() => []} />, { wrapper: Kit });
+    const button = screen.getByRole("button", { name: /Search/ });
+    await userEvent.click(button);
+    const usable: boolean[] = [];
+    button.addEventListener("focus", () => usable.push(!button.closest("[inert]")));
+    // As in Safari, where a timer can be quicker than the drawing of the page.
+    vi.stubGlobal("setTimeout", (work: () => void) => (work(), 0));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(usable).toEqual([true]);
+  });
+
+  it("goes back to the button after one question follows another", async () => {
+    function Page() {
+      const [at, setAt] = useState(0);
+      const ask = (title: string, next: number) => (
+        <Confirm key={title} title={title} says={[]} act="Yes" onAct={() => Promise.resolve()} onDone={() => setAt(next)} onClose={() => setAt(0)} />
+      );
+      return (
+        <>
+          <button onClick={() => setAt(1)}>Delete</button>
+          {at === 1 && ask("Delete it?", 2)}
+          {at === 2 && ask("Its files too?", 0)}
+        </>
+      );
+    }
+    render(<Page />, { wrapper: Kit });
+    const user = userEvent.setup();
+    const button = screen.getByRole("button", { name: "Delete" });
+    await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Yes" }));
+    await screen.findByRole("dialog", { name: "Its files too?" });
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("goes back to the page when two boxes close together", async () => {
+    function Page() {
+      const [open, setOpen] = useState(false);
+      const [asked, setAsked] = useState(false);
+      const close = () => {
+        setAsked(false);
+        setOpen(false);
+      };
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Files</button>
+          {open && (
+            <Over title="All files" onClose={close} foot={<button onClick={() => setAsked(true)}>Remove all</button>}>
+              {asked && <Confirm title="Remove them?" says={[]} act="Yes" onAct={() => Promise.resolve()} onDone={close} onClose={() => setAsked(false)} />}
+            </Over>
+          )}
+        </>
+      );
+    }
+    render(<Page />, { wrapper: Kit });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await user.click(screen.getByRole("button", { name: "Remove all" }));
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove all" }));
+    await user.click(screen.getByRole("button", { name: "Remove all" }));
+    await user.click(screen.getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Files" })));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
 
 describe("a person", () => {
   it("keeps the letters and their colour, whatever they did", () => {
@@ -30,6 +148,28 @@ describe("a person", () => {
     expect(faces.map((face) => face.textContent)).toEqual(["A", "A"]);
     expect(new Set(faces.map((face) => face.style.background)).size).toBe(1);
     expect(container.textContent).toContain("Asha added a user");
+  });
+});
+
+describe("what takes long", () => {
+  it("says so after ten seconds", () => {
+    vi.useFakeTimers();
+    render(<Waiting />);
+    expect(told()).toBe("Loading…");
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(told()).toBe("Loading… This takes longer than usual.");
+    vi.useRealTimers();
+  });
+});
+
+describe("a day", () => {
+  it("is counted by the calendar", () => {
+    const at = (day: number, hour: number) => new Date(2026, 11, day, hour);
+    const said = (day: number, hour: number) => ago(at(day, hour).toISOString(), at(30, 10).getTime());
+    expect(said(29, 9)).toBe("yesterday");
+    // 35 hours ago, but not yesterday.
+    expect(said(28, 23)).toBe("2 days ago");
+    expect(said(29, 23)).toBe("11 hours ago");
   });
 });
 
@@ -293,7 +433,7 @@ describe("the search over everything", () => {
     await screen.findByText("Nothing found for “zebra”.");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(document.activeElement).toBe(button);
   });
 
   it("leaves out an answer that comes too late", async () => {
@@ -377,7 +517,7 @@ describe("the menu", () => {
     expect(document.activeElement?.textContent).toContain("Tasks");
     await user.keyboard("{Escape}");
     expect(all()).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(document.activeElement).toBe(button);
     await user.click(button);
     await user.click(within(all()!).getByRole("link", { name: "History" }));
     expect(all()).toBeNull();

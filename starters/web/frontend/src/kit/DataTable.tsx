@@ -20,7 +20,12 @@ interface Props<T> extends Look<T> {
  * cuts it into pages. What somebody chose stands in the address, so that "Back", a reload and
  * a link that is sent to somebody else lead to the same list.
  */
-export function DataTable<T extends { id: string | number }>({ queryKey, path, sort, ...look }: Props<T>) {
+export function DataTable<T extends { id: string | number }>(props: Props<T>) {
+  // Another path is another list: nothing of the one before may stand there while it loads.
+  return <Table key={props.path} {...props} />;
+}
+
+function Table<T extends { id: string | number }>({ queryKey, path, sort, ...look }: Props<T>) {
   const [address, setAddress] = useSearchParams();
   const names = (look.filters ?? []).map((filter) => filter.name);
   const chosen: Chosen = {
@@ -60,7 +65,7 @@ export function DataTable<T extends { id: string | number }>({ queryKey, path, s
     asked.set("view", chosen.view);
   }
   const list = useQuery({
-    queryKey: [queryKey, asked.toString()],
+    queryKey: [queryKey, path, asked.toString()],
     queryFn: () => get<PageOf<T>>(`${path}?${asked}`),
     placeholderData: keepPreviousData,
   });

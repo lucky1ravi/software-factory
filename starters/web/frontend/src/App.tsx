@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
-import { ApiError, get, onSignedOut, post } from "./api/client";
+import { get, onSignedOut, post } from "./api/client";
 import type { Me } from "./api/types";
 import { Door } from "./components/Door";
 import { Layout } from "./components/Layout";
@@ -14,20 +14,44 @@ import { ResetPasswordPage } from "./features/signin/ResetPasswordPage";
 import { SignInAgain } from "./features/signin/SignInAgain";
 import { SignInPage } from "./features/signin/SignInPage";
 import { Kit } from "./kit/Kit";
+import { Waiting } from "./kit/parts";
 import { TeamPage } from "./features/team/TeamPage";
+
+/** Another name for the same person changes nothing. Another person, or another role, changes everything. */
+const who = (me: Me) => `${me.email} ${me.role}`;
+const LOADED = { predicate: ({ queryKey }: { queryKey: readonly unknown[] }) => queryKey[0] !== "me" };
 
 export function App() {
   const queries = useQueryClient();
   const [resetToken, setResetToken] = useState(
     () => window.location.hash.match(/^#reset=(.+)$/)?.[1],
   );
+  /** The server doesn't know who this is, so the sign-in page is open. */
+  const [signedOut, setSignedOut] = useState(false);
+  /** The recovery codes come only once, so nothing may take them away before they are saved. */
+  const [showsCodes, setShowsCodes] = useState(false);
   const me = useQuery({
     queryKey: ["me"],
-    queryFn: () => get<Me>("/api/me"),
-    retry: false,
+    queryFn: async () => {
+      const now = await get<Me>("/api/me");
+      const before = queries.getQueryData<Me>(["me"]);
+      // Somebody else signed in, perhaps in another tab: nothing that was loaded before may stay.
+      if (before && who(before) !== who(now)) {
+        queries.removeQueries(LOADED);
+      }
+      return now;
+    },
+    refetchOnWindowFocus: !showsCodes,
+    refetchOnReconnect: !showsCodes,
   });
-  const [ended, setEnded] = useState(false);
-  useEffect(() => onSignedOut(() => setEnded(true)), []);
+  useEffect(() => onSignedOut(() => setSignedOut(true)), []);
+  // Signed in, here or in another tab: the page goes on where it was.
+  useLayoutEffect(() => {
+    if (signedOut) {
+      setSignedOut(false);
+      void queries.invalidateQueries(LOADED);
+    }
+  }, [me.dataUpdatedAt]);
   if (resetToken) {
     const leave = () => {
       window.history.replaceState(null, "", window.location.pathname);
@@ -36,19 +60,20 @@ export function App() {
     };
     return <ResetPasswordPage token={resetToken} onDone={leave} />;
   }
-  if (me.isPending) {
-    return (
-      <p role="status" className="p-6">
-        Loading…
-      </p>
-    );
-  }
   const startAfresh = async () => {
-    setEnded(false);
+    setSignedOut(false);
     await queries.resetQueries();
   };
-  if (!me.data && me.error instanceof ApiError && me.error.status === 401) {
-    return <SignInPage onDone={startAfresh} />;
+  // Before "Loading…": whoever comes back from the app with the codes finds this page as it was.
+  if (signedOut && !me.data) {
+    return <SignInPage onDone={() => void startAfresh()} onCodes={setShowsCodes} />;
+  }
+  if (me.isPending) {
+    return (
+      <div className="p-6">
+        <Waiting />
+      </div>
+    );
   }
   if (!me.data) {
     return (
@@ -61,21 +86,10 @@ export function App() {
     await post("/api/sign-out");
     await startAfresh();
   };
-  const goOn = async () => {
-    const now = await get<Me>("/api/me").catch(() => null);
-    // Somebody else, or another role: nothing of the page before may stay.
-    if (now?.email !== me.data.email || now.role !== me.data.role) {
-      await startAfresh();
-      return;
-    }
-    queries.setQueryData(["me"], now);
-    setEnded(false);
-    await queries.invalidateQueries();
-  };
   return (
-    // The key throws the page away, with all that was typed, when somebody else signs in.
-    <SignInAgain key={`${me.data.email} ${me.data.role}`} needed={ended} onDone={goOn}>
-      <Kit>
+    <SignInAgain needed={signedOut} ask={() => me.refetch({ throwOnError: true })} onCodes={setShowsCodes}>
+      {/* The key throws the page away, with all that was typed, when somebody else signs in. */}
+      <Kit key={who(me.data)}>
         <HashRouter>
           <Routes>
             <Route element={<Layout me={me.data} onSignOut={signOut} />}>

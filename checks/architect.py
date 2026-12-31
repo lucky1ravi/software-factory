@@ -38,6 +38,10 @@ RECORD_PARTS = ("Context", "Decision", "Alternatives considered", "Consequences"
 RECORD_NAME = re.compile(r"(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*\.md")
 FEWEST_OPTIONS = 2
 ID = re.compile(r"REQ-\d+")
+# "Every page", or "All other pages", in place of a page's name.
+SEVERAL = re.compile(
+    r"\b(?:every|all|each|any|both|other)\b.*\bpages?\b", re.IGNORECASE
+)
 AMOUNT = re.compile(r"([\d,.]+) = ([\d,.]+)")
 # "No order gets lost" and "not slower than today" are as exact as a number.
 EXACT = re.compile(
@@ -177,6 +181,11 @@ def _situations(folder: Path, design: str) -> Iterator[str]:
         if len(row) != 4:
             yield f'{DESIGN}: the page "{row[0]}" needs all 4 columns of "## {PAGES}".'
             continue
+        if SEVERAL.search(row[0]):
+            yield (
+                f'{DESIGN}: give each page a row of its own in "## {PAGES}". '
+                f'"{row[0]}" hides which page nobody has thought about.'
+            )
         words = " ".join(row[1:]).lower()
         if left := [name for name in groups if name.lower() not in words]:
             yield (

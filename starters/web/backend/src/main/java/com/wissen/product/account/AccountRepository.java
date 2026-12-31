@@ -49,6 +49,14 @@ public class AccountRepository {
                 .optional();
     }
 
+    /** The same, and whoever else wants to hold this account waits until this work is saved. */
+    public Optional<Account> hold(UUID id) {
+        return database.sql(COLUMNS + "WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(this::account)
+                .optional();
+    }
+
     /** How the list of people can be sorted. Only these words reach the database. */
     public enum Order {
         NAME("lower(name)"), EMAIL("email"), ROLE("role"), ADDED("created_at");
@@ -161,17 +169,7 @@ public class AccountRepository {
                 .update();
     }
 
-    public void setPassword(UUID id, String passwordHash) {
-        database.sql("""
-                        UPDATE users SET password_hash = :hash, must_change_password = false
-                        WHERE id = :id
-                        """)
-                .param("hash", passwordHash)
-                .param("id", id)
-                .update();
-    }
-
-    /** A new password that the person chose themselves. Every session ends. */
+    /** A password that the person chose themselves. Every session ends, also half-finished ones. */
     public void replacePassword(UUID id, String passwordHash) {
         database.sql("""
                         UPDATE users SET password_hash = :hash, must_change_password = false,
@@ -190,8 +188,12 @@ public class AccountRepository {
                 .update();
     }
 
+    /** A new phone. Every session ends: the old phone may still be signed in. */
     public void setSecondFactorSecret(UUID id, String lockedSecret) {
-        database.sql("UPDATE users SET second_factor_secret = :secret WHERE id = :id")
+        database.sql("""
+                        UPDATE users SET second_factor_secret = :secret, sign_in_resets = sign_in_resets + 1
+                        WHERE id = :id
+                        """)
                 .param("secret", lockedSecret)
                 .param("id", id)
                 .update();

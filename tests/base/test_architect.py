@@ -74,6 +74,8 @@ def test_a_complete_design_passes_and_names_what_is_new(folder: Path) -> None:
             '"The list", say what happens with: Loading.',
         ),
         (DESIGN, "| The list | Lo", "| Lo", "needs all 4 columns"),
+        (DESIGN, "| The list | Lo", "| Every page | Lo", "a row of its own"),
+        (DESIGN, "| The list | Lo", "| All other pages | Lo", "a row of its own"),
         (DESIGN, f" ({RECORD})", "", "is new, so it needs a decision record"),
         (RECORD, "## Context", "## Why", 'needs "## Context"'),
         (RECORD, "| A file | US$0 | It gets old | Too old |\n", "", "at least 2 other"),

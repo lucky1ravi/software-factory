@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Set
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -45,7 +45,9 @@ PROMISED = "Added by the design documents"
 # The look that all products share. An app's own look goes into a file of its own.
 SHARED_LOOK = "kit/kit.css"
 # The browser's own boxes. They look like no product, and they stop the whole page.
-BROWSER_BOX = re.compile(r"(?<![\w.])(?:window\.)?(?:alert|confirm|prompt)\(")
+BROWSER_BOX = re.compile(
+    r"(?<![\w.])((?:window|globalThis|self)\.)?(alert|confirm|prompt)\((\s*[\"'`])?"
+)
 UNCLICKED = (
     "No test clicked through the changed screens in a real browser. Try them "
     "yourself before you release."
@@ -138,23 +140,37 @@ def _screens(folder: Path, log: str, code: CodeFacts) -> Iterator[str]:
     drawn = _drawn(code)
     if drawn and any((folder / "prototype").glob("**/*.*")) and not part(log, DIFFERS):
         yield f'{LOG} needs text under "## {DIFFERS}". Write "Nothing" if all is.'
-    for name, patch in code.changed.items():
+    for name in code.changed:
         if name.endswith(SHARED_LOOK):
             yield f"Put {name} back: products share it. Use the app's own styles."
-        if name in drawn and any(BROWSER_BOX.search(one) for one in _added(patch)):
+    for name in _drawn(code, SCREENS | {".ts", ".js"}):
+        if _opens_a_box(name, code.changed[name]):
             yield (
                 f"{name} opens a box of the browser (alert, confirm or prompt). Use "
                 "the app's own question or message."
             )
 
 
-def _drawn(code: CodeFacts) -> list[str]:
+def _opens_a_box(name: str, patch: str) -> bool:
+    """Whether the new lines call one of the browser's own boxes."""
+    here = "\n".join(line[1:] for line in patch.split("\n") if line[:1] != "-")
+    for of, box, words in BROWSER_BOX.findall("\n".join(_added(patch))):
+        # An app can have a function of its own that is called so.
+        own = rf"\b(?:const|let|var|function)\s+{box}\b|[{{,]\s*{box}\s*[,}}]"
+        # And a file without screens may only say what such a function does.
+        shows = words or PurePosixPath(name).suffix in SCREENS
+        if of or (shows and not re.search(own, here)):
+            return True
+    return False
+
+
+def _drawn(code: CodeFacts, kinds: Set[str] = SCREENS) -> list[str]:
     """The changed files that draw a screen, without the tests."""
     tests = (*code.parts.get("acceptance", ()), *code.parts.get("unit_tests", ()))
     return [
         name
         for name in code.changed
-        if PurePosixPath(name).suffix in SCREENS and not matches(name, tests)
+        if PurePosixPath(name).suffix in kinds and not matches(name, tests)
     ]
 
 

@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../../api/client";
 import type { LatestNews, NewsLine } from "../../api/types";
+import { Problem } from "../../components/Problem";
 import { DataTable } from "../../kit/DataTable";
-import { Action, Head, Note } from "../../kit/parts";
+import { Action, Head } from "../../kit/parts";
 import { Told, useNews } from "./news";
 
 export function NotificationsPage() {
-  const { open, allSeen, problem } = useNews();
+  const { open, allSeen, problem, retry } = useNews();
   const latest = useQuery({
     queryKey: ["notifications", "latest"],
     queryFn: () => get<LatestNews>("/api/notifications/latest"),
@@ -23,7 +24,7 @@ export function NotificationsPage() {
           Mark all as read
         </Action>
       </Head>
-      {problem && <Note tone="bad">{problem.message}</Note>}
+      <Problem error={problem} onRetry={retry} />
       <DataTable<NewsLine>
         label="Notifications"
         queryKey="notifications"

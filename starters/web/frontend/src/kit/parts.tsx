@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { ICONS, type IconName } from "./icons";
 
 export type Tone = "good" | "warn" | "bad" | "main" | "";
@@ -29,12 +29,29 @@ interface ActionProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** A button. The most important one of a page has look="main", and there is only one. */
-export function Action({ look = "", icon, small, children, ...rest }: ActionProps) {
+export function Action({ look = "", icon, small, type = "button", children, ...rest }: ActionProps) {
   return (
-    <button type="button" {...rest} className={`k-btn ${look} ${small ? "small" : ""}`}>
+    // With the key, "Keep editing" never turns into "Save" during its own click, which would then save.
+    <button key={type} type={type} {...rest} className={`k-btn ${look} ${small ? "small" : ""}`}>
       {icon && <Icon name={icon} size={17} />}
       {children}
     </button>
+  );
+}
+
+const LONG_MS = 10_000;
+
+/** Stands where something is still missing. After ten seconds it says that it takes long. */
+export function Waiting() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLong(true), LONG_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="k-quiet">
+      Loading…{long && " This takes longer than usual."}
+    </p>
   );
 }
 

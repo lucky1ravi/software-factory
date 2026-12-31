@@ -158,7 +158,9 @@ class Bench:
         elif state.status == "done" and case.judges:
             assert isinstance(self.workshop, NewApp)
             spec = self.factory.agents[cases.agent]
-            failed = self.workshop.failed(spec, case.judges, records.folder(run))
+            failed = self.workshop.failed(
+                spec, case.judges, records.folder(run), case.right["known"]
+            )
         elif state.status == "done" and self.workshop and case.bug and not cases.grader:
             spec = self.factory.agents[cases.agent]
             proof = self.workshop.judge(spec, case.bug, records.folder(run))

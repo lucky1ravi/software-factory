@@ -28,6 +28,8 @@ const ADD = {
     await page.getByText("Blue lamp is saved").waitFor();
   },
 };
+// A page with live news keeps a connection open, so it's never through with loading.
+const LIVE = "live";
 /** The fault, where it shows, and what the program has to say about it. */
 const FAULTS = [
   ["technical", LIST, /technical text/],
@@ -56,6 +58,11 @@ const DATA = {
   "POST /api/things": () => ({}),
 };
 const server = createServer((request, answer) => {
+  if (request.url === "/api/live") {
+    answer.writeHead(200, { "Content-Type": "text/event-stream" });
+    answer.write(": here\n\n");
+    return;
+  }
   const data = DATA[`${request.method} ${request.url}`];
   answer.writeHead(200, { "Content-Type": data ? "application/json" : "text/html" });
   answer.end(data ? JSON.stringify(data()) : PAGE);
@@ -98,7 +105,7 @@ async function findsPages() {
 }
 
 const only = process.argv.slice(2);
-const all = [["good", LIST], ["good", ONE], ["good", ADD], ["plain", LIST], ["plain", ONE], ...FAULTS];
+const all = [["good", LIST], ["good", ONE], ["good", ADD], ["plain", LIST], ["plain", ONE], [LIVE, LIST], ...FAULTS];
 const jobs = all.filter(([fault]) => !only.length || only.includes(fault));
 const faults = jobs.filter(([, , says]) => says).length;
 let wrong = 0;
@@ -115,6 +122,7 @@ const missed = await findsPages();
 if (missed) wrong += 1;
 console.log(`${missed ? "WRONG" : "right"}  the pages that no menu leads to${missed ? `: ${missed}` : ""}`);
 await browser.close();
+server.closeAllConnections();
 server.close();
 console.log(wrong ? `${wrong} are wrong.` : `All ${faults} faults found, and no false alarm.`);
 process.exitCode = wrong ? 1 : 0;

@@ -3,8 +3,9 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { get } from "../../api/client";
 import type { LatestNews, NewsLine } from "../../api/types";
+import { Problem } from "../../components/Problem";
 import { Menu } from "../../kit/Menu";
-import { Action, Empty, Icon, Note } from "../../kit/parts";
+import { Empty, Icon } from "../../kit/parts";
 import { Told, useNews } from "./news";
 
 const EVERY_MS = 60_000;
@@ -15,6 +16,8 @@ const EVERY_MS = 60_000;
  */
 function useNewsWhileUsed(ask: () => void) {
   const used = useRef(false);
+  const latest = useRef(ask);
+  latest.current = ask;
   useEffect(() => {
     const mark = () => {
       used.current = true;
@@ -24,14 +27,15 @@ function useNewsWhileUsed(ask: () => void) {
     const timer = window.setInterval(() => {
       if (used.current && document.visibilityState === "visible") {
         used.current = false;
-        ask();
+        latest.current();
       }
     }, EVERY_MS);
     return () => {
       window.clearInterval(timer);
       events.forEach((name) => window.removeEventListener(name, mark));
     };
-  });
+    // Only once: a new timer for each page that somebody opens would never end.
+  }, []);
 }
 
 /** The bell at the top: how many are new, and a panel with the newest. */
@@ -42,7 +46,7 @@ export function Bell() {
     refetchOnWindowFocus: false,
   });
   useNewsWhileUsed(() => void news.refetch());
-  const { open, allSeen, problem } = useNews();
+  const { open, allSeen, problem, retry } = useNews();
   const fresh = news.data?.fresh ?? 0;
   const rows = news.data?.rows ?? [];
   const group = (title: string, lines: NewsLine[], close: () => void, count?: number) =>
@@ -85,16 +89,7 @@ export function Bell() {
           </header>
           {(news.error ?? problem) && (
             <div style={{ padding: 12 }}>
-              <Note
-                tone="bad"
-                acts={
-                  <Action small onClick={() => void news.refetch()}>
-                    Try again
-                  </Action>
-                }
-              >
-                {(news.error ?? problem)?.message}
-              </Note>
+              <Problem error={news.error ?? problem} onRetry={() => (news.error ? void news.refetch() : retry())} />
             </div>
           )}
           {news.data && rows.length === 0 && (

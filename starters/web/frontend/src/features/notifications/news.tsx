@@ -53,5 +53,13 @@ export function useNews() {
     },
     allSeen: (upTo: number) => all.mutate(upTo),
     problem: all.error ?? one.error,
+    /** Tries again what the problem is about. */
+    retry: () => {
+      if (all.isError) {
+        all.mutate(all.variables);
+      } else if (one.isError) {
+        one.mutate(one.variables);
+      }
+    },
   };
 }

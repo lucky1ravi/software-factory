@@ -35,6 +35,8 @@ MOST_WALKS = 40
 LONGEST_WALK = 100
 WALKS_NAMED = 8
 MOST_NOTES = 3
+# A note is for a person, and says what to make of it at its end.
+LONGEST_NOTE = 1000
 # The links of the page's own menu, which lead to its other screens. Below a name can be
 # how many wait there.
 MENU = """() => [...document.querySelectorAll('nav a[href]')]
@@ -98,7 +100,7 @@ class ScreenLook:
         return cls(
             tuple(str(text)[:300] for text in data.get("problems", ())),
             {name: str(pictures[name]) for name in named[: 2 * MOST_SCREENS]},
-            tuple(str(text)[:300] for text in data.get("notes", ())),
+            tuple(str(text)[:LONGEST_NOTE] for text in data.get("notes", ())),
             tuple(str(name)[:LONGEST_WALK] for name in data.get("walked", ())),
         )
 
@@ -136,7 +138,9 @@ class ScreenLook:
             name = path.stem
             if len(pictures) >= 2 * MOST_SCREENS or not _is_name(name):
                 continue
-            if path.is_symlink() or path.stat().st_size > LARGEST:
+            if path.is_symlink() or not path.is_file():
+                continue
+            if path.stat().st_size > LARGEST:
                 continue
             data = path.read_bytes()
             if data.startswith(PNG):
@@ -156,10 +160,16 @@ class ScreenLook:
             )
         # What the tour had no time for.
         notes += [line[:300] for line in _lines(folder / "notes.txt")[:MOST_NOTES]]
-        if code:
+        end = " ".join(log.split())[-200:]
+        # A tour that got to its end has said what is wrong, even if that is nothing.
+        if pictures and (code or not (folder / "problems.txt").is_file()):
             notes.append(
-                "The app couldn't be started to photograph all its screens: "
-                f"{' '.join(log.split())[-200:]}"
+                "The browser that takes the pictures stopped early, so nobody has "
+                f"looked at the rest. The end of its log: {end}"
+            )
+        elif code:
+            notes.append(
+                f"The app couldn't be started to photograph all its screens: {end}"
             )
         return ScreenLook(
             (*self.problems, *problems),

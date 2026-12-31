@@ -11,6 +11,8 @@
     <footer><a href="#/help">Help</a></footer>
     <script type="module">
       const has = (fault) => location.pathname.split("/")[1] === fault;
+      // Not a fault: live news come through a connection that stays open.
+      if (has("live")) new EventSource("/api/live");
       const main = document.querySelector("main");
 
       async function call(path, init) {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { get } from "../../api/client";
 import type { NextStep, SignedIn, SignInOptions } from "../../api/types";
 import { Door } from "../../components/Door";
+import { Problem } from "../../components/Problem";
 import { Note } from "../../kit/parts";
 import { CodeSetup } from "./CodeSetup";
 import { CodeStep } from "./CodeStep";
@@ -35,15 +36,16 @@ const SAVE_CODES = {
 
 interface Props {
   onDone: () => void;
+  /** Whether the recovery codes are on the page. */
+  onCodes: (shown: boolean) => void;
   /** The sign-in ended in the middle of work. */
   ended?: boolean;
 }
 
-export function SignInPage({ onDone, ended }: Props) {
+export function SignInPage({ onDone, onCodes, ended }: Props) {
   const options = useQuery({
     queryKey: ["sign-in-options"],
     queryFn: () => get<SignInOptions>("/api/sign-in/options"),
-    retry: false,
     staleTime: Infinity,
     gcTime: 0,
   });
@@ -55,6 +57,7 @@ export function SignInPage({ onDone, ended }: Props) {
   const signedIn = (answer: SignedIn) => {
     if (answer.recoveryCodes.length > 0) {
       setCodes(answer.recoveryCodes);
+      onCodes(true);
     } else {
       onDone();
     }
@@ -67,7 +70,13 @@ export function SignInPage({ onDone, ended }: Props) {
         </Note>
       )}
       {codes.length > 0 ? (
-        <RecoveryCodes codes={codes} onDone={onDone} />
+        <RecoveryCodes
+          codes={codes}
+          onDone={() => {
+            onCodes(false);
+            onDone();
+          }}
+        />
       ) : (
         <>
           {step === "PASSWORD" && (
@@ -75,6 +84,8 @@ export function SignInPage({ onDone, ended }: Props) {
               {companyRefused && (
                 <Note tone="bad">Your company sign-in didn't work. Ask an admin to add you.</Note>
               )}
+              {/* Without it, nobody would know that there may be another way in. */}
+              <Problem error={options.error} onRetry={() => void options.refetch()} />
               <PasswordStep onNext={setStep} />
               {options.data?.passwordReset && (
                 <button type="button" className="k-link" onClick={() => setStep("FORGOT")}>
@@ -82,20 +93,17 @@ export function SignInPage({ onDone, ended }: Props) {
                 </button>
               )}
               {options.data?.companySignIn && (
-                <a className="k-link" href="/oauth2/authorization/company">
+                <a className="k-link" href="/oauth2/authorization/company" target={ended ? "_blank" : undefined}>
                   Sign in with your company account
                 </a>
               )}
+              {/* That login leaves the page, and what was typed would be gone. */}
+              {options.data?.companySignIn && ended && (
+                <p className="k-quiet">It opens in a new tab. Come back here afterwards.</p>
+              )}
             </>
           )}
-          {step === "FORGOT" && (
-            <>
-              <ForgotStep />
-              <button type="button" className="k-link" onClick={() => setStep("PASSWORD")}>
-                Back to sign in
-              </button>
-            </>
-          )}
+          {step === "FORGOT" && <ForgotStep />}
           {step === "NEW_PASSWORD" && <NewPasswordStep onNext={setStep} />}
           {step === "SET_UP_CODE" && <CodeSetup />}
           {(step === "SET_UP_CODE" || step === "CODE") && <CodeStep onDone={signedIn} />}
@@ -112,6 +120,12 @@ export function SignInPage({ onDone, ended }: Props) {
               </button>
               <p className="k-quiet">No codes either? Ask an admin to reset your sign-in.</p>
             </>
+          )}
+          {/* Also after ten minutes at one step, when the password is needed again. */}
+          {step !== "PASSWORD" && (
+            <button type="button" className="k-link" onClick={() => setStep("PASSWORD")}>
+              {step === "FORGOT" ? "Back to sign in" : "Start again"}
+            </button>
           )}
         </>
       )}

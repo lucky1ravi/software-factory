@@ -10,7 +10,15 @@ interface Read<T> {
   problem: string;
 }
 
+/** What this browser refused to keep. It's only here, so all pages and the next change start from it. */
+const unsaved = new Map<string, unknown>();
+/** For tests: what couldn't be saved in one of them isn't for the next. */
+export const forget = () => unsaved.clear();
+
 function read<T>(name: string, first: T, fits: (found: unknown) => found is T): Read<T> {
+  if (unsaved.has(name)) {
+    return { value: unsaved.get(name) as T, problem: NEVER };
+  }
   let text: string | null;
   try {
     text = localStorage.getItem(name);
@@ -46,44 +54,37 @@ function read<T>(name: string, first: T, fits: (found: unknown) => found is T): 
  * Menu say so by themselves. Anywhere else, call it inside `useKit().attempt`, and say "Saved"
  * only after it.
  *
- * A change is a function of what is there now, so that a second open tab loses nothing.
+ * A change is a function of what is there now, so that a second open tab loses nothing. It
+ * also works after its page was closed, such as for "Undo" in a message.
  */
 export function useKept<T>(name: string, first: T, fits: (found: unknown) => found is T) {
   const [{ value, problem }, setRead] = useState(() => read(name, first, fits));
   const rules = useRef({ first, fits });
   rules.current = { first, fits };
   useEffect(() => {
-    const other = (event: StorageEvent) => {
+    const look = (event: StorageEvent) => {
       // Without a name, everything was deleted at once.
       if (event.key === name || event.key === null) {
         setRead(read(name, rules.current.first, rules.current.fits));
       }
     };
-    window.addEventListener("storage", other);
-    return () => window.removeEventListener("storage", other);
+    window.addEventListener("storage", look);
+    return () => window.removeEventListener("storage", look);
   }, [name]);
-  const latest = useRef(value);
-  latest.current = value;
-  // What couldn't be saved is only on this page, so the next change has to start from it.
-  const unsaved = useRef(false);
   const change = useCallback(
     (how: (now: T) => T): void => {
-      const there = read(name, rules.current.first, rules.current.fits);
-      const next = how(there.problem || unsaved.current ? latest.current : there.value);
+      const next = how(read(name, rules.current.first, rules.current.fits).value);
       try {
         localStorage.setItem(name, JSON.stringify(next));
+        unsaved.delete(name);
       } catch (error) {
         if (error instanceof DOMException && error.name === "QuotaExceededError") {
           throw new Error(FULL, { cause: error });
         }
-        unsaved.current = true;
-        latest.current = next;
-        setRead({ value: next, problem: NEVER });
-        return;
+        unsaved.set(name, next);
       }
-      unsaved.current = false;
-      latest.current = next;
-      setRead({ value: next, problem: "" });
+      // The browser tells only the other tabs. This tells whatever shows it here.
+      window.dispatchEvent(new StorageEvent("storage", { key: name }));
     },
     [name],
   );

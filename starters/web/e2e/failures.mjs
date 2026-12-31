@@ -3,11 +3,17 @@
  * First every screen opens while the calls for its data go wrong. Then every walk is walked
  * while the calls that change something go wrong.
  */
+import { settled } from "./pages.mjs";
+
 const HTML = { contentType: "text/html", body: "<html><h1>Bad Gateway</h1></html>" };
 const NEVER = "never";
 const LOST = "lost";
+// The browser knows it before anything is sent, as without Wi-Fi. What asks the server may
+// then wait for the connection without a word.
+const OFFLINE = "offline";
 const READING = [
   ["the connection is lost", LOST],
+  ["the computer is offline", OFFLINE],
   ["the server has a fault", { status: 500, body: "" }],
   ["the server is being restarted", { status: 502, ...HTML }],
   ["a web page comes instead of data", { status: 200, ...HTML }],
@@ -16,7 +22,7 @@ const READING = [
   ["it isn't there any more", { status: 404, body: "" }],
   ["the answer takes very long", NEVER],
 ];
-const CHANGING = READING.slice(0, 3);
+const CHANGING = READING.filter(([, how]) => how === LOST || how.status >= 500);
 // Words that only a programmer understands.
 const TECHNICAL =
   /\bundefined\b|\bNaN\b|\[object |\b(?:Type|Syntax|Reference|Network)Error\b|Failed to fetch|Load failed|Unexpected token|is not valid JSON|<html|\b(?:[Ee]rror|[Ss]tatus|[Cc]ode|HTTP)(?: code)?:? [45]\d\d\b|Bad Gateway|Internal Server Error/;
@@ -61,7 +67,7 @@ const lines = (text) => text.split("\n").map((line) => line.trim()).filter(Boole
 async function breakIt(route, how) {
   // The other side may have gone already, when the page was closed.
   if (how === NEVER) return;
-  await (how === LOST ? route.abort() : route.fulfill(how)).catch(() => undefined);
+  await (typeof how === "string" ? route.abort() : route.fulfill(how)).catch(() => undefined);
 }
 
 /** Who is signed in must be known, or there is no screen to look at. */
@@ -80,8 +86,15 @@ function wrong(now, before, errors) {
   return "";
 }
 
-async function open(context, errors) {
+/** Runs in the page. The event comes again and again, because nobody knows when the page begins to listen. */
+function beOffline() {
+  Object.defineProperty(navigator, "onLine", { get: () => false });
+  setInterval(() => window.dispatchEvent(new Event("offline")), 50);
+}
+
+async function open(context, errors, how) {
   const page = await context.newPage();
+  if (how === OFFLINE) await page.addInitScript(beOffline);
   page.setDefaultTimeout(8000);
   page.on("pageerror", (error) => errors.push(String(error.message).split("\n")[0].slice(0, 160)));
   return page;
@@ -90,7 +103,7 @@ async function open(context, errors) {
 /** One screen, whose data doesn't come as it should. */
 async function reading(context, address, before, how, only) {
   const errors = [];
-  const page = await open(context, errors);
+  const page = await open(context, errors, how);
   try {
     let hit = false;
     await page.route("**/*", (route) => {
@@ -204,9 +217,12 @@ export async function failOnPurpose(context, base, screens, walks) {
       if (calls.has(path)) answers.set(path, await response.text().catch(() => ""));
     });
     // A page that only changes its "#" isn't loaded again, so each one gets a page of its own.
-    await page.goto(address, { waitUntil: "networkidle" });
-    const before = { ...(await seen(page)), answers };
+    const opens = await page.goto(address).then(() => true, () => false);
+    await settled(page);
+    const before = opens && { ...(await seen(page)), answers };
     await page.close();
+    // The tour says it when a page doesn't open at all.
+    if (!before) continue;
     READING.forEach(([what, how], turn) => {
       jobs.push([`${words}, when ${what}`, () => reading(context, address, before, how), turn + 1]);
     });

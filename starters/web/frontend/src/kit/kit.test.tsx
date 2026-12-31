@@ -121,7 +121,7 @@ describe("a form", () => {
     await user.type(field("Temporary password"), "temporary words 1");
     await user.click(screen.getByRole("button", { name: "Add person" }));
     expect(await screen.findAllByText("This email address is taken.")).toHaveLength(1);
-    expect(document.activeElement).toBe(field("Email"));
+    await waitFor(() => expect(document.activeElement).toBe(field("Email")));
     expect(field("Name").value).toBe("Asha");
   });
 

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HashRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -20,7 +20,7 @@ let answers: Record<string, [number, unknown]>;
 function server(path: string, init?: RequestInit) {
   const call = `${init?.method ?? "GET"} ${path}`;
   calls.push(call);
-  if (call === "POST /api/notifications/seen") {
+  if (call === "POST /api/notifications/seen" && !answers[call]) {
     rows = rows.map((row) => ({ ...row, seen: true }));
   }
   const usual = { fresh: rows.filter((r) => !r.seen).length, rows };
@@ -80,6 +80,35 @@ it("doesn't ask for news while nobody uses the page, so that the sign-in can end
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("asks for news also while somebody opens one page after the other", async () => {
+  vi.useFakeTimers();
+  try {
+    show(<Bell />);
+    await vi.advanceTimersByTimeAsync(100);
+    for (let page = 0; page < 6; page += 1) {
+      window.dispatchEvent(new Event("pointerdown"));
+      act(() => void (window.location.hash = `#/things/${page}`));
+      await act(() => vi.advanceTimersByTimeAsync(50_000));
+    }
+    expect(calls.length).toBeGreaterThanOrEqual(5);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("tries again to mark all as read, when that is what failed", async () => {
+  answers["POST /api/notifications/seen"] = [500, {}];
+  const user = show(<Bell />);
+  await user.click(await screen.findByRole("button", { name: "Notifications, 2 new" }));
+  await user.click(screen.getByRole("button", { name: "Mark all as read" }));
+  await screen.findByText("That didn't work. Try again.");
+  answers = {};
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("You have seen everything.");
+  expect(screen.queryByText("That didn't work. Try again.")).toBeNull();
+  expect(calls.filter((call) => call === "POST /api/notifications/seen")).toHaveLength(2);
 });
 
 it("says at the field that the password was wrong", async () => {

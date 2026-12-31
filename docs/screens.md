@@ -74,7 +74,8 @@ after the first real review.
   `web/` after a change.
 
 To look at the screens with made-up runs: `python -m factory.web --demo`. The "Screens" workflow
-opens every page and window in the engines of Chrome, Firefox and Safari, in four sizes, and
-looks for faults (`tests/screens/check_screens.py`). It knows some of the rules above too
-(`tests/screens/rules.js`): nothing lies over a button, a second click on the same spot undoes the
-first, no line ends while the next word still fits, and there is no empty strip at the left.
+opens every page and window in Chrome's engine, in four sizes, and looks for faults
+(`tests/screens/check_screens.py`). After a merge it does the same in the engines of Firefox and
+Safari. It knows some of the rules above too (`tests/screens/rules.js`): nothing lies over a
+button, a second click on the same spot undoes the first, no line ends while the next word still
+fits, and there is no empty strip at the left.

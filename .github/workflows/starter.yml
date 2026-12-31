@@ -37,6 +37,13 @@ jobs:
           # Below that line stands what was wrong meanwhile.
           [ "$(grep -c . "$SCREENS_DIR/failed-on-purpose.txt")" = 1 ]
           ! grep . "$SCREENS_DIR/problems.txt"
+      - name: Stop the tour at its start, and see that it says so
+        run: |
+          export SCREENS_DIR="$RUNNER_TEMP/stopped" CHROMIUM_PATH="$(which google-chrome)"
+          mkdir "$SCREENS_DIR"
+          ! BASE_URL=http://127.0.0.1:9 node starters/web/e2e/tour.mjs
+          grep -q "nobody has looked at the rest" "$SCREENS_DIR/problems.txt"
+          grep -q "^It stopped here: page.goto" "$SCREENS_DIR/problems.txt"
       - name: Find every fault that is put in on purpose
         run: CHROMIUM_PATH="$(which google-chrome)" node tests/failures/faults.mjs
 

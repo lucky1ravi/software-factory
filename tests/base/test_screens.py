@@ -160,6 +160,31 @@ def test_a_tour_that_fails_is_told_to_the_person_not_the_agent(tmp_path: Path) -
     assert "no database" in looked.notes[0]
 
 
+@pytest.mark.parametrize("code", [0, 1])
+def test_half_a_tour_is_never_taken_for_a_whole_one(tmp_path: Path, code: int) -> None:
+    (tmp_path / "sign-in-phone.png").write_bytes(PNG + b"sign-in")
+    (tmp_path / "team-phone.png").mkdir()
+
+    looked = ScreenLook().and_tour(tmp_path, code, "Timeout 15000ms exceeded")
+
+    assert list(looked.pictures) == ["sign-in-phone"]
+    (note,) = looked.notes
+    assert "stopped early" in note and note.endswith("Timeout 15000ms exceeded")
+    # A tour that got to its end leaves this file, also with nothing in it.
+    (tmp_path / "problems.txt").write_text("")
+    assert bool(ScreenLook().and_tour(tmp_path, code, "").notes) == bool(code)
+
+
+def test_a_note_reaches_the_person_with_its_end(tmp_path: Path) -> None:
+    long = "Team, when the server is being restarted: " + "it goes on loading. " * 20
+    (tmp_path / "failed-on-purpose.txt").write_text(f"{FAILED}{long}\n{EMPTY}")
+
+    looked = ScreenLook().and_tour(tmp_path, 0, "").judged(ready=False)
+
+    (note,) = ScreenLook.from_data(looked.as_data()).notes
+    assert note == looked.notes[0] and note.endswith("nobody was told to repair it.")
+
+
 def test_a_folder_with_no_first_page_is_a_problem(tmp_path: Path) -> None:
     assert photograph(tmp_path).problems
 
