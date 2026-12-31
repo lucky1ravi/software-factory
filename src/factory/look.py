@@ -7,7 +7,7 @@ said yes to has colours and a sign of its own, so the copy gets them at once.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,10 +20,21 @@ HEX = r"#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})"
 APP = "kit.app("
 COLOUR = re.compile(rf"\bcolour:\s*[\"']({HEX})[\"']")
 SIGN = re.compile(r"\bmark:\s*(?:kit\.)?icon\(\s*[\"']([A-Za-z]+)[\"']")
+REMARK = re.compile(r"/\*.*?(?:\*/|$)", re.DOTALL)
+# What holds only for some screens or people, such as `@media (…) { … }`.
+SOMETIMES = re.compile(
+    r"@(?!layer\b)[\w-]+[^{};]*" r"(?:;|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})"
+)
 ROOT = re.compile(r":root\s*\{([^{}]*)\}")
 VALUE = re.compile(r"(--[a-z0-9-]+)\s*:\s*([^;]+)")
-# Nothing that loads a file or ends the rule.
-SAFE = re.compile(r"(?!.*\burl\()[\w\s#%.,()'\"/+-]{1,300}")
+# A value is a colour, a size, a shadow or a typeface. What else CSS can do there, such
+# as loading a file, has no place in a look.
+LETTERS = re.compile(r"[\w\s#%.,()'\"/+-]{1,300}")
+COLOURS = {"rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch"}
+FUNCTIONS = COLOURS | {"color-mix", "calc", "min", "max", "clamp", "var"}
+CALLED = re.compile(r"([\w-]*)\s*\(")
+USED = re.compile(r"\bvar\(\s*(--[\w-]+)", re.IGNORECASE)
+IN_QUOTES = re.compile(r"\"[^\"']*\"|'[^\"']*'")
 # The colours that every starter has, by the name of the kit's value they stand for.
 STARTERS = {
     "--main": "#1d4f91",
@@ -106,7 +117,7 @@ def look_in(folder: Path) -> Look:
 def look_of(parts: Mapping[str, str]) -> Look:
     """The look that these files of a prototype describe."""
     about = "".join(
-        text.partition(APP)[2] for name, text in parts.items() if name.endswith(".js")
+        _about_the_app(text) for name, text in parts.items() if name.endswith(".js")
     )
     colour, sign = COLOUR.search(about), SIGN.search(about)
     if not colour:
@@ -117,9 +128,46 @@ def look_of(parts: Mapping[str, str]) -> Look:
         for file, text in parts.items()
         if file.endswith(".css")
         for name, value in _values(text)
-        if name in known and SAFE.fullmatch(value)
+        if name in known and _is_only_a_look(name, value, known)
     }
     return Look(colour[1].lower(), sign[1] if sign else "", own)
+
+
+def _about_the_app(script: str) -> str:
+    """What stands directly in `kit.app({ … })`, without what is deeper inside.
+
+    A chart or a label can have a colour too, and that isn't the product's.
+    """
+    kept, depth = [], 1
+    for piece in re.split(r"([{}\[\]])", script.partition(APP)[2]):
+        if piece in ("}", "]"):
+            depth -= 1
+        if depth == 2:
+            kept.append(piece)
+        if piece in ("{", "["):
+            depth += 1
+        elif depth < 2 and piece == "}":
+            break
+    return "".join(kept)
+
+
+def _is_only_a_look(name: str, value: str, known: Collection[str]) -> bool:
+    """Whether a value can do no more than change how something looks."""
+    depth = 0
+    for letter in value:
+        depth += (letter == "(") - (letter == ")")
+        if depth < 0:
+            return False
+    # Only a typeface has a name in quotes.
+    bare = IN_QUOTES.sub("", value) if name == "--font" else value
+    return (
+        depth == 0
+        and LETTERS.fullmatch(value) is not None
+        and not {"'", '"'} & set(bare)
+        and {word.lower() for word in CALLED.findall(value)} <= FUNCTIONS
+        # The app has the kit's values, but not those that only the prototype set.
+        and set(USED.findall(value)) <= set(known)
+    )
 
 
 def dress(app: Path, look: Look, painted: tuple[str, ...], signed: str) -> None:
@@ -220,9 +268,11 @@ def _long(colour: str) -> str:
 
 
 def _values(css: str) -> list[tuple[str, str]]:
+    """The values that a style sheet sets for every screen and everybody."""
+    always = SOMETIMES.sub(" ", REMARK.sub(" ", css))
     return [
         (name, " ".join(value.split()))
-        for block in ROOT.findall(css)
+        for block in ROOT.findall(always)
         for name, value in VALUE.findall(block)
     ]
 
