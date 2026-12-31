@@ -84,10 +84,28 @@ export function Kit({ children }: { children: ReactNode }) {
       setTold((all) => [...all.slice(-2), { id, text: inWords(error), icon: "warning", fault: true }]);
     }
   }, []);
+  /** Where the keyboard was before the boxes that have just closed. */
+  const back = useRef<Element[]>([]);
   const cover = useCallback(() => {
+    // One box that opens as another one closes begins where that one began.
+    const before = back.current.find((one) => one.isConnected) ?? document.activeElement;
+    back.current = [];
     setCovers((n) => n + 1);
-    return () => setCovers((n) => n - 1);
+    return () => {
+      if (before) {
+        back.current.push(before);
+      }
+      setCovers((n) => n - 1);
+    };
   }, []);
+  // Not sooner: the page takes the keyboard again only after it's drawn as usable.
+  useEffect(() => {
+    const before = back.current.find((one) => one.isConnected);
+    back.current = [];
+    if (before instanceof HTMLElement) {
+      before.focus();
+    }
+  }, [covers]);
   const tools = useMemo(() => ({ layer, tell, attempt, cover }), [layer, tell, attempt, cover]);
   return (
     <Context value={tools}>
@@ -182,18 +200,9 @@ export function useCover(
     if (!layer) {
       return undefined;
     }
-    const before = document.activeElement;
     const uncover = cover();
     (box.current?.querySelector<HTMLElement>(first) ?? box.current)?.focus();
-    return () => {
-      uncover();
-      // The page can only take the keyboard again after it's drawn as usable.
-      window.setTimeout(() => {
-        if (before instanceof HTMLElement && before.isConnected) {
-          before.focus();
-        }
-      });
-    };
+    return uncover;
   }, [layer, cover, box, first]);
   return layer;
 }

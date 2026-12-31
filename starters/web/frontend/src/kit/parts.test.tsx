@@ -6,7 +6,7 @@ import { Confirm } from "./Confirm";
 import { Chart, Meter, Split, Stat, steps } from "./figures";
 import { Finder, type Found } from "./Finder";
 import { Frame, type Place } from "./Frame";
-import { Kit } from "./Kit";
+import { Kit, Over } from "./Kit";
 import { Menu } from "./Menu";
 import { Facts, Icon, Person, Todo, Waiting } from "./parts";
 import { Offer, Pick, Row, Rows, Sections, Tabs, Toggle } from "./sections";
@@ -64,6 +64,75 @@ describe("Escape", () => {
     expect(onClose).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the keyboard", () => {
+  it("goes back only when the page can be used again", async () => {
+    render(<Finder find={() => []} />, { wrapper: Kit });
+    const button = screen.getByRole("button", { name: /Search/ });
+    await userEvent.click(button);
+    const usable: boolean[] = [];
+    button.addEventListener("focus", () => usable.push(!button.closest("[inert]")));
+    // As in Safari, where a timer can be quicker than the drawing of the page.
+    vi.stubGlobal("setTimeout", (work: () => void) => (work(), 0));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(usable).toEqual([true]);
+  });
+
+  it("goes back to the button after one question follows another", async () => {
+    function Page() {
+      const [at, setAt] = useState(0);
+      const ask = (title: string, next: number) => (
+        <Confirm key={title} title={title} says={[]} act="Yes" onAct={() => Promise.resolve()} onDone={() => setAt(next)} onClose={() => setAt(0)} />
+      );
+      return (
+        <>
+          <button onClick={() => setAt(1)}>Delete</button>
+          {at === 1 && ask("Delete it?", 2)}
+          {at === 2 && ask("Its files too?", 0)}
+        </>
+      );
+    }
+    render(<Page />, { wrapper: Kit });
+    const user = userEvent.setup();
+    const button = screen.getByRole("button", { name: "Delete" });
+    await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Yes" }));
+    await screen.findByRole("dialog", { name: "Its files too?" });
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("goes back to the page when two boxes close together", async () => {
+    function Page() {
+      const [open, setOpen] = useState(false);
+      const [asked, setAsked] = useState(false);
+      const close = () => {
+        setAsked(false);
+        setOpen(false);
+      };
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Files</button>
+          {open && (
+            <Over title="All files" onClose={close} foot={<button onClick={() => setAsked(true)}>Remove all</button>}>
+              {asked && <Confirm title="Remove them?" says={[]} act="Yes" onAct={() => Promise.resolve()} onDone={close} onClose={() => setAsked(false)} />}
+            </Over>
+          )}
+        </>
+      );
+    }
+    render(<Page />, { wrapper: Kit });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Files" }));
+    await user.click(screen.getByRole("button", { name: "Remove all" }));
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove all" }));
+    await user.click(screen.getByRole("button", { name: "Remove all" }));
+    await user.click(screen.getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Files" }));
   });
 });
 
@@ -364,7 +433,7 @@ describe("the search over everything", () => {
     await screen.findByText("Nothing found for “zebra”.");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(document.activeElement).toBe(button);
   });
 
   it("leaves out an answer that comes too late", async () => {
@@ -448,7 +517,7 @@ describe("the menu", () => {
     expect(document.activeElement?.textContent).toContain("Tasks");
     await user.keyboard("{Escape}");
     expect(all()).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(document.activeElement).toBe(button);
     await user.click(button);
     await user.click(within(all()!).getByRole("link", { name: "History" }));
     expect(all()).toBeNull();
