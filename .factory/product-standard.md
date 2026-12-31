@@ -1,6 +1,6 @@
 # What every product has
 
-Status: the factory's owner reviewed it on 31 December 2026. The points S-61 to S-71 were written from that review. No lawyer or accountant has read the points about law and tax.
+Status: the factory's owner reviewed it on 31 December 2026. The points S-61 to S-71 were written from that review, and S-72 to S-74 after the owner's second look on the same day. No lawyer or accountant has read the points about law and tax.
 
 Nobody asks for these things, and everybody misses them when they aren't there. So they are settled for each product, before anything is built. `screens.md` says how screens are built, `situations.md` what happens when something goes otherwise, and the packs what the law or a trade asks for. What stands there isn't repeated here.
 
@@ -54,6 +54,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | --- | --- | --- | --- | --- |
 | S-12 | asked | accounts | Who may join: only by invitation, or everybody by themselves? | Clicked through |
 | S-13 | always | accounts | A forgotten password is replaced through a link that works once and for a short time. For an unknown address the answer is the same | Tests, also with an old link |
+| S-72 | always | accounts | Nobody gets in by guessing: after a few wrong tries in a row, signing in to that account waits for a while. That counts for the password, for the second step and for its codes | Tests: the try after the limit is refused even when it is right, and after the wait it works again |
 | S-14 | always | accounts | Whoever looks after the product needs a second step to sign in. All others can switch it on | Clicked through |
 | S-15 | always | accounts | A lost phone locks nobody out: there are codes for that, or an admin helps | Clicked through |
 | S-16 | always | accounts | People are told when their password, email address, phone or bank data were changed, also at the old address | Tests of each message |
@@ -80,6 +81,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | No. | Kind | Counts for | What is expected | How it is proved |
 | --- | --- | --- | --- | --- |
 | S-25 | always | accounts | Everything that changes in daily work, such as people, texts, prices and settings, is changed in the product. Nobody needs a developer for it | Clicked through |
+| S-73 | always | accounts | Whoever is in charge sets the product's logo and its languages, and switches its parts on and off, in the product itself. Where it serves customer companies, each company does that for itself | Clicked through: a new logo, a language and a part that is switched off show for everybody |
 | S-26 | always | messages, sells, services | A page shows what failed or waits, why, and "Try again" | Failures caused on purpose |
 | S-27 | offered | accounts | A notice for everybody, such as "Closed on Monday" | Clicked through |
 | S-28 | offered | accounts | See the product as one of its users sees it. Only looking, and it is recorded | Tests, also that nothing can be changed |
@@ -140,6 +142,7 @@ The points stand in the pack `personal-data` (P1 to P10): what is collected and 
 
 | No. | Kind | Counts for | What is expected | How it is proved |
 | --- | --- | --- | --- | --- |
+| S-74 | asked | every | Which other systems must it work with, such as an accounting program, a calendar or programs of the person's own company? For each one: what does it get from there, and what does it send there? | Each connection is tried with a test account of that system, and once while that system doesn't answer |
 | S-53 | always | services | One list names each service: what for, what it gets to know, what it costs, and who has the contract | The list compared with what the running product calls |
 | S-54 | offered | accounts | Other programs can read and add things, with a key that can be taken back | Tests with a key, and after its end |
 

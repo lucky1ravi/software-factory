@@ -14,8 +14,7 @@ Last updated: 31 December 2026.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
-| Read the 11 points that came from your review of the product standard: S-61 to S-71 | They are written from your notes of 31 December: roles made from permissions, groups, a history service, connectors, the payment provider, a tour, help pages and a chat bot. Say if one doesn't say what you meant |
-| Say whether the product standard gets a point about guessing a password | It has none. The full starter kit already makes people wait after too many wrong tries, and the analyst added such a rule by itself in a test |
+| Say which further points the product standard gets | You asked that the list covers every point of this kind, as it now asks about other systems. I suggest twelve, such as data from an older system and the company's own login. None of them is in the list before your yes. They stand under "The product standard (step 4)" |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
 
@@ -402,7 +401,7 @@ small tasks, each pushed on its own:
 
 | Task | State |
 | --- | --- |
-| 1. The list itself | You reviewed it on 31 December, and your review is in it |
+| 1. The list itself | You reviewed it twice on 31 December, and both reviews are in it |
 | 2. A program that reads the list | Done |
 | 3. The Product Analyst settles every point, and a program refuses gaps | Done. The real Claude tried it on ten requests |
 | 4. The Spec Critic checks the reasons | Not started |
@@ -412,10 +411,10 @@ small tasks, each pushed on its own:
 
 What is there:
 
-- `.factory/product-standard.md` has 71 points in 12 areas. 41 go in by themselves, 15 are offered
-  and 15 are asked. A number never changes, so a new point has a high number wherever it stands.
+- `.factory/product-standard.md` has 74 points in 12 areas. 43 go in by themselves, 15 are offered
+  and 16 are asked. A number never changes, so a new point has a high number wherever it stands.
 - `src/factory/standard.py` reads it and says which points count for a product. A calculator gets
-  4, a to-do list with sign-in and messages 43, a product for customer companies that sells 69.
+  5, a to-do list with sign-in and messages 46, a product for customer companies that sells 72.
 - A product for customer companies, for one's own company or for everybody always has people who
   sign in. The list says so, and the program adds those points by itself, so nobody can forget
   them.
@@ -435,6 +434,33 @@ Your review of 31 December, and what it changed:
 | Each way of sending is a connector that the admin sets up | S-66 | Step 9a, "Messages" |
 | Ask which payment provider. A connector for each, changed without a release | S-67 is the question, S-68 the connector | Step 9a, "Plans and payments" |
 | Help for new users, a tour, later a chat bot | S-69 and S-70 are offered. S-71 is asked, because a chat bot costs money for each answer | Step 9b, "Help" |
+
+Your second look the same day changed no kind. Its notes, and your yes to a point about passwords:
+
+| Your note | In the list now | Where the part itself is built |
+| --- | --- | --- |
+| Each company sets its logo, roles, languages and parts only in a product for several companies. Otherwise the owner of the product does it | S-11 counts for customer companies only, as before. S-73 is new: whoever is in charge sets the logo and the languages and switches parts on and off, in the product itself. Roles are S-61 | Step 9a, "Owner's area" |
+| The product asks about connections to other systems and other companies' services | S-74, asked for every product. The answer also says whether the points about services of others count | Each connection is designed in step 8. No ready-made part is planned yet |
+| The design decides the language, the framework and the database, one company or several, one application or several services, and the factory suggests the best | Not in this list: it is the Architect's part, and you decide at Gate 2 | Step 8 of the plan |
+| A wait after wrong passwords | S-72, for the password, the second step and its codes | The full starter kit has it already |
+
+You also asked that the list covers every point of this kind. These twelve are my suggestions.
+None of them is in the list before your yes:
+
+| Area | What the point would say | Kind I suggest |
+| --- | --- | --- |
+| Accounts | People see where they are signed in and can end each sign-in. Your plan names this, and the list lacks it | Always |
+| Accounts | What anybody can send without signing in, such as a contact form, can't be flooded. The analyst added such a limit by itself in two tests | Always |
+| Accounts | Sign in with the login of one's own company. Whoever leaves the company is out | Offered, for a company's own tool |
+| Accounts | Whoever joins or buys accepts the terms, and again when they change. The product keeps who accepted what | Always, where people join by themselves or pay. A lawyer writes the terms |
+| Who may do what | What matters most, such as a payout or a new role, needs the yes of a second person | Offered |
+| Money | In which countries is it sold, and in which currencies? | Asked |
+| Data | Is there an older system or a file whose data must come along at the start? | Asked |
+| Data | In which country must the data lie? | Asked |
+| Services of others | Each connection to another system is a connector that is set up, tried and switched off in the product | Always, where it uses other systems |
+| Services of others | Other systems are told when something happens, and what didn't arrive is sent again | Offered |
+| Who it is for | Each customer company gets a second place to try things out, with made-up data | Offered |
+| Who it is for | Do customers ask for a proof of how safely it is run, such as ISO 27001 or SOC 2? | Asked |
 
 How a new product settles the list (task 3):
 
@@ -506,7 +532,7 @@ your review.
 
 Open:
 
-- The 11 points from your review are in my words. You haven't read them yet.
+- The three points S-72 to S-74 are in my words. You have read the other eleven.
 - The starter kits don't have these parts yet: roles made from permissions, groups, a history
   service behind a queue, connectors, a tour and help pages. Until steps 8, 9a and 9b are done, a
   new product with sign-in gets requirements for them and builds them itself. That takes longer
@@ -522,9 +548,6 @@ Open:
 - The analyst still adds rules of its own: 9 in the last run of the ten requests. All of them
   were marked for you to check, so the test set passed. In the run before, one was not marked, and
   the set failed. Step 1 noted the same weakness.
-- The list has no point about guessing a password. The full starter kit already makes people
-  wait after too many wrong tries, and in a test the analyst added such a rule by itself. Whether
-  the list says it too waits for your yes.
 - The analyst asks a lot: 37 questions for the agency's website in the first round. The plan's
   mark is for the to-do request: at most 30, and it had 18.
 - The other agents don't read the list yet (task 5), and Gate 1 shows these requirements like all

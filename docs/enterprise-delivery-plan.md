@@ -227,7 +227,7 @@ step.
 # Step 4. The product standard
 
 Agents: 2, 3. State: **in hand** since 31 December, in small tasks. You reviewed the list on
-31 December, and it has 71 points now. The Product Analyst settles it for each new product, and a
+31 December, and it has 74 points now. The Product Analyst settles it for each new product, and a
 program refuses gaps. The other agents don't use it yet. The state of each task is in
 `docs/backlog.md`.
 
@@ -283,6 +283,9 @@ Each point is one of three kinds:
   permissions, groups, a history service behind a queue, connectors for messages and payments, the
   question which payment provider, a tour, help pages and a chat bot. The list asks for them from
   now on. The parts themselves are built once, in steps 8, 9a and 9b, and not in each product.
+  Your second look the same day added three more: a wait after wrong passwords, the owner's own
+  settings for logo, languages and parts where the product isn't for customer companies, and the
+  question which other systems the product works with.
 - **Done when:** a to-do app, a calculator, a company tool, a shop, a client contract and a change
   to an existing app each settle every point; the critic finds at least 9 of 10 hidden gaps; the
   to-do request brings at most 30 questions in the first round; nothing outside the list slips in.
@@ -373,6 +376,13 @@ Agents: 5, 6, new 18. State: not started.
   connector that is set up and changed in the product, without a release. `standards.md` says
   today that one application is the normal start. It gets these cases here, and the Architecture
   Reviewer checks them.
+- **From your second look of 31 December:** every design starts with the choices that are
+  expensive to change later: which language, which framework and which database, for one company
+  or for several customer companies, one application or several services. The Architect suggests
+  what fits this product best, says why, and names what else it looked at. You decide at Gate 2.
+  Today `standards.md` names one tool for each purpose, and the starter kits are built with them.
+  Another choice has no kit, so the Project Starter (step 15) makes the start, which takes longer
+  and is tested less. The design says what such a choice costs.
 
 ## Security Reviewer (6)
 
@@ -660,7 +670,9 @@ New: **what is missing compared with the standard**, and a first range for what 
 
 Faults and choices in everyday words: what can happen, to whom, how likely, and whether it can
 wait. The few that need you come first, picked as at Gate 1. Today the words are the agents' own,
-such as "the release role can register a task definition".
+such as "the release role can register a task definition". New with step 8: the language, the
+framework, the database and the number of services that the Architect suggests, each with its
+reason.
 
 ## Gate 3
 
