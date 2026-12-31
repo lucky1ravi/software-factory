@@ -231,4 +231,4 @@ def _rename(path: Path, written: str, old: str, new: str) -> None:
     if written.format(old) not in text:
         raise ConfigError(f"The starter kit's {path.name} has changed its form.")
     text = text.replace(written.format(old), written.format(new), 1)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
