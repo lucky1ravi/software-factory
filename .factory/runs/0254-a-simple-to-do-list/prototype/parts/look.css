@@ -34,6 +34,7 @@
 .wording { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 570; line-height: 1.5; overflow-wrap: anywhere; }
 .you-can { display: flex; gap: 12px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); } .you-can b { font-weight: 600; } .you-can p { margin-top: 2px; }
 .soon li { border-top: 1px solid var(--line); } .soon li:first-child { border: 0; } .soon a { display: grid; gap: 2px; padding: 9px 0; } .soon b { font-weight: 570; } .soon a:hover b { color: var(--main-2); } .soon small { color: var(--ink-3); font-size: 12.5px; }
+.soon-from { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 9px; min-width: 0; margin-top: 4px; color: var(--ink-2); font-size: 13px; } .soon-from .mail { grid-column: 1 / -1; color: var(--ink-3); font-size: 12px; }
 .when li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; padding: 13px 0; border-top: 1px solid var(--line); } .when li:first-child { padding-top: 0; border: 0; } .when li:last-child { padding-bottom: 0; } .when b { display: block; font-weight: 600; } .when small { color: var(--ink-3); font-size: 13px; }
 
 /* Lists on a phone: each has cards of its own, without the titles of the columns */
@@ -86,7 +87,7 @@
 .uses { margin: 8px 0 4px; border: 1px solid var(--line); border-radius: 9px; } .uses > div { display: grid; grid-template-columns: 1.3fr 1fr 1.2fr; gap: 4px 14px; padding: 9px 12px; border-top: 1px solid var(--line); color: var(--ink-2); line-height: 1.5; } .uses > div:first-child { border: 0; color: var(--ink-3); font-size: 12.5px; } .uses > div:not(:first-child) span:first-child { color: var(--ink); font-weight: 570; }
 
 .even { display: block; text-wrap: balance; }
-@container app (min-width: 821px) { .k-table .mail, .whole-line { white-space: nowrap; } .soon.wide a { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; } .soon.wide small { font-size: 13px; } }
+@container app (min-width: 821px) { .k-table .mail, .whole-line { white-space: nowrap; } .soon.wide a { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 16px; } .soon.wide small { font-size: 13px; } .soon.wide .soon-from .k-face { grid-row: 1 / 3; } .soon.wide .soon-from .mail { grid-column: 2; font-size: 12.5px; } }
 /* Where the owner has no room beside the task, it stands below. */
 @container app (max-width: 1099px) { .task.theirs:not(.pick), .theirs > .choose { grid-template-columns: auto minmax(0, 1fr) auto; } .theirs .from { grid-row: 2; grid-column: 2 / -1; } }
 @container app (max-width: 820px) {

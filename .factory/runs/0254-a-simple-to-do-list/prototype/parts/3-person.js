@@ -126,14 +126,17 @@ function addForm(d) {
     changed("Task added", () => { d.tasks = d.tasks.filter((x) => x !== t); });
   } })}</section>`;
 }
+/* A shared task among one's own: whose it is, with the email on a line of its own, because two people can have the same name. */
+const soonFrom = (t) => (t.owner === D().me ? "" : `<span class="soon-from">${kit.face(t.owner?.name || "Deleted account", "s", t.owner?.photo)}<span>${esc(t.owner?.name || "Deleted account")}</span>${t.owner ? `<span class="mail">${mailHtml(t.owner.email)}</span>` : ""}</span>`);
+const soonItem = (t, most) => `<li><a href="${kit.href(taskPage(t))}"><b>${esc(cut(t.text, most))}</b><small>${near(t.due)}${t.timed ? `, ${time(t.due)}` : ""}</small>${soonFrom(t)}</a></li>`;
 function comingUp(d) {
   const list = [...mineOf(d), ...sharedWith(d)].filter((t) => t.due && !t.done && !t.archived && !isLate(t)).sort((a, b) => a.due - b.due).slice(0, 5);
-  return kit.card({ title: "Coming up", text: "Yours and shared with you", body: list.length ? `<ul class="soon">${list.map((t) => `<li><a href="${kit.href(taskPage(t))}"><b>${esc(cut(t.text, 60))}</b><small>${near(t.due)}${t.timed ? `, ${time(t.due)}` : ""}</small></a></li>`).join("")}</ul>` : '<p class="k-quiet">No task has a date in the next days.</p>' });
+  return kit.card({ title: "Coming up", text: "Yours and shared with you", body: list.length ? `<ul class="soon">${list.map((t) => soonItem(t, 60)).join("")}</ul>` : '<p class="k-quiet">No task has a date in the next days.</p>' });
 }
 /* Below one task: the next ones with a date, so that nobody has to go back to the list first. */
 function nextOnes(d, now) {
   const list = [...mineOf(d), ...sharedWith(d)].filter((t) => t !== now && t.due && !t.done && !t.archived && !isLate(t)).sort((a, b) => a.due - b.due).slice(0, 5);
-  return list.length ? kit.card({ size: "w12", title: "Also coming up", text: "Your other tasks with a date, yours and shared with you", body: `<ul class="soon wide">${list.map((t) => `<li><a href="${kit.href(taskPage(t))}"><b>${esc(cut(t.text, 90))}</b><small>${t.owner === d.me ? near(t.due) : `${esc(t.owner?.name || "Deleted account")}, ${kit.soft(near(t.due))}`}${t.timed ? `, ${time(t.due)}` : ""}</small></a></li>`).join("")}</ul>` }) : "";
+  return list.length ? kit.card({ size: "w12", title: "Also coming up", text: "Your other tasks with a date, yours and shared with you", body: `<ul class="soon wide">${list.map((t) => soonItem(t, 90)).join("")}</ul>` }) : "";
 }
 function planMeter(d) {
   const most = limitsOf(d.me).tasks, have = mineOf(d).length;
@@ -278,10 +281,14 @@ const WAY_SAYS = { Notification: ["bell", "On each device where you allow it, wi
 function remindersPage(_, d) {
   const me = d.me, text = textWays(), top = { SMS: limitsOf(me).sms, WhatsApp: limitsOf(me).wa }, plan = planName(me), none = (w) => text.includes(w) && !top[w], lacks = text.some(none);
   const form = `daily-${text.map((w) => `${daily(me, w)}of${top[w]}`).join("-")}`; // A form of its own for each state, so that it never shows the numbers of another plan.
-  const device = { ask: ["Not allowed yet on this device", button({ title: "Allow notifications", look: "main", small: true, open: "permit" })], yes: ["Allowed on this device", badge("Allowed", "good")], no: ["Blocked on this device", badge("Blocked", "bad")] }[d.permit];
+  const device = { ask: ["Not allowed yet on this device", onlineOnlyHtml({ title: "Allow notifications", look: "main", small: true, open: "permit" })], yes: ["Allowed on this device", badge("Allowed", "good")], no: ["Blocked on this device", badge("Blocked", "bad")] }[d.permit];
+  // What this card promises is true only while notifications are on, and while there is internet.
+  const here = !me.ways.Notification ? whenRow("bell", "Notifications are off, so nothing rings here", "To be reminded on this device, switch on “Notification” above.")
+    : whenRow("screen", device[0], d.permit === "no" ? "Open the settings of this site in your browser, choose “Notifications”, and then “Allow”." : d.offline ? "Without internet, no notifications come to this device." : "Notifications also come while the app is closed, where the device can do that.", [device[1]])
+      + (d.offline ? whenRow("horn", "Nothing rings without internet", "Reminders that are due after the connection is back ring here again.") : whenRow("horn", "It rings while the app is open", "A due reminder rings until you stop it, as far as this browser and device allow sound."));
   return kit.head({ title: "Reminder settings", text: "They count for you only. Others on a task choose their own." }) + (d.offline ? kit.note({ tone: "warn", title: "No internet.", text: "You can look at your settings. Changes are refused until the connection is back." }) : "")
     + kit.grid(`<div class="w7 pile">${kit.card({ title: "How we remind you", req: "REQ-22 REQ-49", body: kit.rows(WAYS.filter(offered).map((w) => ({ icon: WAY_SAYS[w][0], title: w, text: none(w) ? `0 a day. ${plan} doesn't include ${w}.` : text.includes(w) && !me.phone ? "Needs a confirmed mobile number" : WAY_SAYS[w][1], control: kit.toggle({ on: wayOn(me, w), label: w, do: "way", arg: w, off: none(w) }) }))) + (lacks ? `<div class="k-acts gap">${button({ title: "See plans", small: true, to: "plan" })}</div>` : "") })}
-      ${offered("Notification") ? kit.card({ title: "This device", req: "REQ-21", body: `<ul class="when">${whenRow("screen", device[0], d.permit === "no" ? "Open the settings of this site in your browser, choose “Notifications”, and then “Allow”." : "Notifications also come while the app is closed, where the device can do that.", [device[1]])}${whenRow("horn", "It rings while the app is open", "A due reminder rings until you stop it, as far as this browser and device allow sound.")}</ul>` }) : ""}</div>`,
+      ${offered("Notification") ? kit.card({ title: "This device", req: "REQ-21", body: `<ul class="when">${here}</ul>` }) : ""}</div>`,
     `<div class="w5 pile">${text.length ? kit.card({ title: "Mobile number", text: `Needed for ${listed(text)}. Indian numbers only.`, req: "REQ-23", body: me.phone ? `<p class="phone">${esc(me.phone)} ${badge("Confirmed", "good")}</p><div class="k-acts gap">${button({ title: "Change number", small: true, open: "phone" })}${button({ title: "Remove number", small: true, look: "quiet", open: "dropPhone" })}</div>` : `<p class="k-soft">You haven't added one. We send a code to check that it's yours.</p><div class="k-acts gap">${button({ title: "Add a number", icon: "plus", open: "phone" })}</div>` })
       + kit.card({ title: "Most messages in a day", text: `Your plan ${plan}: ${lacks ? "" : "up to "}${textLimits(limitsOf(me))}.`, req: "REQ-24", body: kit.form({ id: form, values: Object.fromEntries(text.map((w) => [w, String(daily(me, w))])), fields: [text.map((w) => ({ name: w, title: `${w} a day`, check: (v) => (!/^\d+$/.test(v.trim()) ? "Use a whole number, such as 3." : Number(v) > top[w] ? (top[w] ? `The highest on ${plan} is ${top[w]}.` : `${plan} doesn't include ${w}. The highest is 0.`) : "") }))],
         after: () => '<p class="k-quiet">Counted from midnight to midnight, India time. What is over your number isn\'t sent, but your other ways still work.</p>' + button({ title: "Save numbers", look: "main", form }), save: (v) => { if (stopped("Your number")) return false; for (const w of text) if (Number(v[w]) !== daily(me, w)) me.daily[w] = Number(v[w]); log(me, "Reminder settings changed", "Settings"); kit.toast("Your numbers are saved"); return true; } }) }) : kit.card({ title: "Good to know", body: '<p class="k-soft">A reminder goes out once, at the time that is set on the task. A ticked task sends none.</p>' })}</div>`);
@@ -334,7 +341,7 @@ function profilePage([part], d) {
 
 /* ---------- privacy notice ---------- */
 function noticeText(d, hi) {
-  const ways = listed([hi ? "ईमेल" : "email", ...textWays()], hi ? "और" : "and");
+  const services = hi ? listed(["होस्टिंग", "ईमेल", ...textWays(), "भुगतान"], "और") : listed(["hosting", "email", ...textWays(), "payments"]);
   return hi ? [
     ["यह सूचना", "यह सूचना भारत के DPDP कानून (डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम) और यूरोप के GDPR का पालन करती है।"],
     ["हम क्या रखते हैं", "आपका नाम, फ़ोटो (यदि आप जोड़ें), ईमेल, पासवर्ड (पढ़े जा सकने वाले रूप में कभी नहीं), मोबाइल नंबर (यदि आप जोड़ें), कार्य का पाठ, तारीखें और आप किसके साथ साझा करते हैं। साथ ही आपका प्लान, भुगतान और आपके कामों का इतिहास।"],
@@ -349,7 +356,7 @@ function noticeText(d, hi) {
     ["सहमति वापस लेना", "अपना फ़ोटो या नंबर हटाएँ, या रिमाइंडर का तरीका बंद करें। बाकी सब पहले की तरह चलता रहेगा।"],
     ["आपका नाम और फ़ोटो कौन देखता है", "जिनके साथ आप कार्य साझा करते हैं और जो आपके साथ साझा करते हैं। वे आपका ईमेल भी देखते हैं।"],
     ["और कौन पढ़ सकता है", "इस ऐप को चलाने वाला व्यक्ति आपके कार्यों का पाठ और आपके कामों का इतिहास पढ़ सकता है।"],
-    ["कौन सी सेवाएँ डेटा पाती हैं, और कहाँ", `होस्टिंग, ${ways} और भुगतान की सेवाएँ। वे भारत और अमेरिका में काम करती हैं। हर सेवा के साथ लिखित डेटा समझौता है, जो यूरोप से बाहर भेजे गए डेटा की भी रक्षा करता है।`],
+    ["कौन सी सेवाएँ डेटा पाती हैं, और कहाँ", `${services} की सेवाएँ। वे भारत और अमेरिका में काम करती हैं। हर सेवा के साथ लिखित डेटा समझौता है, जो यूरोप से बाहर भेजे गए डेटा की भी रक्षा करता है।`],
     ["विज्ञापन नहीं", "हम विज्ञापन या ट्रैकिंग के लिए कुछ भी न रखते हैं, न इकट्ठा करते हैं।"],
     ["साझा कार्य", "यदि आप साझा कार्य या अपना खाता हटाते हैं, तो बाकी लोग उस कार्य को “Archived” रूप में देखते रहेंगे।"],
     ["आपके अधिकार", "आप अपना डेटा देख सकते हैं, उसकी प्रति ले सकते हैं, उसे सुधार या मिटा सकते हैं, उसके उपयोग को सीमित कर सकते हैं या उस पर आपत्ति कर सकते हैं, और सहमति कभी भी वापस ले सकते हैं। हम एक महीने के भीतर उत्तर देते हैं।"],
@@ -368,7 +375,7 @@ function noticeText(d, hi) {
     ["Taking back consent", "Remove your photo or number, or switch a reminder way off. Everything else keeps working."],
     ["Who sees your name and photo", "People you share tasks with, and people who share tasks with you. They see your email too."],
     ["Who else can read it", "The person who runs this app can read the wording of your tasks and the history of your actions."],
-    ["Which services receive data, and where", `Services for hosting, ${ways} and payments. They work in India and the United States. We have a written data agreement with each, which also protects data that leaves Europe.`],
+    ["Which services receive data, and where", `Services for ${services}. They work in India and the United States. We have a written data agreement with each, which also protects data that leaves Europe.`],
     ["No advertising", "Nothing is stored or collected for advertising or tracking."],
     ["Shared tasks", "If you delete a shared task or your account, the others still see the task as “Archived”."],
     ["Your rights", "You can see your data, get a copy to take with you, have it corrected or erased, limit its use or object to it, and withdraw your consent at any time. We answer within one month."],
@@ -385,10 +392,10 @@ const privacyDoor = (_, d) => `<div class="paper"><div><div class="paper-top"><s
 const signInDoor = (_, d) => gate({ title: "Welcome back", text: "Sign in to see your tasks.", body: `${d.doorNote ? kit.note(d.doorNote) : ""}${signForm("person", [["Forgot password?", "forgot"], ["Create an account", "sign-up"]])}` });
 const signUpDoor = (_, d) => (d.contact.name && d.contact.email ? gate({ title: "Create an account", text: "It's free, and you can stay on Free.", body: kit.form({ id: "up", fields: [{ ...nameField, hint: "People you share tasks with see it." }, { name: "mail", title: "Email", type: "email", check: (v) => (d.offline ? "No internet. No account was made." : isMail(v) ? "" : "This isn't a whole email address.") }, { ...newPass, title: "Password" }, { name: "age", title: "I am 18 or older", type: "check", missing: "Only people of 18 or older can have an account." }, { name: "agree", title: `I have read the ${link("privacy-notice", "privacy notice")} and agree to it`, type: "check", missing: "Please agree to the privacy notice. No account was made." }],
   after: () => button({ title: "Create account", look: "main", wide: true, form: "up" }) + button({ title: "I have an account", look: "quiet", wide: true, to: "sign-in" }),
-  save: (v) => { d.sentTo = v.mail.trim(); if (!d.users.some((u) => sameMail(u.email, v.mail)) && !sameMail(v.mail, d.owner.email)) d.pending = { name: v.name.trim(), email: v.mail.trim(), pass: v.pass }; kit.go("check-email"); } }) }) : gate({ title: "Sign-up isn't open yet", text: "We're still getting ready. Please come back in a few days.", body: button({ title: "Back to sign in", wide: true, to: "sign-in" }) }));
+  save: (v) => { d.sentTo = v.mail.trim(); if (!d.users.some((u) => sameMail(u.email, v.mail)) && !sameMail(v.mail, d.owner.email)) d.pending = { name: v.name.trim(), email: v.mail.trim(), pass: v.pass }; kit.go("check-email"); } }) }) : gate({ title: "Sign-up isn't open yet", text: "We're still getting ready. Please come back soon.", body: button({ title: "Back to sign in", wide: true, to: "sign-in" }) }));
 const checkDoor = (_, d) => gate({ title: "Check your email", text: "We sent you a link. Open it to confirm your email.", body: `<p class="mail whole strong">${mailHtml(d.sentTo)}</p>${kit.says(["The link works once, for 24 hours.", "Nothing there? Look in the spam folder too."])}${button({ title: "Send a new link", wide: true, do: "resend" })}${button({ title: "Back to sign in", look: "quiet", wide: true, to: "sign-in" })}` });
 const confirmedDoor = () => gate({ title: "Your email is confirmed", text: "You can sign in now.", body: button({ title: "Go to sign in", look: "main", wide: true, do: "confirmed" }) });
-const oldLinkDoor = () => gate({ title: "This link doesn't work any more", text: "It was used already, or its time is over. Nothing was changed.", body: button({ title: "Send a new link", look: "main", wide: true, do: "resend" }) + button({ title: "Back to sign in", look: "quiet", wide: true, to: "sign-in" }) });
+const oldLinkDoor = () => gate({ title: "This link has ended", text: "It was used, or its time is over. Nothing changed.", body: button({ title: "Send a new link", look: "main", wide: true, do: "resend" }) + button({ title: "Back to sign in", look: "quiet", wide: true, to: "sign-in" }) });
 const newPassDoor = (_, d) => gate({ title: "Choose a new password", text: "You are signed out on all your devices, and we confirm it by email.", body: kit.form({ id: "fresh", fields: [newPass], after: () => button({ title: "Save the password", look: "main", wide: true, form: "fresh" }), save: (v) => { d.me.pass = v.pass; d.mail = d.me.email; d.doors.person = { wrong: 0, until: 0 }; delete kit.ui.forms["in-person"]; kit.toast("Your new password is saved. Sign in with it"); kit.go("sign-in"); } }) });
 
 /* ---------- a reminder that rings while the app is open ---------- */

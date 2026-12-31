@@ -553,6 +553,23 @@
    }
   },
   {
+   "name": "reminders-off",
+   "title": "Reminder settings: notifications switched off",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-21",
+    "REQ-22",
+    "REQ-23",
+    "REQ-24",
+    "REQ-49"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
    "name": "reminders-free",
    "title": "Reminder settings: on Free",
    "role": "Person with an account",
@@ -902,8 +919,7 @@
    "parts": {
     "account": 1,
     "chart": 2,
-    "stat": 4,
-    "table": 1
+    "stat": 4
    }
   },
   {

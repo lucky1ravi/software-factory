@@ -31,4 +31,7 @@
 - New page "Plan: the connection is lost while cancelling": it doesn't say "Cancelled" until that is known.
 - "Your file is ready": each email has a line of its own, with "Edit", "Update" or "View only" below it. "Plan the family lunch on Sunday" is now also shared with the longest sample address.
 - Second look: portraits fit the names, the super admin's sign-in has a picture, the privacy notice before signing in shows the app's name and a way back at the top, a ringing reminder is one that is due now, and "Delete account" also names the photo.
+- Last review: "a reminder is due now" rings only while notifications are offered, switched on and online, and otherwise says why nothing rings. "This device" in the reminder settings says so too (new page "Reminder settings: notifications switched off").
+- Last review: failed messages show the user's email below the name on a phone, and "Coming up" and "Also coming up" show the owner's name and email at each shared task.
+- Latest look at all pictures: "Latest payments" keeps its heading in a new app, a coupon's list is headed "Who used it", a user's page shows six latest actions, and the privacy notice names the services in one clear list (Hindi too).
 - After looking at all pictures: the page of a task lists the next tasks with a date ("Also coming up"), the money chart on Overview fills its card, a coupon also shows when it was made, and the click path for a plan without internet looks for the words that are on the page.
