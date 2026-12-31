@@ -62,9 +62,10 @@ You know the app from `code-map.md`, from `earlier-work.md` and from what the pe
 
 For each point that counts, the second cell says one of these:
 
-- `Has it`. The third cell has the file and the exact words that show it, such as `code-map.md, "exact words"`. Copy a piece without a `|` in it, because that sign ends a cell. A point that asks a question, such as which ways of sending there are besides email, is had when the files show the answer as it is today. Write that answer behind it, as in `Has it: email only`.
+- `Has it`. The third cell has the file and the exact words that show it, such as `code-map.md, "exact words"`. Copy a piece without a `|` in it, because that sign ends a cell.
+- `Today:` and the answer, for a point that asks a question, such as which ways of sending there are besides email. What the app does now is the answer, as in `Today: email only`. The third cell has the file and the words that show it. This is no decision of yours, and it says nothing about what the person wants: if they want it otherwise, they say so. Plan no module for it.
 - `Missing: M3`. The files describe that part of the app, and the thing isn't there. Name the module that adds it. This counts for an offered and an asked point too: the person decides by keeping the module or striking it, and the module's own questions ask what is theirs to decide.
-- `Its own way:` and what the app does instead. The third cell has the file and the words that show it. What the app does counts, so plan no module for it. This is only for an app that reaches what the point is for by another road. A plain answer to a point's question is `Has it`. An app where people sign in with their company's account has no password to forget, for example.
+- `Its own way:` and what the app does instead. The third cell has the file and the words that show it. What the app does counts, so plan no module for it. This is only for an app that reaches what the point is for by another road. A plain answer to a point's question is `Today:`. An app where people sign in with their company's account has no password to forget, for example.
 - `Can't tell:` and what somebody would have to look at, when the files say nothing about that part of the app. This is an honest answer, and better than a guess in either direction.
 - `Doesn't apply:` and the reason.
 

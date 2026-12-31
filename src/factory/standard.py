@@ -497,13 +497,15 @@ def _row(
 _BRINGS = re.compile(r"(?:missing\b\W*)?(M\d+)\b", re.IGNORECASE)
 _MISSING = re.compile(r"missing\b", re.IGNORECASE)
 _HAS = re.compile(r"has it\b", re.IGNORECASE)
+# What an app answers now to a point that asks a question, such as "Today: email only".
+_TODAY = re.compile(r"today\b\W*(.*)", re.I | re.S)
 _OWN_WAY = re.compile(r"its own way\b\W*(.*)", re.I | re.S)
 _CANT_TELL = re.compile(r"can(?:['\u2019]t|not| not) tell\b\W*(.*)", re.I | re.S)
 # What finished work on the app did. With the code map, it shows what an app has.
 _EARLIER_WORK = "earlier-work.md"
 _HOMES = (
-    'a module such as M2, "Has it", "Missing: M2", "Its own way:", "Can\'t tell:", '
-    '"Later", "Doesn\'t apply:" or "Taken out"'
+    'a module such as M2, "Has it", "Today:", "Missing: M2", "Its own way:", '
+    '"Can\'t tell:", "Later", "Doesn\'t apply:" or "Taken out"'
 )
 
 
@@ -660,6 +662,13 @@ def _home(
         )
     elif _HAS.match(how):
         wrong = _shown(where, folder, proof)
+    elif today := _TODAY.match(how):
+        wrong = _shown(where, folder, proof)
+        if not today[1].strip():
+            wrong = (
+                f'{where}: "Today" needs the answer that the app gives now, such as '
+                '"Today: email only".'
+            )
     elif own := _OWN_WAY.match(how):
         wrong = _shown(where, folder, proof)
         if len(own[1].split()) < _FEWEST_WORDS:

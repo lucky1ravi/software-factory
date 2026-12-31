@@ -12,4 +12,6 @@ Then list as "wrong":
 - a decision that only the person can take and that neither the request nor an answer gives: the answer to a point of the kind "asked", or an offered point that is built without being offered. A row that gives such a point to a module decides nothing, because that module's questions ask the person
 - a reason after "Doesn't apply" that isn't true for this product
 
+What the app does today is no decision. A row that says "Today:" and the answer that the app gives now to a point's question, such as "Today: email only", is right when the quoted words of `code-map.md` show that answer.
+
 As the place, give `15-product-plan.md`. Copy the wrong words exactly and in one piece, and say in one sentence why they are wrong. A missing detail or a matter of style isn't wrong. What stands under "## Open questions" isn't decided, so it isn't wrong either.

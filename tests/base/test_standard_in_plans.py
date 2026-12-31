@@ -63,6 +63,8 @@ REPORT = f"""
 | S-4: who may join | Can't tell: the map doesn't say who may invite | |
 | S-6: save a list as a file | Doesn't apply: the app keeps no lists at all | |
 """
+# What an app answers now to a point that asks a question.
+TODAY = f"| S-4: who may join | Today: by invitation only | {SHOWN} |"
 
 
 def brings(name: str, *points: str, **more: Any) -> dict[str, Any]:
@@ -166,6 +168,8 @@ UNKNOWN = "Can't tell: the map doesn't say who may invite"
         (SHOWN, '15-product-plan.md, "Goal"', "isn't a file that shows what the app"),
         (OWN_WAY, "Its own way", '"Its own way" needs what the app does instead'),
         (UNKNOWN, "Can't tell", "needs what somebody would have to look at"),
+        (f"{UNKNOWN} | |", "Today | |", '"Today" needs the answer that the app gives'),
+        (f"{UNKNOWN} | |", "Today: by invitation | |", "needs the file and the exact"),
     ],
 )
 def test_what_an_app_has_is_shown_and_not_guessed(
@@ -175,6 +179,15 @@ def test_what_an_app_has_is_shown_and_not_guessed(
     files = {"code-map.md": MAP}
     found = "\n".join(findings(tmp_path, plan, brings("M1", "S-2"), **files))
     assert said in found, found
+
+
+def test_a_question_is_answered_by_what_the_app_does_today(tmp_path: Path) -> None:
+    row = "| S-4: who may join | Can't tell: the map doesn't say who may invite | |"
+    plan = changed(PLAN + KIND + REPORT, row, TODAY)
+    files = {"code-map.md": MAP}
+    assert findings(tmp_path, plan, brings("M1", "S-2"), **files) == []
+    # It is no gap, so no module brings it.
+    assert (homes(plan) or {}).get("S-4") == ""
 
 
 def test_an_app_that_lacks_nothing_needs_no_module(tmp_path: Path) -> None:
