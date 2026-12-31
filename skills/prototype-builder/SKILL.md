@@ -33,7 +33,7 @@ Read all files. Then design, before you write a page. Take your time here: this 
 2. **The places.** Which things does this product hold, such as tasks, people, payments? Each has a list and a page of its own. What is mine, what do others share with me, what is done? Make the menu from this, in the words of these people, not from the order of the requirements.
 3. **Every requirement has a place.** Go through them one by one. Each with "Screen: yes" is visible somewhere, with its exact words, numbers and limits.
 4. **Every page, as a person in the middle of their day.** What do they want to know first? What do they do next? What if there are 500 entries? What if there is none? Go through `screens.md` for each page.
-5. **The states that matter:** nothing there yet, a refused entry, something that failed, no internet, a limit that is reached, and what a person without the permission sees. Choose those where people would ask "and what happens then?"
+5. **The states that matter:** nothing there yet, a refused entry, something that failed, no internet, a limit that is reached, and what a person without the permission sees. Choose those where people would ask "and what happens then?" Such a state counts for the whole app, not for one page: go through every action, and never report success for something that can't have happened. Without internet, an action is either kept for later and says so, or refused and says that nothing was changed. Paying, cancelling, accounts and everything that reaches other people are refused.
 
 There is no limit on the number of screens. A real product with an owner's side usually needs 25 to 50 entries with its states. A small change to an app needs only what it touches, and the pages around it.
 
