@@ -34,7 +34,7 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 10 | Every change right | 6, 7, 8, 9, 10, new 19 | Not started | Before request 254 is built |
 | 11 | The finished product as a whole | 6, 10, 17 | Not started | With request 254 as the first real case |
 | 12 | The first real release | 11 | Not started | The factory has never released a product |
-| 13a | The four design documents | a program | **Under way** | A client reads them before building starts. It touches nothing that step 3 changes, so it runs beside it |
+| 13a | The four design documents | new 20, a program | **Under way** | A client reads them before building starts. It touches nothing that step 3 changes, so it runs beside it |
 | 13b | The other documents, and all of them kept true | 12, a program | Not started | When there is something real to describe |
 | 14 | After the release | 12, 13, 14 | Not started | When there is something real to run |
 | 15 | The factory itself, and what is left | 16, the app | Not started | Moves up before the team or a client uses the factory |
@@ -362,7 +362,9 @@ Agents: 5, 6, new 18. State: not started.
 - **Choices are compared** where they are expensive to change later, with the reason against each.
 - **A second look,** as for prototypes: it plays the five most important journeys and the three
   worst failures through its own design, and corrects it.
-- **Pictures:** the parts, the main flows and the data, drawn by a program from its text.
+
+The full documents for the client are written by the Design Writer (step 13a). What is decided here
+makes them better, because it then stands in the design and not only in the additions.
 
 ## Security Reviewer (6)
 
@@ -548,25 +550,38 @@ script: who tries what, with which account, and what should happen.
 
 # Step 13a. The four design documents
 
-Agents: a program. State: **under way**, beside step 3. Moved forward on 31 December.
+Agents: new 20 (Design Writer), a program. State: **under way**, beside step 3. Moved forward on 31
+December.
 
-A client reads these before building starts, so they are made for Gate 2. A program makes them from
-what the agents have written, so facts are written once. Each has a cover, document control (version,
-history, prepared, reviewed, approved), contents and page numbers.
+A client reads these before building starts, so they are made for Gate 2. Each has a cover, document
+control (version, history, prepared, reviewed, approved), contents, page numbers and a place to sign.
+
+**Changed on 31 December.** The first set was refused: a program had only put the agents' short notes
+in order, so the documents were as thin as the notes. No agent had ever been told to write a document.
+Now one is: the **Design Writer (20)** works after the Security Reviewer and before Gate 2. The writing
+that step 8 was to bring is therefore done here. Step 8 still makes the design itself better.
 
 | Document | For | What it holds |
 | --- | --- | --- |
-| Solution design | Client, management | Scope and what is left out, milestones and how they are accepted, who uses what, integrations, scale, risks and decisions |
-| Architecture | Engineers | Targets and how each is measured, the parts and flows, identity, deployment, failure and recovery, monitoring, decisions |
-| Database design | Engineers | Every table and column, keys, indexes, personal data, size, how long it is kept, backup |
-| Data protection and security | Client's security team | What is at stake, attackers, how customer companies and people are kept apart, logins, keys, rights, laws, what happens after a leak, what risk remains |
+| Solution design | Client, management | Why, scope and what is left out, users and what each may do, journeys, how much it is used, options, integrations, tests, milestones and acceptance, cost, risks, assumptions and decisions |
+| Architecture | Engineers | Targets and how each is measured, parts and flows, every call, limits and what gets slow first, background work, failure and recovery, deployment, release and going back, monitoring, decisions |
+| Database design | Engineers | Every table and column, keys, each index with its query, transactions, size in one and three years, how long it is kept, change without stopping, backup and restoring |
+| Data protection and security | Client's security team | What is at stake, attackers, attacks on this product step by step, how companies and people are kept apart, logins, keys, rights, laws, what happens after a leak, what risk remains |
 
-- Pictures of the prototype's screens are added. Drawings of the design come with step 8.
-- **Gaps are shown:** a topic that no agent has written about says so in its place, and the document
-  lists all of them. Step 8 fills most, because the Architect and the Security Reviewer then write
-  about more.
-- **Existing projects:** the documents can be made for any request that has a design. Nothing in a
-  project changes.
+- **One standard for writing and for checking.** `src/factory/papers/standard.yaml` says for every
+  chapter what it holds, which tables it needs and how deep they go. The agent writes to it, and a
+  program measures the documents with the same file.
+- **Refused by the program:** a chapter, requirement, user, call, table, decision or threat that is
+  missing, and anything that the design doesn't have. This goes back every time. A chapter that is
+  only thin goes back once. What is still thin then is on the run's list of open points.
+- **Promised means built.** What a document needs beyond the design (an alarm, an index, a job) gets a
+  number in `05-additions.md`. You see the list at Gate 2, and everybody who builds gets it.
+- **Drawings** of the parts, the steps and the data are made by a program from the agent's text.
+  Pictures of the prototype's screens are added.
+- **Existing projects:** a request that already passed Gate 2 has no such documents. It gets them with
+  its next change of the design. A way to make them for older requests comes later in this step.
+- **Still to come in this step:** a button in the app to download the four files, once step 3 is
+  merged, because both change the app's screens.
 - **Done when:** you put the four next to a set that you consider good, and accept them.
 
 # Step 13b. The other documents, and all of them kept true
@@ -722,6 +737,7 @@ attack test, and the final yes.
 | Step 9 in one piece? | No. 9a is what request 254 needs, 9b is the rest |
 | Products for several customer companies, each with its own login? | Yes, in every step |
 | The design documents only after the first release? | No. The four design documents are made now, beside step 3, and the rest after the release |
+| The first set of design documents? | Refused as too thin. An agent of its own now writes them to a standard, before Gate 2 |
 
 # Limits on a run
 

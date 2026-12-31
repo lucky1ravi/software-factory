@@ -1,4 +1,4 @@
-"""The four design documents: what they hold, their versions, and what is still open."""
+"""The four design documents as Word files, with what the program adds to them."""
 
 from __future__ import annotations
 
@@ -6,113 +6,30 @@ import io
 import json
 import struct
 import zipfile
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
+from papers_example import full_set
+from test_papers import DESIGN
 from test_word import paragraphs
 
+from factory import cli
 from factory.cli import main
 from factory.design_set import Material, Paper, design_set, of_run
+from factory.papers import ADDED, read_design
 from factory.state import Approval, Attempt, RunState
 
 HOME = Path(__file__).parents[2]
 PICTURE = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">II", 1280, 800) + b"rest"
-FILES = {
-    "02-prd.md": """# Room Booking
-
-## Goal
-Staff book a room.
-
-## Users
-- Staff: book rooms.
-
-## Requirements
-
-### REQ-1: Sign in
-Staff sign in with a password.
-- Source: 00-request.md, "sign in"
-- REQ-1.a: Given a wrong password, when they sign in, then they stay out.
-
-## Out of scope
-- More than one company.
-
-## Later
-None
-""",
-    "05-architecture.md": """# Design: Room Booking
-
-Only the starter was read.
-
-## In short
-One app with one database.
-
-## Tools
-| For | Tool | Why |
-| --- | --- | --- |
-| Runs on | AWS | Our standard |
-
-## New in the stack
-None
-
-## Main flow
-```mermaid
-sequenceDiagram
-  participant S as Staff
-  S->>App: Book
-  alt The room is free
-    App-->>S: "Booked"
-  else Someone was faster
-    App-->>S: "Taken"
-  end
-```
-
-## Targets
-| What | Target | How to test it |
-| --- | --- | --- |
-| Data that may be lost | 15 minutes | Restore a backup |
-
-## A heading of its own
-The planner must not lose this.
-""",
-    "05-data-model.md": """# Data: Room Booking
-
-## Tables
-### booking (new)
-| Column | Type | Rules |
-| --- | --- | --- |
-| id | bigint | Key, given by the database |
-| room_id | bigint | Points to `room` |
-
-## Migration
-None
-
-## Personal data
-- Who booked. It is kept for 2 years.
-""",
-    "06-threat-model.md": """# Threats: Room Booking
-
-## In short
-Safe enough.
-
-## Ways in
-| Way in | Who can use it | What it reaches | Threats |
-| --- | --- | --- | --- |
-| `POST /api/book` | Staff | Bookings | 1 |
-
-## Threats
-
-### 1. Low: Someone books every room
-- Where: `POST /api/book`
-- Kind: Block the service
-- How: A member of staff books all rooms.
-- Fix: None now.
-- Test: None.
-""",
-    "adr/1-one-database.md": "# 1. One database\n\nStatus: proposed\n",
-    "prototype/pages.json": json.dumps(
-        {"screens": [{"name": "book", "title": "Book a room", "role": "Staff"}]}
-    ),
+DRAWN = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">II", 600, 400) + b"drawn"
+SCREENS = {"screens": [{"name": "book", "title": "Book a room", "role": "Staff"}]}
+TITLES = {
+    "design-writer": "Design Writer",
+    "spec-critic": "Spec Critic",
+    "security-reviewer": "Security Reviewer",
 }
+SOLUTION, ARCHITECTURE = "documents/solution-design.md", "documents/architecture.md"
 
 
 def run_state(approved: bool) -> RunState:
@@ -120,19 +37,24 @@ def run_state(approved: bool) -> RunState:
         "0001-rooms", "someone", "2026-12-01T08:00:00+00:00", "here", 1, 1, []
     )
     state.app = "Rooms"
-    made = {
-        "product-analyst": ["02-prd.md"],
-        "architect": [
-            "05-architecture.md",
-            "05-data-model.md",
-            "adr/1-one-database.md",
+    written = dict.fromkeys(
+        [
+            SOLUTION,
+            ARCHITECTURE,
+            "documents/database-design.md",
+            "documents/data-protection-and-security.md",
         ],
-        "security-reviewer": ["06-threat-model.md"],
-    }
-    for day, (agent, names) in enumerate(made.items(), 1):
+        "first",
+    )
+    steps: list[tuple[str, dict[str, str]]] = [
+        ("spec-critic", {"03-critique.md": "first"}),
+        ("security-reviewer", {"06-threat-model.md": "first"}),
+        ("design-writer", written),
+    ]
+    for day, (agent, files) in enumerate(steps, 1):
         at = f"2026-12-0{day}T09:00:00+00:00"
-        attempt = Attempt(agent, day, "t", at, 1, 1, ended_at=at, outcome="passed")
-        attempt.files = dict.fromkeys(names, "first")
+        attempt = Attempt(agent, 1, "t", at, 1, 1, ended_at=at, outcome="passed")
+        attempt.files = files
         state.attempts.append(attempt)
     if approved:
         at = "2026-12-04T09:00:00+00:00"
@@ -140,14 +62,34 @@ def run_state(approved: bool) -> RunState:
     return state
 
 
-def papers(
-    state: RunState | None = None, changed: dict[str, str] | None = None
-) -> dict[str, Paper]:
-    texts = {**FILES, **(changed or {})}
-    files = {name: text.encode() for name, text in texts.items()}
-    files["prototype/pictures/laptop-book.png"] = PICTURE
-    material = Material(state or run_state(False), files, {"architect": "Architect"})
-    return {paper.title: paper for paper in design_set(material)}
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    """The folder of a run whose documents are written."""
+    run = tmp_path / "runs/0001-rooms"
+    texts = {**DESIGN, "prototype/pages.json": json.dumps(SCREENS)}
+    for name, text in texts.items():
+        _write(run, name, text.encode())
+    for name, text in full_set(read_design(run)).items():
+        _write(run, name, text.encode())
+    _write(run, "prototype/pictures/laptop-book.png", PICTURE)
+    _write(run, "state.json", json.dumps(run_state(False).to_json()).encode())
+    return run
+
+
+def _write(folder: Path, name: str, data: bytes) -> None:
+    (folder / name).parent.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_bytes(data)
+
+
+def papers(folder: Path, state: RunState | None = None) -> dict[str, Paper]:
+    found = of_run(folder, state or run_state(False), TITLES)
+    assert found is not None
+    return {paper.title: paper for paper in design_set(found, _photograph)}
+
+
+def _photograph(drawings: Mapping[str, str]) -> dict[str, bytes]:
+    assert all(svg.startswith("<svg") for svg in drawings.values())
+    return dict.fromkeys(drawings, DRAWN)
 
 
 def control(paper: Paper) -> dict[str, str]:
@@ -155,8 +97,8 @@ def control(paper: Paper) -> dict[str, str]:
     return dict(zip(cells[:20:2], cells[1:20:2], strict=True))
 
 
-def test_there_are_four_documents_and_each_opens_as_word() -> None:
-    made = papers()
+def test_there_are_four_documents_and_each_opens_as_word(folder: Path) -> None:
+    made = papers(folder)
     assert [paper.file for paper in made.values()] == [
         "Rooms - Solution design.docx",
         "Rooms - Architecture.docx",
@@ -169,126 +111,116 @@ def test_there_are_four_documents_and_each_opens_as_word() -> None:
         assert "Contents1" in styles
 
 
-def test_nothing_that_the_agents_wrote_gets_lost() -> None:
-    made = "\n".join(paper.text for paper in papers().values())
-    for wanted in (
-        "Staff book a room.",
-        "Given a wrong password",
-        "Only the starter was read.",
-        "The planner must not lose this.",
-        "Points to `room`",
-        "A member of staff books all rooms.",
-        "One database",
-    ):
-        assert wanted in made
+def test_what_the_agent_wrote_is_there_word_for_word(folder: Path) -> None:
+    text = "# Architecture\n\n## In short\nSmall.\n\n### Deep\n```sql\n## no\n```\n"
+    _write(folder, ARCHITECTURE, text.encode())
+    paper = papers(folder)["Architecture"]
+    assert "# In short\nSmall.\n\n## Deep\n```sql\n## no\n```" in paper.text
+    assert "# Architecture\n" not in paper.text
 
 
-def test_an_open_topic_says_so_in_its_place_and_at_the_end() -> None:
-    paper = papers()["Data protection and security"]
-    assert "Laws and the rights of people: Which laws apply" in paper.open
-    place, _, end = paper.text.partition("# What is still open")
-    assert "Nobody has written about this yet. Needed: the countries" in place
-    assert "Which laws apply | Not written yet | The countries of its users" in end
-    assert control(paper)["Still open"].startswith(f"{len(paper.open)} topics")
+def test_every_document_says_how_to_read_it_and_where_to_sign(folder: Path) -> None:
+    for paper in papers(folder).values():
+        assert paper.text.startswith("# About this document")
+        assert "| The design of the data | 05-data-model.md |" in paper.text
+        assert "| Records of decisions (adr/1 and so on) | adr/ |" in paper.text
+        assert "| Security and data protection |  |  |  |" in paper.text
 
 
-def test_a_topic_without_a_chapter_shows_what_others_say_and_stays_open() -> None:
-    paper = papers()["Data protection and security"]
-    apart = paper.text.split("## How customer companies are kept apart")[1]
-    apart = apart.split("\n## ")[0]
-    # It stood under "Out of scope", so it must not read like a promise.
-    assert "Left out: More than one company. *(requirements, Out of scope)*" in apart
-    assert "Partly covered" in apart
-    assert "How it is guarded: How customer companies are kept apart" in paper.open
+def test_drawings_become_pictures(folder: Path) -> None:
+    paper = papers(folder)["Architecture"]
+    assert "mermaid" not in paper.text
+    assert "](drawing-1)" in paper.text
+    with zipfile.ZipFile(io.BytesIO(paper.data)) as packed:
+        assert DRAWN in [packed.read(n) for n in packed.namelist() if "media" in n]
 
 
-def test_the_flow_becomes_steps_that_anyone_can_read() -> None:
-    text = papers()["Architecture"].text
-    assert "| 1 | Staff | App | Book |" in text
-    assert "**Otherwise:** Someone was faster" in text
-    assert "mermaid" not in text
+def test_without_a_browser_a_drawing_becomes_a_table(folder: Path) -> None:
+    material = Material(run_state(False), _files(folder), TITLES)
+    texts = "\n".join(paper.text for paper in design_set(material))
+    assert "| 1 | Staff | App | Book |" in texts
+    assert "| People | App | asks |" in texts
+    assert "| room | booking | has (one to many) |" in texts
+    assert "mermaid" not in texts
 
 
-def test_a_drawing_of_another_kind_stays_as_it_is() -> None:
-    design = FILES["05-architecture.md"].replace("sequenceDiagram", "stateDiagram")
-    assert (
-        "stateDiagram"
-        in papers(changed={"05-architecture.md": design})["Architecture"].text
+def _files(folder: Path) -> dict[str, bytes]:
+    paths = [path for path in folder.rglob("*") if path.is_file()]
+    return {path.relative_to(folder).as_posix(): path.read_bytes() for path in paths}
+
+
+def test_a_drawing_of_an_unknown_kind_stays_as_it_is(folder: Path) -> None:
+    text = "# A\n\n## In short\n```mermaid\nstateDiagram\n  a --> b\n```\n"
+    _write(folder, ARCHITECTURE, text.encode())
+    assert "stateDiagram" in papers(folder)["Architecture"].text
+
+
+def test_the_additions_are_at_the_end_of_the_architecture(folder: Path) -> None:
+    made = papers(folder)
+    assert "What this set adds" not in made["Architecture"].text
+    row = "| B1 | An alarm | Nobody would notice | App | Architecture |"
+    head = "| No | What | Why | Where | Described in |\n| --- | --- | --- | --- | --- |"
+    _write(folder, ADDED, f"# Added\n\n{head}\n{row}\n".encode())
+    made = papers(folder)
+    assert "# What this set adds to the design" in made["Architecture"].text
+    assert row in made["Architecture"].text
+    assert row not in made["Database design"].text
+
+
+def test_the_cover_names_who_wrote_reviewed_and_approved(folder: Path) -> None:
+    draft = control(papers(folder)["Solution design"])
+    assert draft["Version"] == "0.1"
+    assert draft["Status"] == "Draft, not approved yet"
+    assert draft["Prepared by"] == "Design Writer"
+    assert draft["Reviewed by"] == (
+        "Spec Critic: the requirements, 2026-12-01; "
+        "Security Reviewer: the design, 2026-12-02"
     )
+    assert draft["Approved by"] == "Nobody yet"
+    assert draft["Decisions needed"].startswith("1, in the chapter")
+    done = control(papers(folder, run_state(approved=True))["Solution design"])
+    assert (done["Version"], done["Status"]) == ("1.0", "Approved")
+    assert done["Approved by"] == "boss on 2026-12-04"
 
 
-def test_versions_grow_until_a_person_approves() -> None:
-    draft = control(papers()["Solution design"])
-    assert (draft["Version"], draft["Approved by"]) == ("0.3", "Nobody yet")
-    state = run_state(approved=True)
-    done = papers(state)
-    row = control(done["Solution design"])
-    assert (row["Version"], row["Status"]) == ("1.0", "Approved")
-    assert row["Approved by"] == "boss on 2026-12-04"
-    assert "Status: approved" in done["Architecture"].text
-
-
-def test_a_change_after_the_approval_takes_the_approval_away() -> None:
+def test_a_change_after_the_approval_takes_the_approval_away(folder: Path) -> None:
     state = run_state(approved=True)
     at = "2026-12-05T09:00:00+00:00"
-    late = Attempt("architect", 2, "t", at, 1, 1, ended_at=at, outcome="passed")
-    late.files = {"05-architecture.md": "second"}
+    late = Attempt("design-writer", 2, "t", at, 1, 1, ended_at=at, outcome="passed")
+    late.files = {ARCHITECTURE: "second"}
     state.attempts.append(late)
-    row = control(papers(state)["Architecture"])
+    made = papers(folder, state)
+    row = control(made["Architecture"])
     assert row["Version"] == "1.1"
     assert row["Status"] == "Draft, changed since it was approved"
     assert row["Approved by"] == "Nobody yet"
+    assert control(made["Solution design"])["Version"] == "1.0"
 
 
-def test_an_app_without_a_database_is_not_asked_for_indexes() -> None:
-    data = "# Data: X\n\n## Tables\nNone\n\n## Personal data\nNone\n"
-    paper = papers(changed={"05-data-model.md": data})["Database design"]
-    assert paper.open == ()
-    assert "there is no database" in paper.text
-
-
-def test_the_screens_are_in_the_solution_design() -> None:
-    paper = papers()["Solution design"]
+def test_the_screens_are_in_the_solution_design(folder: Path) -> None:
+    paper = papers(folder)["Solution design"]
     assert ("Caption", "Book a room, as seen by: Staff") in paragraphs(paper.data)
     with zipfile.ZipFile(io.BytesIO(paper.data)) as packed:
-        assert packed.read("word/media/1.png") == PICTURE
+        assert PICTURE in [packed.read(n) for n in packed.namelist() if "media" in n]
 
 
-def test_each_app_of_a_run_gets_its_own_set(tmp_path: Path) -> None:
-    state = run_state(False)
-    state.apps = ["Front Desk", "Back Office"]
-    (tmp_path / "02-prd.md").write_text(FILES["02-prd.md"], encoding="utf-8")
-    folder = tmp_path / "apps/front-desk"
-    folder.mkdir(parents=True)
-    design = FILES["05-architecture.md"]
-    (folder / "05-architecture.md").write_text(design, encoding="utf-8")
-    found = of_run(tmp_path, state, {})
-    # The other app has no design yet.
-    assert [material.app for material in found] == ["Front Desk"]
-    assert design_set(found[0])[0].file == "Front Desk - Solution design.docx"
+def _order(folder: Path, out: Path) -> list[str]:
+    start = ["--home", str(HOME), "--records", str(folder.parent)]
+    return [*start, "design-documents", "0001-rooms", "--out", str(out)]
 
 
-def test_the_command_writes_the_files(tmp_path: Path) -> None:
-    folder = tmp_path / "runs/0001-rooms"
-    for name, text in FILES.items():
-        (folder / name).parent.mkdir(parents=True, exist_ok=True)
-        (folder / name).write_text(text, encoding="utf-8")
-    state = json.dumps(run_state(False).to_json())
-    (folder / "state.json").write_text(state, encoding="utf-8")
-    start = ["--home", str(HOME), "--records", str(tmp_path / "runs")]
+def test_the_command_writes_the_files(
+    folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "_photograph", _photograph)
     out = tmp_path / "out"
-    order = [*start, "design-documents", "0001-rooms", "--out", str(out)]
-    assert main(order) == 0
+    assert main(_order(folder, out)) == 0
     assert len(list(out.glob("*.docx"))) == 4
 
 
-def test_a_run_without_a_design_says_so(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+def test_a_run_without_documents_says_so(
+    folder: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    folder = tmp_path / "runs/0001-rooms"
-    folder.mkdir(parents=True)
-    state = json.dumps(run_state(False).to_json())
-    (folder / "state.json").write_text(state, encoding="utf-8")
-    start = ["--home", str(HOME), "--records", str(tmp_path / "runs")]
-    assert main([*start, "design-documents", "0001-rooms"]) == 1
-    assert "no design yet" in caplog.text
+    (folder / SOLUTION).unlink()
+    assert main(_order(folder, tmp_path / "out")) == 1
+    assert "has no design documents" in caplog.text

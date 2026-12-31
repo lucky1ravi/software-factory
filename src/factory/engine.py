@@ -44,6 +44,7 @@ from factory.lessons import (
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.new_app import KITS
 from factory.pages import LOOK_MINUTES, kit_files
+from factory.papers import standard_files
 from factory.pending import MERGED, Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, folder_of, for_form
@@ -756,7 +757,8 @@ class Engine:
             told.write_text(learned, encoding="utf-8")
         else:
             told.unlink(missing_ok=True)
-        seen = _visible(run_folder, state.part, state.step.task) | kit_files()
+        seen = _visible(run_folder, state.part, state.step.task)
+        seen |= kit_files() | standard_files()
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
@@ -1015,6 +1017,7 @@ class Engine:
             code=self._facts(state, folder),
             run_apps=tuple(state.apps),
             walked=looked.walked if looked else (),
+            failed_before=bool(state.tries_here("failed")),
         )
         if not given.code or not spec.code or spec.code.changes not in READS:
             return found + checks.check(given)

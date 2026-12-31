@@ -41,6 +41,16 @@ LONGEST_WORD, LONGEST_CELL = 24, 70
 # Word measures pictures in 360,000 parts of a centimetre.
 CENTIMETRE = 360_000
 WIDEST, HIGHEST = 17.0, 11.5
+# A drawing keeps its own size, so that its words are as large as those around it. Its
+# picture has two points for each one of the drawing. It may fill a page.
+DRAWING = "drawing-"
+DRAWN, HIGHEST_DRAWN = 0.0106, 21.0
+# In a table, each box to tick starts a line, and so does what follows a <br>.
+NEW_LINE = re.compile(r"\s*<br\s*/?>\s*|(?<=\S)\s+(?=\u2610)")
+# A light ground sets code apart from the text.
+CODE_GROUND = '<w:shd w:val="clear" w:color="auto" w:fill="F4F6FA"/>'
+# A table with more columns than this gets smaller letters.
+MANY_COLUMNS = 5
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
@@ -96,6 +106,9 @@ class _Pages:
         number = self.used.index(name) + 1
         wide, high = _size(self.pictures[name])
         scale = min(WIDEST / wide, HIGHEST / high)
+        edge = _PICTURE_EDGE
+        if name.startswith(DRAWING):
+            scale, edge = min(DRAWN, WIDEST / wide, HIGHEST_DRAWN / high), ""
         size = (
             f'cx="{int(wide * scale * CENTIMETRE)}" '
             f'cy="{int(high * scale * CENTIMETRE)}"'
@@ -111,8 +124,7 @@ class _Pages:
             "<a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
             f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext {size}/></a:xfrm>'
             '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
-            '<a:ln w="6350"><a:solidFill><a:srgbClr val="C9CED8"/></a:solidFill></a:ln>'
-            "</pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>"
+            f"{edge}</pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>"
         )
         return (
             f'<w:p><w:pPr><w:pStyle w:val="Picture"/></w:pPr><w:r>{drawing}</w:r></w:p>'
@@ -273,7 +285,8 @@ def _blocks(markdown: str, pages: _Pages) -> Iterator[str]:
                 len(lines),
             )
             yield from (
-                _paragraph(code, "Code", plain=True) for code in lines[at + 1 : end]
+                _paragraph(lines[i], "Code", plain=True, last=i == end - 1)
+                for i in range(at + 1, end)
             )
             at = end + 1
             continue
@@ -298,13 +311,17 @@ def _blocks(markdown: str, pages: _Pages) -> Iterator[str]:
                 yield _paragraph(shown[1], "Normal")
         elif item:
             level = min(len(item[1]) // 2, DEEPEST)
+            below = lines[at + 1] if at + 1 < len(lines) else ""
+            last = not (BULLET.match(below) or NUMBER.match(below))
             if BULLET.match(line):
-                yield _paragraph(item[2], "ListBullet", level)
+                yield _paragraph(item[2], "ListBullet", level, last=last)
             else:
                 if in_list and level == 0 and re.match(r"1\D", line):
                     pages.lists += 1
                 in_list = True
-                yield _paragraph(item[2], "ListNumber", level, kind=pages.lists + 1)
+                yield _paragraph(
+                    item[2], "ListNumber", level, kind=pages.lists + 1, last=last
+                )
         elif line.strip() and not re.match(r"^\s*(?:---+|\*\*\*+)\s*$", line):
             style = "Note" if line.startswith(">") else "Normal"
             yield _paragraph(line.lstrip("> ").strip(), style)
@@ -312,15 +329,23 @@ def _blocks(markdown: str, pages: _Pages) -> Iterator[str]:
 
 
 def _paragraph(
-    text: str, style: str, level: int = 0, plain: bool = False, kind: int = 1
+    text: str,
+    style: str,
+    level: int = 0,
+    plain: bool = False,
+    kind: int = 1,
+    last: bool = False,
 ) -> str:
+    """One paragraph. The last one of a list or of code keeps the next text away."""
     numbered = ""
     if style.startswith("List"):
         numbered = (
             f'<w:numPr><w:ilvl w:val="{level}"/><w:numId w:val="{kind}"/></w:numPr>'
         )
+    below = '<w:spacing w:after="160"/>' if last else ""
     runs = _run(text) if plain else "".join(_runs(text))
-    return f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{numbered}</w:pPr>{runs}</w:p>'
+    looks = f'<w:pStyle w:val="{style}"/>{numbered}{below}'
+    return f"<w:p><w:pPr>{looks}</w:pPr>{runs}</w:p>"
 
 
 def _runs(text: str) -> Iterator[str]:
@@ -351,15 +376,17 @@ def _table(rows: list[list[str]], heading: bool) -> str:
         for side in ("top", "left", "bottom", "right", "insideH", "insideV")
     )
     written = []
+    style = "Cell" if columns <= MANY_COLUMNS else "CellSmall"
     for number, row in enumerate(rows):
         head = heading and number == 0
         cells = []
         for width, cell in zip(widths, row + [""] * (columns - len(row)), strict=True):
             shade = '<w:shd w:val="clear" w:fill="E8EBF1"/>' if head else ""
-            text = "".join(_runs(f"**{cell}**" if head and cell else cell))
+            lines = NEW_LINE.split(f"**{cell}**" if head and cell else cell)
+            text = "<w:r><w:br/></w:r>".join("".join(_runs(one)) for one in lines)
             cells.append(
                 f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{shade}</w:tcPr>'
-                f'<w:p><w:pPr><w:pStyle w:val="Cell"/></w:pPr>{text}</w:p></w:tc>'
+                f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>{text}</w:p></w:tc>'
             )
         # A row stays on one page, and the first one comes back on each.
         repeat = "<w:cantSplit/><w:tblHeader/>" if head else "<w:cantSplit/>"
@@ -432,8 +459,9 @@ def _styles() -> str:
         style("Heading4", 23, "<w:b/>"),
         style("ListBullet", 22, space=40),
         style("ListNumber", 22, space=40),
-        style("Code", 18, mono, 0),
+        style("Code", 18, mono, 0, look=CODE_GROUND),
         style("Cell", 19, space=0),
+        style("CellSmall", 17, space=0),
         style("Note", 21, look=_NOTE, before=60, place='<w:ind w:left="140"/>'),
         style("Picture", 22, space=40, before=120),
         style("Caption", 18, f"<w:i/>{grey}", 200),
@@ -488,6 +516,9 @@ _NAMES = (
 )
 _FIELD = '<w:r><w:fldChar w:fldCharType="{}"/></w:r>'
 _NEW_PAGE = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
+_PICTURE_EDGE = (
+    '<a:ln w="6350"><a:solidFill><a:srgbClr val="C9CED8"/></a:solidFill></a:ln>'
+)
 _NOTE = (
     '<w:pBdr><w:left w:val="single" w:sz="24" w:space="6" w:color="D9A441"/></w:pBdr>'
     '<w:shd w:val="clear" w:fill="FDF6E7"/>'

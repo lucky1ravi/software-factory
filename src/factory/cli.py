@@ -694,13 +694,32 @@ def design_documents(options: argparse.Namespace) -> None:
     state = records.load(options.run_id)
     titles = {name: spec.title for name, spec in factory.agents.items()}
     found = design_set.of_run(records.folder(options.run_id), state, titles)
-    if not found:
-        raise RecordError("This run has no design yet. The Architect writes it.")
+    if found is None:
+        raise RecordError(
+            "This run has no design documents. The Design Writer writes them before "
+            "Gate 2."
+        )
     options.out.mkdir(parents=True, exist_ok=True)
-    for material in found:
-        for paper in design_set.design_set(material):
-            (options.out / paper.file).write_bytes(paper.data)
-            log.info("%s: %s topics are still open", paper.file, len(paper.open))
+    for paper in design_set.design_set(found, _photograph):
+        (options.out / paper.file).write_bytes(paper.data)
+        log.info("%s: %s decisions are needed", paper.file, paper.to_decide)
+
+
+def _photograph(drawings: Mapping[str, str]) -> Mapping[str, bytes]:
+    """Pictures of the drawings. Without a browser there are none, but tables."""
+    try:
+        # Only some machines have the browser library.
+        from playwright.sync_api import Error
+
+        from factory.browser import photograph
+    except ImportError as error:
+        log.warning("The drawings become tables, for there is no browser: %s", error)
+        return {}
+    try:
+        return photograph(drawings)
+    except Error as error:
+        log.warning("The drawings become tables, for no browser works here: %s", error)
+        return {}
 
 
 def proposed(options: argparse.Namespace) -> None:

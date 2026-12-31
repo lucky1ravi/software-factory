@@ -49,6 +49,12 @@ def paragraphs(data: bytes) -> list[tuple[str, str]]:
     return found
 
 
+def _body(text: str) -> str:
+    """What stands in the file for this text."""
+    with zipfile.ZipFile(io.BytesIO(word_file("A", [], text))) as packed:
+        return packed.read("word/document.xml").decode("utf-8")
+
+
 def test_markdown_becomes_headings_lists_and_tables() -> None:
     data = word_file("Requirements", [("Version", "2.0")], TEXT)
     assert paragraphs(data) == [
@@ -141,3 +147,17 @@ def test_the_app_hands_out_a_document_with_its_status(
     assert row["Prepared by"]
     missing = client.get(f"/api/runs/{SCOPE}/word", params={"name": "state.json"})
     assert missing.status_code == 404
+
+
+def test_each_box_to_tick_has_its_own_line_in_a_table() -> None:
+    text = (
+        "| Step | Done when |\n| --- | --- |\n| 1 | \u2610 One \u2610 Two<br>Three |\n"
+    )
+    body = _body(text)
+    assert body.count("<w:br/>") == 2
+    assert "&lt;br" not in body
+
+
+def test_text_after_code_and_after_a_list_keeps_its_distance() -> None:
+    body = _body("- one\n- two\n\n```sql\nSELECT 1;\nSELECT 2;\n```\nText.")
+    assert body.count('w:after="160"') == 2

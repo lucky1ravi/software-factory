@@ -259,3 +259,16 @@ design-reviewer:
   needs: [02-prd.md, prototype/pages.json]
   also: [screens.md, product-plan.md, 00-sources.md, sources/*, brand.md, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
   hands_over: [04-design-review.md]
+
+# Writes the four documents that a client reads before anything is built. Numbers 18 and
+# 19 are kept for the reviewers of the architecture and of the code.
+design-writer:
+  number: 20
+  title: Design Writer
+  model: claude-opus-5-6
+  usd: { S: 15, M: 30, L: 50 }
+  tools: [Read, Grep, Glob, Write, Edit]
+  needs: [document-standard.yaml, 02-prd.md, 05-architecture.md, 05-data-model.md]
+  also: [00-request.md, 00-answers.md, 00-sources.md, sources/*, industry.md, product-plan.md, standards.md, prices.yaml, contract.md, code-map.md, starter.md, prototype/pages.json, 05-*.md, adr/*.md, 06-threat-model.md, documents/*.md, comments/*.md]
+  hands_over: [documents/*.md, 05-additions.md]
+  code: { changes: nothing, optional: true }

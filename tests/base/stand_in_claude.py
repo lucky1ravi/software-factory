@@ -467,6 +467,18 @@ def write(name: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def document(leaves_out: str) -> None:
+    """The four design documents, with everything but the words to leave out."""
+    # The factory's own code, which the session's environment doesn't point to.
+    sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
+    from papers_example import full_set
+
+    from factory.papers import read_design
+
+    for name, text in full_set(read_design(Path())).items():
+        write(name, text.replace(leaves_out, "") if leaves_out else text)
+
+
 def analyze(questions: list[dict[str, str]], suggested: str) -> None:
     """Write what the Product Analyst's checks expect."""
     brief = "# Test\n\n## Goal\nA test.\n"
@@ -774,6 +786,8 @@ def main() -> int:
     if agent == "architect" and move.get("writes", True):
         design(move)
         agree(option("-p"), move.get("contract"))
+    if agent == "design-writer" and move.get("writes", True):
+        document(move.get("leaves_out", ""))
     if agent == "project-starter" and move.get("writes", True):
         first_project(move)
     if agent == "test-designer" and move.get("writes", True):

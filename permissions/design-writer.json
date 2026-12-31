@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(./**)",
+      "Edit(./documents/*.md)",
+      "Edit(./05-additions.md)"
+    ],
+    "deny": ["Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "mcp__*"]
+  }
+}
