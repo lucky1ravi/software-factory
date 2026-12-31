@@ -29,4 +29,6 @@
 - Comment 3, point 6: every card on Overview opens its page, with the entries that it counts.
 - New requirements: change against 30 days ago on the cards, "Needs you now", more filters and 50 rows in your tables, "This month" and the invoice number in Payments, no invoice for a late charge, a name at sign-up, and a privacy notice with both laws and a legal reason for each use.
 - New page "Plan: the connection is lost while cancelling": it doesn't say "Cancelled" until that is known.
+- "Your file is ready": each email has a line of its own, with "Edit", "Update" or "View only" below it. "Plan the family lunch on Sunday" is now also shared with the longest sample address.
+- Second look: portraits fit the names, the super admin's sign-in has a picture, the privacy notice before signing in shows the app's name and a way back at the top, a ringing reminder is one that is due now, and "Delete account" also names the photo.
 - After looking at all pictures: the page of a task lists the next tasks with a date ("Also coming up"), the money chart on Overview fills its card, a coupon also shows when it was made, and the click path for a plan without internet looks for the words that are on the page.

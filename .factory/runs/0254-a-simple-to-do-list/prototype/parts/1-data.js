@@ -3,7 +3,10 @@ const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 const WAYS = ["Notification", "Email", "SMS", "WhatsApp"];
 const MODES = ["View only", "Update", "Edit"];
 const FIRST = "Aarav Aditi Ajay Akash Amit Ananya Anil Anita Arjun Bhavna Deepa Deepak Divya Farhan Gauri Geeta Harish Imran Isha Jaya Karan Kavita Kiran Lakshmi Manish Meena Mohan Nandini Naveen Nikhil Pooja Pradeep Radha Rajesh Rekha Rohan Sanjay Sara Shreya Sunita Suresh Tara Uma Varun Vikram Zoya".split(" ");
-const LAST = "Agarwal Bose Chatterjee Das Desai Deshmukh Fernandes Ghosh Gupta Iyer Jain Joshi Khan Kulkarni Kumar Malhotra Mehta Menon Mishra Nair Patel Pillai Rao Reddy Saxena Shah Shetty Singh Sinha Thomas Varma Yadav".split(" ");
+const WOMEN = new Set("Aditi Ananya Anita Asha Bhavna Deepa Divya Gauri Geeta Isha Jaya Kavita Lakshmi Meena Meera Nandini Neha Pooja Priya Radha Rekha Sara Shreya Sunita Tara Uma Zoya".split(" "));
+/* The kit draws a portrait from the letters of a name. Take the first one whose hair (long or short) fits the first name. */
+const portraitOf = (name) => { const long = WOMEN.has(name.split(" ")[0]); let seed = name, pic = kit.portrait(seed); for (let i = 1; i < 60 && pic.includes("M19%2044c") !== long; i++) pic = kit.portrait((seed = `${name} ${i}`)); return pic; };
+const LAST ="Agarwal Bose Chatterjee Das Desai Deshmukh Fernandes Ghosh Gupta Iyer Jain Joshi Khan Kulkarni Kumar Malhotra Mehta Menon Mishra Nair Patel Pillai Rao Reddy Saxena Shah Shetty Singh Sinha Thomas Varma Yadav".split(" ");
 const TODO = ["Pay the school fees", "Return the library books", "Order a gas cylinder", "Call the electrician about the fan", "Renew the vehicle insurance", "Buy vegetables for the week", "Send the rent receipt to the landlord", "Book a dentist appointment", "Water the plants", "Update the passbook at the bank", "Pick up the parcel from the gate", "Prepare the slides for Monday", "Get the water filter serviced", "Buy a gift for the wedding", "File the medical bills", "Recharge the metro card", "Submit the leave request", "Fix the kitchen tap", "Get the scooter serviced", "Call Grandma", "Book a table for Saturday", "Print the exam hall ticket", "Collect the dry cleaning", "Pay the society maintenance", "Clean the balcony", "Order printer ink", "Reply to the tax consultant", "Buy batteries for the remote", "Take the car for a pollution check", "Send the photos to Chitra", "Plan the menu for Sunday lunch", "Get passport photos taken", "Compare broadband plans", "Buy new school shoes", "Change the bank PIN", "Order the birthday cake", "Book the community hall", "Return the borrowed ladder", "Finish the project report", "Write to the building manager", "Get the watch repaired", "Buy rice and dal", "Check the train timings", "Close the old savings account", "Sort the winter clothes", "Donate old books", "Ask for a quote for the curtains", "Send the signed form to the office", "Download the bank statement", "Buy a birthday card", "Clean the ceiling fans", "Make a list for the monthly shopping", "Book the vaccination for the dog", "Pay the credit card bill", "Copy the house keys", "Call the bank about the loan", "Take the blood test report to the doctor", "Learn the new recipe", "Buy tickets for the cricket match", "Arrange a taxi to the airport"];
 
 const monthsOn = (at, n) => { const x = new Date(at); x.setMonth(x.getMonth() + n); return x; };
@@ -51,7 +54,7 @@ function makeData(past = "") {
     const [name, mail, days] = known[i] || [`${r.pick(FIRST)} ${r.pick(LAST)}`, "", 1 + Math.floor(415 * r.next() ** 1.25)];
     const again = (used[name] = (used[name] || 0) + 1);
     const email = mail || `${name.toLowerCase().replace(" ", ".")}${again > 1 ? again : ""}@example.com`;
-    return { id: `u${i + 1}`, name, email, age: days, since: kit.day(-days, 10, r.int(0, 50)), photo: i === 0 || r.chance(0.4) ? kit.portrait(name) : "", blocked: i > 10 && r.chance(0.025), sub: null, phone: "", ways: { Notification: true, Email: true, SMS: false, WhatsApp: false }, daily: { SMS: null, WhatsApp: null }, sent: { SMS: 0, WhatsApp: 0 }, history: [], news: null };
+    return { id: `u${i + 1}`, name, email, age: days, since: kit.day(-days, 10, r.int(0, 50)), photo: i === 0 || r.chance(0.4) ? portraitOf(name) : "", blocked: i > 10 && r.chance(0.025), sub: null, phone: "", ways: { Notification: true, Email: true, SMS: false, WhatsApp: false }, daily: { SMS: null, WhatsApp: null }, sent: { SMS: 0, WhatsApp: 0 }, history: [], news: null };
   });
   const me = users[0];
   Object.assign(me, { phone: "+91 98765 43210", ways: { Notification: true, Email: true, SMS: true, WhatsApp: false }, daily: { SMS: 8, WhatsApp: null }, sent: { SMS: past ? 0 : 2, WhatsApp: 0 } });
@@ -147,7 +150,7 @@ function makeData(past = "") {
   const ago = (hours) => awake(now - hours * HOUR), person = (i, mode) => ({ user: users[i], mode });
   [
     ["Book train tickets to Pune", { id: "tpune", due: kit.day(5, 9), timed: true, remind: kit.day(4, 18), people: [person(1, "Edit"), person(2, "View only")] }],
-    ["Plan the family lunch on Sunday", { id: "tlunch", due: kit.day(3, 12), people: [person(1, "Update")] }],
+    ["Plan the family lunch on Sunday", { id: "tlunch", due: kit.day(3, 12), people: [person(1, "Update"), person(4, "View only")] }],
     ["Buy milk", { id: "tmilk", people: [person(2, "Update")] }],
     ["Pay the electricity bill", { id: "tbill", due: kit.day(-2, 12), remind: kit.day(-2, 9), made: kit.day(-4, 18, 10) }],
     ["Send the lease papers to the lawyer", { due: kit.day(0, 23, 30), timed: true, people: [person(4, "View only"), person(1, "Edit"), person(3, "Update"), person(6, "View only")] }],
@@ -212,7 +215,7 @@ function makeData(past = "") {
   const says = ["The app will be unavailable on DATE from 01:00 to 02:00.", "You can now see all your GST invoices under Plan and payments.", "Happy Diwali! With DIWALI25 you get 25% off your next plan.", "WhatsApp reminders were late this morning. It is solved.", "Overdue tasks are now marked in red.", "The app was unavailable for 20 minutes today. Nothing was lost.", "Max now has 25 SMS and 25 WhatsApp reminders a day.", "Please check that your mobile number is still right.", "SMS reminders were late yesterday evening. It is solved.", "You can now share a task with up to 20 people on Pro.", "The privacy notice can now be read in Hindi too.", "Welcome to the app! Write to us if something doesn't work."];
   const notices = says.map((text, i) => { const at = i ? kit.day(-6 - i * 34, 11, 5) : new Date(now - 45 * HOUR); return { id: `n${i + 1}`, at, text: text.replace("DATE", kit.date(kit.day(3))), sent: users.filter((u) => u.since <= at).length }; });
 
-  const owner = { name: "Anand Rao", email: "owner@example.com", photo: kit.portrait("Anand Rao") };
+  const owner = { name: "Anand Rao", email: "owner@example.com", photo: portraitOf("Anand Rao") };
   const late = payments.filter((p) => p.state === "To refund"), bad = payments.filter((p) => p.state === "Failed").slice(-6);
   const ownerNews = [
     ...late.map((p) => ({ id: `l${p.id}`, title: `Refund ₹${p.amount}`, text: `A late charge for ${p.user ? p.user.name : "a deleted account"}. It gives no plan.`, icon: "coin", tone: "warn", at: p.at, to: `payment/${p.id}` })),
