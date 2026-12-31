@@ -231,12 +231,17 @@ def _never_out(table: str, prd: str) -> Iterator[str]:
             )
 
 
-def _settled(table: str | None, prd: str, issues: Sequence[Issue]) -> Iterator[str]:
-    """Each word and each point that the requirements settle is judged by itself."""
+def _listed(prd: str) -> list[str]:
+    """The words and the points of the list that the requirements settle in a row."""
     words = [row[0] for row in table_rows(part(prd, KIND) or "") if row]
     rows = table_rows(part(prd, POINTS) or "")
     points = [number for row in rows if row for number in POINT.findall(row[0])]
-    names = list(dict.fromkeys([*words, *points]))
+    return list(dict.fromkeys([*words, *points]))
+
+
+def _settled(table: str | None, prd: str, issues: Sequence[Issue]) -> Iterator[str]:
+    """Each word and each point that the requirements settle is judged by itself."""
+    names = _listed(prd)
     if not names:
         return
     if table is None:
@@ -287,12 +292,15 @@ def _decide(
         )
     known = {item.name for item in requirements(prd)}
     topics = {row.topic for row in targets(prd)}
+    # A row that settles a point of the list can need a person as much as a requirement.
+    listed = set(_listed(prd))
+    also = f', nor a row under "{KIND}" or "{POINTS}"' if listed else ""
     for number, one in enumerate(answer.get("decide") or [], 1):
         for place in one["about"]:
-            if place not in known | topics and part(prd, place) is None:
+            if place not in known | topics | listed and part(prd, place) is None:
                 yield (
                     f'Decision {number}: "{place}" is neither a requirement, nor a '
-                    f"topic under Targets, nor a heading in {PRD}."
+                    f"topic under Targets, nor a heading in {PRD}{also}."
                 )
         screen = one.get("screen")
         if screen and screen not in screens:

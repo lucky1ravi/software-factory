@@ -354,7 +354,9 @@ JUDGED = """# Review of the requirements
 ONE_ISSUE = [{"where": "Kind of product", "what": "It sends messages."}]
 
 
-def settled(folder: Path, review: str = JUDGED, listed: bool = True) -> list[str]:
+def settled(
+    folder: Path, review: str = JUDGED, listed: bool = True, **more: Any
+) -> list[str]:
     """What the checks say about the review of a product that settles the list."""
     files = {"00-request.md": REQUEST, "00-answers.md": ANSWERS, "02-prd.md": SETTLED}
     files |= {"03-spec-review.md": review, "01-intake.yaml": REQUEST}
@@ -365,7 +367,7 @@ def settled(folder: Path, review: str = JUDGED, listed: bool = True) -> list[str
         (folder / name).write_text(text, encoding="utf-8")
     checks = load_checks(FACTORY, AGENT_3)
     assert checks is not None
-    form = {**FORM, "issues": ONE_ISSUE}
+    form = {**FORM, "issues": ONE_ISSUE, **more}
     given = CheckInput(form, folder, (), person_answered=False)
     return [finding.text for finding in checks.check(given)]
 
@@ -396,6 +398,26 @@ def test_each_rule_for_the_review_of_a_settled_list(
 ) -> None:
     assert old in JUDGED
     assert problem in "\n".join(settled(tmp_path, JUDGED.replace(old, new)))
+
+
+@pytest.mark.parametrize(
+    ("place", "problem"),
+    [
+        # A row of the two tables can need a person: a word, or a point.
+        ("messages", ""),
+        ("S-12", ""),
+        ("S-51", ""),
+        # A requirement meets this point, so the requirement is the place.
+        ("S-13", '"S-13" is neither a requirement'),
+        ("S-99", 'nor a row under "Kind of product" or "Standard".'),
+    ],
+)
+def test_a_decision_can_be_about_a_row_of_the_list(
+    tmp_path: Path, place: str, problem: str
+) -> None:
+    found = "\n".join(settled(tmp_path, decide=[{**JOIN, "about": [place]}]))
+    assert problem in found
+    assert bool(found) == bool(problem)
 
 
 def test_a_requirement_of_the_list_can_be_unclear(tmp_path: Path) -> None:

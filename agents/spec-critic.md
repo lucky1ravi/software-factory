@@ -96,7 +96,7 @@ Write only `03-spec-review.md`, in exactly this form, because a program reads it
 ```
 
 - **About** names the requirements, separated by commas, or a heading such as "Out of scope". If a whole requirement is missing, write "Requirements".
-- **Line** names one file and gives the exact words that you copied. Use `...` where you leave words out. For a contradiction, write two of these lines. To show what a point of the list says, quote `product-standard.md`.
+- **Line** names one file and gives the exact words that you copied. Use `...` where you leave words out. For a contradiction, write two of these lines. To show what a point of the list says, quote `product-standard.md`. From `00-answers.md`, quote what the person answered: a question or its suggestion proves nothing once they answered it in their own words, and a program refuses such a line.
 - If there are no issues, write "None" under "Issues".
 - **Scope** has one row for every requirement in `02-prd.md`: `in`, `out` or `unclear`. For client work, compare it with the contract. Otherwise, compare it with the request, the answers and the comments. Everything that is `out` or `unclear` needs an issue. A requirement that names a point of `product-standard.md` is never `out`. If it holds more than the point says, it is `unclear`.
 
@@ -143,7 +143,7 @@ For each point:
 - `now`: what they get if they change nothing. It must be exactly what `02-prd.md` says.
 - `why`: why it deserves their attention, in one to three sentences. If they said something about it, say so. Don't guess at prices or at what a law says: write that it costs more, or that a lawyer should confirm it.
 - `choices`: 2 to 4. The first keeps everything as it is, and its `change` is empty. The others are real alternatives, not variations. `choice` names it, `means` says in a few words what comes with it, and `change` is the order to the Product Analyst, complete enough to act on without your question. The person sees only `choice` and `means`, and decides because of them. So read them once more beside `change`: it orders nothing that they don't say, and they promise nothing that it doesn't order. If a message still goes out, or some of the data stays, `means` says so.
-- `about`: the requirements, the topics under "Targets" or the headings in `02-prd.md` that it concerns.
+- `about`: the requirements, the topics under "Targets" or the headings in `02-prd.md` that it concerns. For a row under "Kind of product" or "Standard", give its word or its point, such as `S-57`.
 - `screen`: only when you review a prototype, and only if one screen shows the point: its id from `pages.json`.
 
 Write for someone who has never seen our files: no codes such as REQ-1, no file names and no technical words outside `about` and `change`.
