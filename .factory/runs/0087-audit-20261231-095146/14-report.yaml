@@ -1,0 +1,23 @@
+summary: 'No run failed for good, and spending is far below the day limit. What matters
+  most: the room bookings change (0237) has waited 45.4 hours for a decision at gate-4,
+  Production.'
+points:
+- kind: waits too long
+  run: 0237-bench-tracker-shows-today-s-room-bookings
+  what: 'The run has waited 45.4 hours at gate-4 (Production), the last decision before
+    handover. Likely cause: lucky1ravi is the only approver, and `backup` in workflow.yaml
+    is empty, so the 24-hour reminder has nobody to go to.'
+  next_step: 'lucky1ravi: read the gate-4 page today, then approve it or send it back
+    to release-engineer with a reason. If a colleague can cover, add their name to
+    `backup` in workflow.yaml.'
+- kind: too expensive
+  run: 0254-a-simple-to-do-list
+  what: 'The run is still at gate-1 and has used US$143.54 of its US$600.00 limit.
+    The design-reviewer took 45% of that, though its review sent work back only once.
+    Likely cause, not checked: long or repeated reviews of the whole prototype, including
+    after gate-1 was sent back twice. The overview has no similar run to compare with.'
+  next_step: 'Whoever maintains the factory: open the design-reviewer''s sessions
+    in this run and check whether it reviewed unchanged screens again. If so, limit
+    repeat reviews to the changed screens.'
+rules: []
+goals: []
