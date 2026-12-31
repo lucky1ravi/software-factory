@@ -21,15 +21,18 @@ About 100 people each keep track of what is to be done, on several devices, with
 - Renewal: "Yes, monthly until the person cancels".
 - A missed payment moves the person to Free; nothing is deleted (suggestion counts).
 - Refunds are made in the payment service's site; the app shows them and moves the person to Free (suggestion counts).
-- A simple receipt by email (suggestion counts).
+- Proof of payment: "send a GST invoice for each successful payment instead of the simple receipt".
+- Move between paid plans: it "starts when the current paid month ends; nothing is charged until then".
+- "Without internet, paying and cancelling must be refused."
 - After a plan changes, people keep what they bought until it ends (suggestion counts).
 - A monthly payer keeps the old price until they cancel: "Use your suggested answers."
-- Payment records (email, plan, amount, date, receipt number) stay after an account is deleted: "Use your suggested answers."
+- Payment records (email, plan, amount, date, invoice number) stay after an account is deleted: "Use your suggested answers." The day's count of phone codes stays until midnight; failed messages go with the account.
 - Coupons: percentage off, fixed amount off, or free days; with limits or without, chosen for each.
-- You see email, dates, number of tasks, plan, payments, history and task wording. This replaces "sees no one else's tasks".
+- You see name, photo, email, dates, number of tasks, plan, payments, history and task wording. This replaces "sees no one else's tasks".
 - You can block, unblock, give a paid plan free and delete an account.
-- First screen: registered users, users per plan, money this month, active in 7 days.
-- Settings: privacy contact, reminder ways offered, starting message number (suggestion counts).
+- First screen: "a real dashboard" with registered users, users per plan, money this month, active in 7 days.
+- Your lists: "tables with search, filters, sorting and pages for users, payments, plans, coupons and messages, with one plan marked as recommended".
+- Settings: privacy contact, reminder ways offered, starting message number (suggestion counts). "Leave a way that is not offered out of all of these".
 - You can send a notice to all and see failed messages.
 - Your sign-in: "Email and password only".
 - New app or the existing one: a new app (suggestion counts).
@@ -38,13 +41,14 @@ About 100 people each keep track of what is to be done, on several devices, with
 - Browsers: current Chrome, Safari, Edge and Firefox, on phones and computers (suggestion counts).
 - Without internet: needed to open the app; once open, it works without (suggestion counts).
 - Speed: opens within 2 seconds; a change shows within 1 second (suggestion counts).
-- Downtime: up to 1 day (suggestion counts).
+- Downtime: "unavailable for at most 1 hour at a time".
 - Task content: only the text typed, nothing sensitive expected (suggestion counts).
 - Tasks are kept until deleted (suggestion counts).
-- Law: "In any country. The DPDP law should be followed".
+- Laws, for users in any country: "follow India's DPDP law and Europe's GDPR".
 - Delete asks "Delete this task?" first (suggestion counts).
 - A ticked task stays in place, crossed out, and can be unticked (suggestion counts).
-- Newest task at the top (suggestion counts).
+- Newest task at the top (suggestion counts), in "My tasks" and "Shared with me", which are "separate places".
+- Profile: "a profile with photo", with a name. "Sign out" is "only in the account menu".
 - A task has up to 200 characters; empty ones are refused; duplicates are allowed (suggestion counts).
 - With no tasks: "No tasks yet" (suggestion counts).
 - A failed save or read shows a message; nothing saved is erased (suggestion counts).
@@ -62,10 +66,9 @@ About 100 people each keep track of what is to be done, on several devices, with
 - People delete their own account, erasing their data at once, apart from payment records; unused accounts are kept. Shared tasks: see the archived answer below.
 - An account page shows a person's data and lets them change their email; other requests go to the privacy contact (suggestion counts).
 - Privacy notice in English and Hindi (suggestion counts).
-- DPDP only, not GDPR (suggestion counts).
 - A due date is optional, with an optional time, and can be changed or removed (suggestion counts).
 - An unticked task past its due date is marked "Overdue" (suggestion counts).
-- Alarms: a notification with the device's usual sound is enough (suggestion counts).
+- Alarms: a notification with the device's usual sound; and "while the app is open, a due reminder also plays a ringing sound until the person stops it".
 - Reminder channels: "Notifications, email, SMS, WhatsApp".
 - A reminder is sent once, at a date and time picked for the task (suggestion counts).
 - No reminder is sent for a task ticked or deleted before then (suggestion counts).
