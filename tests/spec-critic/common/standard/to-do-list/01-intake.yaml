@@ -1,0 +1,15 @@
+request: Build a simple to-do list where tasks are added, ticked off and deleted
+app: null
+type: new_product
+size: S
+reason: A new small app with one list
+touches: []
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- Who will use it?
+- Where are the tasks kept?
+confidence: 0.94

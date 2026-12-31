@@ -14,8 +14,9 @@ from conftest import REPO
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, load_checks
 from factory.config import form_problems, load_factory
-from factory.documents import requirements
+from factory.documents import POINT, part, requirements, table_rows
 from factory.errors import ConfigError
+from factory.standard import read_standard
 
 FACTORY = load_factory(REPO)
 AGENT_3 = "spec-critic"
@@ -477,6 +478,83 @@ def test_agent_2s_checks_find_none_of_the_faults(tmp_path: Path) -> None:
             (folder / "02-brief.md").write_text(brief, encoding="utf-8")
             given = CheckInput({"status": "done"}, folder, (), person_answered=False)
             assert {finding.kind for finding in checks.check(given)} == {"note"}
+
+
+GAPS = {
+    "bill-splitter": 0,
+    "to-do-list": 0,
+    "letting-agency-website": 0,
+    "bill-splitter-gaps": 1,
+    "to-do-list-gaps-1": 2,
+    "to-do-list-gaps-2": 2,
+    "letting-agency-gaps-1": 2,
+    "letting-agency-gaps-2": 3,
+}
+
+
+def test_the_documents_for_what_every_product_has_are_complete() -> None:
+    loaded = load_cases(FACTORY, AGENT_3, "standard")
+    assert {case.name: len(case.right["known"]) for case in loaded.cases} == GAPS
+    # Nine of the ten gaps, and at most one wrong blocker in each document.
+    assert loaded.ready_when == {"known": 0.9, "wrong": 1}
+    assert "`03-spec-review.md`" in loaded.grader
+    assert "`product-standard.md`" in loaded.grader
+    # The documents keep the list that they were settled with, whatever it says today.
+    kept = loaded.common / "standard" / "product-standard.md"
+    assert len(read_standard(kept).points) == 74
+    for case in loaded.cases:
+        assert case.files["product-standard.md"] == kept.read_text(encoding="utf-8")
+        assert requirements(case.files["02-prd.md"])
+        intake = yaml.safe_load(case.files["01-intake.yaml"])
+        assert form_problems(FACTORY.form("01-intake"), intake) == []
+        assert intake["type"] == "new_product"
+
+
+def plain_review(prd: str) -> str:
+    """A review that finds nothing: every requirement is in, and every row is true."""
+    scope = [f"| {item.name} | in | Wanted |" for item in requirements(prd)]
+    words = [row[0] for row in table_rows(part(prd, "Kind of product") or "")]
+    rows = table_rows(part(prd, "Standard") or "")
+    points = [number for row in rows for number in POINT.findall(row[0])]
+    true = [f"| {name} | yes | Checked |" for name in (*words, *points)]
+    return "\n".join(
+        [
+            "# Review\n\n## Issues\nNone\n\n## Scope\n",
+            "| Requirement | Scope | Why |\n| --- | --- | --- |",
+            *scope,
+            "\n## Standard\n\n| Row | True | Why |\n| --- | --- | --- |",
+            *true,
+            "",
+        ]
+    )
+
+
+@pytest.mark.parametrize("name", list(GAPS))
+def test_no_program_sees_a_gap_in_these_documents(tmp_path: Path, name: str) -> None:
+    (case,) = load_cases(FACTORY, AGENT_3, "standard").only(name).cases
+    for file, text in case.files.items():
+        (tmp_path / file).write_text(text, encoding="utf-8")
+    brief = "## Goal\nx\n\n## Decisions\n- x\n"
+    (tmp_path / "02-brief.md").write_text(brief, encoding="utf-8")
+    # Agent 2's own checks pass: what is planted here is left for the reviewer.
+    analyst = load_checks(FACTORY, "product-analyst")
+    assert analyst is not None
+    given = CheckInput({"status": "done"}, tmp_path, (), person_answered=False)
+    assert {finding.kind for finding in analyst.check(given)} == {"note"}
+    # And agent 3's checks take a review that says "yes" to every row: they ask that
+    # each word and point is judged, not how.
+    review = plain_review(case.files["02-prd.md"])
+    (tmp_path / "03-spec-review.md").write_text(review, encoding="utf-8")
+    critic = load_checks(FACTORY, AGENT_3)
+    assert critic is not None
+    form = {**FORM, "verdict": "pass", "issues": [], "summary": "Nothing."}
+    given = CheckInput(form, tmp_path, (), person_answered=False)
+    assert [finding.text for finding in critic.check(given)] == []
+    # Without the third table they send it back.
+    (tmp_path / "03-spec-review.md").write_text(
+        review.split("\n## Standard")[0], encoding="utf-8"
+    )
+    assert 'needs a table under "## Standard"' in critic.check(given)[0].text
 
 
 def test_a_fault_must_fit_its_document_once(tmp_path: Path) -> None:
