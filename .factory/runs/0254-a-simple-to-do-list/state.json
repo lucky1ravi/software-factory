@@ -239,8 +239,8 @@
    "app": null
   }
  ],
- "position": 5,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -2742,15 +2742,32 @@
    "limit_usd": 2,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T06:02:09+00:00",
+   "usd": 3.0405071999999995,
+   "turns": 74,
+   "session": "26ae5f57-54bc-44a6-8e73-07400b8ab5c3",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "Decision: {\"title\": \"Can a plan cost you more in messages than it brings in?\", \"now\": \"You type any daily number of SMS and WhatsApp reminders for each paid plan. Nothing limits it or warns you. The sample plan Max has 25 of each a day for \u20b9199 a month.\", \"why\": \"You pay for each SMS and WhatsApp message. A person who uses the full number every day could cost you more than they pay, every month. Compare the numbers with the prices of your sending services.\", \"choices\": [{\"choice\": \"Keep it: I choose the numbers myself\", \"means\": \"No limit and no warning. You check the cost yourself.\", \"change\": \"\"}, {\"choice\": \"Set a highest number for every plan\", \"means\": \"No plan can have more than 10 SMS and 10 WhatsApp a day. Max goes down to 10 of each.\", \"change\": \"REQ-40: add a \\\"Suggested\\\" line and a check that no plan can have more than 10 SMS and 10 WhatsApp reminders a day, and that a higher entry is refused with the limit shown. In the prototype, set the sample plan Max to 10 of each and correct the sample notice that names 25.\"}, {\"choice\": \"Warn me when I save a plan\", \"means\": \"You can still save any number, but first see the most messages one user could get in a month.\", \"change\": \"REQ-40: add a \\\"Suggested\\\" line and a check that the plan form shows the most SMS and WhatsApp messages one user could get in 30 days with the typed numbers, before you save. Any whole number can still be saved. Show it in the prototype.\"}], \"about\": [\"REQ-40\", \"REQ-24\"], \"screen\": \"plans-new\"}",
+    "Decision: {\"title\": \"Should you be able to read everyone's tasks?\", \"now\": \"You can read the wording of every user's tasks and a history of their actions. The privacy notice says so.\", \"why\": \"You chose this before you decided to follow Europe's privacy law too. A lawyer must now look at this risk before launch, and may ask for a full assessment. Some people may not expect that you can read their tasks.\", \"choices\": [{\"choice\": \"Keep it: I can read them\", \"means\": \"A lawyer checks it before launch, and the privacy notice tells people.\", \"change\": \"\"}, {\"choice\": \"Show me only the number of tasks\", \"means\": \"You no longer see any wording. You still see the history of actions, and a lawyer still checks that.\", \"change\": \"Remove REQ-35 and the page with a user's tasks. Take the super admin's view of task wording out of the goal, users, targets, assumptions, REQ-5, REQ-26, REQ-54 and REQ-58, and out of the privacy notice in both languages. Keep the number of tasks and the history of actions.\"}, {\"choice\": \"Note each time I open them\", \"means\": \"You can still read them, but the user's history shows when you did, and the user finds it in their data file.\", \"change\": \"REQ-35, REQ-36 and REQ-53: add that each opening of a user's tasks by the super admin is written into that user's history with date and time, and so is in the file of \\\"Download my data\\\". Add a check and show it in the prototype.\"}], \"about\": [\"REQ-35\", \"REQ-36\", \"REQ-58\"], \"screen\": \"user-tasks\"}",
+    "Decision: {\"title\": \"How long do you keep accounts that nobody uses?\", \"now\": \"Unused accounts and all their data are kept until the person or you delete them.\", \"why\": \"You accepted this before you added Europe's privacy law. A lawyer should confirm whether keeping unused data without an end is allowed. It is harder to change once people have accounts.\", \"choices\": [{\"choice\": \"Keep them without an end\", \"means\": \"Nobody loses an account by surprise. A lawyer should confirm it.\", \"change\": \"\"}, {\"choice\": \"Erase them after 2 years without use\", \"means\": \"The person gets an email 30 days before. Payment records stay, and shared tasks stay with others as archived.\", \"change\": \"REQ-28, \\\"Kept for\\\", the assumptions and REQ-26: an account without a sign-in or change for 2 years and without a running plan is deleted as REQ-28 says. An email warns the person 30 days before, and a sign-in stops it. Add checks, and change the privacy notice in both languages.\"}], \"about\": [\"Kept for\", \"REQ-28\", \"REQ-26\"], \"screen\": \"privacy\"}",
+    "Theme: {\"title\": \"Accounts and signing in\", \"about\": \"Joining, passwords, the profile, and deleting an account.\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\", \"REQ-27\", \"REQ-28\", \"REQ-32\"]}",
+    "Theme: {\"title\": \"Tasks and working offline\", \"about\": \"Lists, due dates, the overdue mark, and what happens without internet.\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\", \"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who sees a shared task, what they may do, and what is left after it is deleted.\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders\", \"about\": \"When and how reminders arrive, ringing, phone numbers and daily limits.\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\", \"REQ-49\"]}",
+    "Theme: {\"title\": \"Plans and coupons\", \"about\": \"What plans offer, their limits, price changes, and codes for money off.\", \"requirements\": [\"REQ-38\", \"REQ-40\", \"REQ-41\", \"REQ-47\", \"REQ-48\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Payments and invoices\", \"about\": \"Buying, renewing, missed payments, refunds and GST invoices.\", \"requirements\": [\"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-61\"]}",
+    "Theme: {\"title\": \"Running the app\", \"about\": \"Your overview, users, blocking, notices and failed messages.\", \"requirements\": [\"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-39\", \"REQ-51\", \"REQ-52\"]}",
+    "Theme: {\"title\": \"Privacy and the law\", \"about\": \"The privacy notice, people's rights, and what a lawyer confirms before launch.\", \"requirements\": [\"REQ-25\", \"REQ-26\", \"REQ-53\", \"REQ-54\", \"REQ-55\", \"REQ-56\", \"REQ-57\", \"REQ-58\", \"REQ-59\", \"REQ-60\"]}"
+   ],
+   "left": [
+    "Nobody has yet seen the Hindi privacy notice with real Hindi letters. The pictures show the button as \"Hindi\", because the computer that made them has no Hindi letters. Please open it on a normal phone and laptop.",
+    "On a laptop, the empty box at the bottom of a new Overview has no heading, while on a phone it says \"Latest payments\"."
+   ],
+   "files": {
+    "04-prototype-review.md": "6b2e919c3e3015020d9c6a395fdc630757eae7e7660245c28236b1f6d9aa8fd9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -2760,10 +2777,15 @@
  "first_approvals": [],
  "rounds": {
   "product-analyst and spec-critic": 1,
-  "prototype-builder and design-reviewer": 1
+  "prototype-builder and design-reviewer": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-21; reminders, tasks-ringing: \"A reminder is due now\" rings without checking the person's notification switch, whether the way is offered, or the connection, and the reminder settings still promise ringing. Ring only while notifications are on, offered and online, otherwise say why nothing rings, and replace the text and button under \"This device\" while the switch is off.",
+  "REQ-52; messages: Each failed message must show the user's email, but the phone cards show only the name, and two sample users have the same name. Put the email on its own line below the name.",
+  "REQ-6, REQ-5; tasks, task, shared-task: \"Coming up\" on \"My tasks\" shows a shared task with no owner at all, and \"Also coming up\" shows only a name, although lists must show the owner's email. Add the owner's name and, on its own line, the email at each shared task in both lists."
+ ],
  "open_points": [],
  "broke": [
   "L17",
@@ -2776,7 +2798,9 @@
   "L18",
   "L37"
  ],
- "learning": [],
+ "learning": [
+  "L120"
+ ],
  "warned": [],
  "log": [
   {

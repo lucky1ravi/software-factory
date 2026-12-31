@@ -3212,6 +3212,33 @@
    "case": "lesson-tests/L119",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L120",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-21; reminders, tasks-ringing: \"A reminder is due now\" rings without checking the person's notification switch, whether the way is offered, or the connection, and the reminder settings still promise ringing. Ring only while notifications are on, offered and online, otherwise say why nothing rings, and replace the text and button under \"This device\" while the switch is off.; REQ-52; messages: Each failed message must show the user's email, but the phone cards show only the name, and two sample users have the same name. Put the email on its own line below the name.; REQ-6, REQ-5; tasks, task,",
+   "said": "REQ-21; reminders, tasks-ringing: \"A reminder is due now\" rings without checking the person's notification switch, whether the way is offered, or the connection, and the reminder settings still promise ringing. Ring only while notifications are on, offered and online, otherwise say why nothing rings, and replace the text and button under \"This device\" while the switch is off.; REQ-52; messages: Each failed message must show the user's email, but the phone cards show only the name, and two sample users have the same name. Put the email on its own line below the name.; REQ-6, REQ-5; tasks, task, shared-task: \"Coming up\" on \"My tasks\" shows a shared task with no owner at all, and \"Also coming up\" shows only a name, although lists must show the owner's email. Add the owner's name and, on its own line, the email at each shared task in both lists.",
+   "by": "spec-critic",
+   "at": "2026-12-31T06:02:09+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#; reminders, tasks-ringing: \"a reminder is due now\" rings without checking the person's notification switch, whether the way is offered, or the connection, and the reminder settings still promise",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L120",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
