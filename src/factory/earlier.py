@@ -11,9 +11,12 @@ from pathlib import Path
 from factory import creating
 from factory.documents import part
 from factory.records import Records
+from factory.routes import folder_of
 from factory.state import RunState
 
 EARLIER_WORK = "earlier-work.md"
+# Pictures of the app's real screens, as they were after its last finished change.
+TODAY = "app-today"
 # An agent reads all of this at every step, so it is kept short.
 LONGEST_RUN = 8_000
 LONGEST_ALL = 30_000
@@ -22,15 +25,10 @@ CUT = "\n\n(Cut here. It was longer.)"
 
 def work(records: Records, app: str) -> str:
     """The finished runs on this app, oldest first. Empty if there is none."""
-    done = sorted(
-        (state for state in records.all() if state.status == "done"),
-        key=lambda state: state.started_at,
-        reverse=True,
-    )
     parts: list[str] = []
     room = LONGEST_ALL
     # The newest work matters most, so it gets its room first.
-    for state in done:
+    for state in _finished(records):
         folder = records.folder(state.run_id)
         if not _is_about(state, folder, app):
             continue
@@ -42,6 +40,34 @@ def work(records: Records, app: str) -> str:
     if not parts:
         return ""
     return f"# Earlier work on {app}\n\n" + "\n\n".join(reversed(parts)) + "\n"
+
+
+def screens(records: Records, app: str) -> dict[str, Path]:
+    """Pictures of the app as it is, by file name. Empty if no finished run took any.
+
+    The last task of a run saw the app with all changes in it, and a run's pictures
+    show every screen, so nothing older is mixed in.
+    """
+    for state in _finished(records):
+        folder = records.folder(state.run_id)
+        if not _is_about(state, folder, app):
+            continue
+        own = folder / folder_of(app)
+        tasks = (own if own.is_dir() else folder) / "tasks"
+        for task in sorted(tasks.glob("*"), reverse=True):
+            found = sorted((task / "screens").glob("*.png"))
+            if pictures := {p.name: p for p in found if not p.is_symlink()}:
+                return pictures
+    return {}
+
+
+def _finished(records: Records) -> list[RunState]:
+    """The finished runs, newest first."""
+    return sorted(
+        (state for state in records.all() if state.status == "done"),
+        key=lambda state: state.started_at,
+        reverse=True,
+    )
 
 
 def _read(path: Path) -> str:

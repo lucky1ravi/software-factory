@@ -57,7 +57,7 @@ prototype-builder:
   minutes: 180
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md]
-  also: [screens.md, kit/**, industry.md, product-plan.md, 00-sources.md, sources/*, brand.md, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
+  also: [screens.md, kit/**, industry.md, product-plan.md, 00-sources.md, sources/*, brand.md, app-today/**, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
   hands_over: [04-prototype-notes.md, prototype/**]
   looks_again: true
 
@@ -133,6 +133,7 @@ builder:
     - code-map.md
     - coding-rules.md
     - brand.md
+    - app-today/**
     - screens.md
     - situations.md
     - prototype/parts/*
@@ -291,5 +292,5 @@ design-reviewer:
   minutes: 60
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, prototype/pages.json]
-  also: [screens.md, product-plan.md, 00-sources.md, sources/*, brand.md, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
+  also: [screens.md, product-plan.md, 00-sources.md, sources/*, brand.md, app-today/**, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
   hands_over: [04-design-review.md]
