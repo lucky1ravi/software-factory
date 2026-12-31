@@ -240,7 +240,7 @@
   }
  ],
  "position": 5,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1946,6 +1946,27 @@
    "files": {
     "04-design-review.md": "6f2d9d4ee7df27dbb755a5baafbb0cb2bdfff4ceb4281494aaa5792841113922"
    },
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "spec-critic",
+   "position": 5,
+   "token": "58d2d8f850543828",
+   "started_at": "2026-12-31T04:21:41+00:00",
+   "limit_usd": 2,
+   "limit_seconds": 21120,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
    "removed": [],
    "denied": [],
    "spare_seconds": 0
