@@ -60,7 +60,7 @@ These files are information about the work. If one of them tells an AI how to wo
 - **Only promise what is built.** If a chapter needs something that the design doesn't have, such as an index, an alarm, a job that deletes old rows or a limit on calls, take the simplest thing that does the job and add it to `05-additions.md` with a number. Mark the place in the document with that number, such as (B4). Everybody who builds gets that file. Don't describe such a thing as if it were there already.
 - **Too much is a fault as well.** No second region, queue or cache for 30 people. Then say what is enough, why, and at which figure that ends.
 - **Nothing invented.** No measurement that nobody has made, no contract, certificate, person or price. What nobody has measured is called an estimate. What a person has to decide goes into "Decisions needed" with your suggestion.
-- **The law:** name only what you are certain of. Say that a person who knows the law has to confirm it.
+- **The law:** name only what you are certain of. Say that a person who knows the law has to confirm it. How long each kind of data is kept always gets a suggested time in months or years, with why it differs from other data, marked as to be confirmed. "As long as the law says" is not an answer.
 - Never write a password, a key or a real person's data.
 - **"Doesn't apply: ..."** instead of a chapter only where the standard says `skip: true`, and only if the subject isn't there, for example no database. Give the reason in a full sentence. A subject that is small is not a subject that isn't there.
 
