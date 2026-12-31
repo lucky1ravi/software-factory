@@ -15,6 +15,7 @@ Last updated: 31 December 2026.
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
 | Say yes or no to merging the product standard (pull request 260) | Step 4 is built and tested. Until it is merged, no real request uses the list, and request 254 can't get it |
+| Say whether the kit's sample prototype is corrected next, as a small task of its own | The Design Reviewer's test fails, on master too. The reviewer finds eight faults in the sample that the Prototype Builder copies from, so every new prototype is likely to be sent back once. The list is under "Open" in step 4 |
 | Two people for what matters most (S-79): may one person hold both roles? | You said that roles such as maker and checker are enough, and that nothing else is built for it. So a person who has both roles can prepare and approve alone. Say so if a product should forbid that |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
@@ -673,6 +674,7 @@ agent, the agent's instructions were corrected and the set ran again:
 | Product Planner, its two older sets | Pass, nothing wrong. Every plan settles the list now |
 | Architect, 6 designs | 25 of 25 known points. The new to-do list with the list settled: 5 of 5 and nothing wrong. Three faults in an older design, which a second run of that design did not show |
 | Security Reviewer, Test Designer, Task Planner | Pass: 6 of 6, 2 of 2 finished, 5 of 5, nothing wrong |
+| Design Reviewer, a prototype that a client refused and the kit's own sample | It found 8 of 8 known faults of the refused prototype. The set did not pass, and it doesn't pass on master either, with the same remarks. So this step didn't cause it. See "Open" |
 | Prototype Builder, the to-do list with the list settled | Still running when this was written. Its instructions changed by one sentence |
 
 The plan's "Done when" line, from the analyst's run:
@@ -740,6 +742,26 @@ Open:
 - **A comparison knows an app only from its map,** from what finished work did, and from your
   words. So many rows say "Can't tell", with what somebody would have to look at: 35 of 58 for
   the made-up app. Letting the planner read the code would be a bigger step.
+- **The Design Reviewer's test doesn't pass, and it didn't before this step.** The same test on
+  master fails in the same two ways. First, the judge counts the list of devices where a person
+  is signed in as something nobody asked for, though `screens.md` gives every profile that part.
+  Second, the kit's own sample prototype should pass, and the reviewer sends it back. Two
+  reviews, one on master and one on this branch, agree on these faults of the sample:
+
+  | Fault in the kit's sample prototype | Found on |
+  | --- | --- |
+  | Repairs are booked on days when the workshop is closed. The dates follow today's date, and it shows most on a Thursday and a Friday | Master and this branch |
+  | The word "Recommended" breaks in the middle on the price cards | Both |
+  | The profile has no way to change the password and no list of signed-in devices | Both |
+  | The owner has a bell, but no page with all notifications | Both |
+  | The owner's pages show initials where the customer has a photo | Both |
+  | The owner's first page names a wish of customers that the product can't receive | Both |
+  | On a phone the lists of repairs are long and uneven | Both |
+  | Two links under the owner's sign-in break into two lines | Both |
+  | The profile offers a language, though the shop has one | This branch only. The corrected sentence in `screens.md` rules it out, and the sample doesn't follow it yet |
+
+  It needs a small task of its own: correct the sample and the judge, then run this test and the
+  Prototype Builder's again.
 - **Each set ran once with the real Claude,** where the technical plan wanted three runs. The
   Builder and the Verifier weren't run at all, because their instructions didn't change.
 - **On a phone, a wide table in a document can't be reached by keyboard.** The list's own page in
