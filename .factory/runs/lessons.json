@@ -3158,6 +3158,33 @@
    "case": "lesson-tests/L117",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L118",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "when super admin logs in and open a menu Overview top cards are not clickable. make the cards clickable so that theygoes to respective menus/pages",
+   "said": "when super admin logs in and open a menu Overview top cards are not clickable. make the cards clickable so that theygoes to respective menus/pages",
+   "by": "lucky1ravi",
+   "at": "2026-12-31T04:30:10+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L118",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }
