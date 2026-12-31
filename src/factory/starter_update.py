@@ -17,21 +17,27 @@ from pathlib import Path
 
 from factory.config import App
 from factory.errors import ConfigError
-from factory.new_app import KITS, copy_kit
+from factory.new_app import COMPLETE, KITS, TAKEN, copy_kit
 from factory.starter_fit import put_back_what_cannot_work
 
-# The app's note of the factory's commit that its starter files were last taken from.
-# Under it, one line `left <commit> <file>` for each fix that could not be added, with
-# the commit that the app's copy of that file still comes from. `first` stands for the
-# app's own first commit. A note without the line `complete` was written before left-out
-# fixes were kept, so everything since the app was made is looked at again. Only a file
-# that the app has as the starter had it at that commit was surely taken then.
-TAKEN = ".starter"
-COMPLETE = "complete"
+# Under the commit in an app's note stands one line `left <commit> <file>` for each fix
+# that could not be added, with the commit that the app's copy of that file still comes
+# from. `first` stands for the app's own first commit. A note without `complete` is from
+# before left-out fixes were kept, so everything since then is looked at again. Only a
+# file that the app has as the starter had it at that commit was surely taken.
 # The first commit of an app that the factory made.
 FIRST = "Start from the factory's starter kit"
 # A merge of these line by line can give a file that no tool accepts.
 NEVER_MERGED = ("package-lock.json",)
+# In these the order of two whole additions, such as two methods, makes no difference.
+ADDED_TO = (".java", ".ts", ".tsx", ".css", ".md")
+PAIRS = ((b"{", b"}"), (b"(", b")"), (b"[", b"]"))
+CLASH = re.compile(
+    rb"^<<<<<<< own\r?\n(.*?)^\|{7} old\r?\n(.*?)^=======\r?\n(.*?)^>>>>>>> new\r?\n",
+    re.MULTILINE | re.DOTALL,
+)
+MARK = re.compile(rb"^(?:<<<<<<< own|>>>>>>> new)", re.MULTILINE)
+MOST_CLASHES = 127
 # The scan behind sign-in, and what only an app with the starter's sign-in has.
 SCAN_SIGN_IN = "e2e/signed-in.mjs"
 SIGN_IN_STEP = "/code-setup"
@@ -214,6 +220,11 @@ def _as_given(
                 raise ConfigError(f"{app.name} didn't start as a copy of a starter.")
             _unpack(copy, start, into)
             return
+        if not _knows(factory_home, commit):
+            raise ConfigError(
+                f"The {TAKEN} file of {app.name} names a commit that this copy of the "
+                f"factory doesn't have: {commit}"
+            )
         then = into.parent / f"then-{commit}"
         folders = _folders_of(starter)
         _unpack(factory_home, commit, then, *folders)
@@ -316,8 +327,32 @@ def _both(
         for label, text in (("own", own), ("old", old), ("new", new)):
             paths.append(Path(place, label))
             paths[-1].write_bytes(text)
-        done = subprocess.run(
-            ["git", "merge-file", "-p", "--quiet", *map(str, paths)],
-            capture_output=True,
+        labels = ("-L", "own", "-L", "old", "-L", "new")
+        command = ["git", "merge-file", "-p", "--quiet", "--diff3", *labels]
+        done = subprocess.run([*command, *map(str, paths)], capture_output=True)
+    if done.returncode == 0:
+        return done.stdout
+    # It says how many places clash. More than that means that it could not work.
+    if done.returncode > MOST_CLASHES or not name.endswith(ADDED_TO):
+        return None
+    return _with_both_additions(done.stdout)
+
+
+def _with_both_additions(merged: bytes) -> bytes | None:
+    """Both additions, where the app and the starter added something at the same place.
+
+    So a page of the app's own and a new one of the starter's both get their route.
+    Where either changed what was there, or an addition isn't whole, nobody can tell.
+    """
+
+    def both(clash: re.Match[bytes]) -> bytes:
+        own, old, new = clash.groups()
+        whole = all(
+            one.count(a) == one.count(b) for one in (own, new) for a, b in PAIRS
         )
-    return done.stdout if done.returncode == 0 else None
+        twice = {line.strip() for line in own.splitlines() if len(line.strip()) > 1}
+        twice &= {line.strip() for line in new.splitlines()}
+        return clash[0] if old or twice or not whole else new + own
+
+    text = CLASH.sub(both, merged)
+    return None if MARK.search(text) else text

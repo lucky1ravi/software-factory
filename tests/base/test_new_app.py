@@ -13,7 +13,7 @@ from factory import creating
 from factory.cli import main
 from factory.config import load_apps, load_factory, load_workflow
 from factory.errors import ConfigError
-from factory.new_app import KITS, new_app
+from factory.new_app import KITS, TAKEN, new_app
 from factory.pending import code_order
 from factory.routes import conditions, for_form
 from factory.stepfolder import matches
@@ -50,7 +50,9 @@ def test_the_copy_carries_the_products_name_and_no_leftovers(
     assert "    name: Hiring Tracker\n" in settings
     assert (new / "README.md").read_text().startswith("# Hiring Tracker\n")
     assert (new / ".github/workflows/ci.yml").is_file()
-    assert not any((new / name).exists() for name in (".env", "MAP.md", "BRAND.md"))
+    # Without a history nobody can say which starter this was, so there is no note.
+    for name in (".env", "MAP.md", "BRAND.md", TAKEN):
+        assert not (new / name).exists()
 
 
 def test_the_aws_setup_is_named_after_the_product_and_carries_no_secrets(

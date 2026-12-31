@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -134,6 +135,10 @@ NOT_COPIED = (
     "staging.tfvars",
     "production.tfvars",
 )
+# The app's note of the factory's commit that its starter files were last taken from.
+# The second line says that no fix was left out until then.
+TAKEN = ".starter"
+COMPLETE = "complete"
 # AWS allows 32 characters for a load balancer, and "-production" takes 11 of them.
 MOST_SHORT = 21
 
@@ -178,6 +183,10 @@ def new_app(
     starter = home / kit.folder
     copy_kit(starter, kit, name, target)
     dress(target, look, kit.painted, kit.signed)
+    # So a later update knows this look as the app's own, and leaves it alone.
+    if commit := _last_commit(home, kit.folder):
+        note = f"{commit}\n{COMPLETE}\n"
+        (target / TAKEN).write_text(note, encoding="utf-8", newline="\n")
     for folder, source in kit.guides:
         text = (starter / source).read_text(encoding="utf-8").replace("Product", name)
         text = look.paint(text)
@@ -188,6 +197,13 @@ def new_app(
     # A quoted line can hold any words without breaking the file.
     entry = _entry(starter, name, repo, about, packs)
     listed.write_text(f"{before.rstrip()}\n{entry}", encoding="utf-8")
+
+
+def _last_commit(home: Path, folder: str) -> str:
+    """The factory's commit that has this folder as it is. Empty without a history."""
+    command = ["git", "-C", str(home), "log", "-1", "--format=%H", "--", folder]
+    done = subprocess.run(command, capture_output=True)
+    return "" if done.returncode else done.stdout.decode().strip()
 
 
 def copy_kit(starter: Path, kit: Kit, name: str, target: Path) -> None:

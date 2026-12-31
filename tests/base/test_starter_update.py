@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -11,8 +12,21 @@ from conftest import REPO
 
 from factory.config import load_apps, load_factory
 from factory.errors import ConfigError
-from factory.new_app import KITS, copy_kit
-from factory.starter_update import FIRST, TAKEN, Update, merge, update_app, words
+from factory.new_app import KITS, TAKEN, copy_kit, trial_app
+from factory.starter_update import (
+    FIRST,
+    Update,
+    _as_given,
+    _files,
+    _knows,
+    merge,
+    update_app,
+    words,
+)
+
+# The last commit before the starters got the screens of the prototypes. An app from
+# then takes the largest update that there has been.
+OLDER = "0b814021f0e3547319270acd5b68f444d8e277fa"
 
 
 def put(root: Path, files: dict[str, str]) -> None:
@@ -70,6 +84,56 @@ def test_only_what_the_starter_changed_is_taken(tmp_path: Path) -> None:
     assert (app / "clash.txt").read_text() == "the app's\n"
     assert (app / "mine.txt").read_text() == "the app's\n"
     assert not (app / "gone.txt").exists()
+
+
+@pytest.mark.parametrize("kind", ["web", "page"])
+def test_an_older_app_that_nobody_changed_gets_every_fix(
+    tmp_path: Path, kind: str
+) -> None:
+    """The real starters, then and now. Nothing may be held back without a reason."""
+    if not _knows(REPO, OLDER):
+        assert "CI" not in os.environ, f"The workflow has to fetch {OLDER}."
+        pytest.skip("This copy of the factory has no history.")
+    app, kit = trial_app(REPO, kind), KITS[kind]
+    before, now, copy = (tmp_path / name for name in ("before", "now", "app"))
+    for folder in (before, copy):
+        _as_given(REPO, kind, app, copy, folder, OLDER, {})
+    copy_kit(REPO / kit.folder, kit, app.name, now)
+    done = merge(before, now, copy)
+    assert done.left == ()
+    assert len(done.changed) > 20
+    assert {n: (copy / n).read_bytes() for n in _files(copy)} == {
+        n: (now / n).read_bytes() for n in _files(now)
+    }
+
+
+FIRST_METHOD = "class A {\n    void one() {}\n"
+
+
+@pytest.mark.parametrize(
+    "name, new, own, together",
+    [
+        ("A.java", "\n    void two() {}\n", "\n    void ours() {}\n", True),
+        # Nobody knows whether the order counts here.
+        ("a.yml", "\n    void two() {}\n", "\n    void ours() {}\n", False),
+        # Halves of two methods would make one that nobody wrote.
+        ("A.java", "\n    void two() {\n", "\n    void ours() {\n", False),
+        ("a.ts", "import b;\nimport c;\n", "import d;\nimport b;\n", False),
+    ],
+)
+@pytest.mark.parametrize("ends", ["\n", "\r\n"])
+def test_two_additions_at_one_place_both_stay(
+    tmp_path: Path, name: str, new: str, own: str, together: bool, ends: str
+) -> None:
+    before, now, app = (tmp_path / folder for folder in ("before", "now", "app"))
+    for folder, text in ((before, ""), (now, new), (app, own)):
+        folder.mkdir()
+        whole = f"{FIRST_METHOD}{text}}}\n"
+        (folder / name).write_text(whole, encoding="utf-8", newline=ends)
+    done = merge(before, now, app)
+    assert done == (Update((name,), ()) if together else Update((), (name,)))
+    text = (app / name).read_bytes().decode("utf-8").replace(ends, "\n")
+    assert text == f"{FIRST_METHOD}{new if together else ''}{own}}}\n"
 
 
 def test_an_app_takes_the_fixes_made_after_it_was_created(tmp_path: Path) -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,8 @@ from conftest import REPO
 from factory.config import load_apps, load_factory
 from factory.errors import ConfigError
 from factory.look import STARTERS, Look, darker, dress, look_in, look_of
-from factory.new_app import KITS, new_app
+from factory.new_app import KITS, TAKEN, new_app
+from factory.starter_update import FIRST, Update, update_app
 
 START = """
 const TAGS = [{ title: "Urgent", colour: "#ff0000" }];
@@ -102,6 +104,38 @@ def test_a_new_app_wears_it(home: Path, tmp_path: Path, kind: str) -> None:
     brand = next(app for app in apps if app.name == "Stock Room").guides["brand.md"]
     assert "`#0F766E`" in brand and "blue" not in brand
     assert "`#F3F6F7`" in brand and "red `#A32020`" in brand
+
+
+def test_a_later_update_leaves_the_look_alone(home: Path, tmp_path: Path) -> None:
+    new, css = tmp_path / "new", "frontend/src/index.css"
+    save(home, "The factory")
+    look = look_of({"3-start.js": START, "look.css": CSS})
+    new_app(home, "Stock Room", "a/b", "Items", new, kind="page", look=look)
+    commit = git(home, "rev-parse", "HEAD")
+    assert (new / TAKEN).read_text("utf-8") == f"{commit}complete\n"
+    save(new, FIRST)
+    worn = (new / css).read_bytes()
+    with (home / "starters/page" / css).open("ab") as file:
+        file.write(b".later { color: red; }\n")
+    save(home, "A fix in the file with the colours")
+    apps = load_apps(load_factory(home), home / ".factory/apps.yaml")
+    app = next(app for app in apps if app.name == "Stock Room")
+    assert update_app(home, app, new) == Update(changed=(css,))
+    assert (new / css).read_bytes() == worn + b".later { color: red; }\n"
+
+
+def git(folder: Path, *words: str) -> str:
+    settings = ("user.name=t", "user.email=t@t", "core.autocrlf=false")
+    command = ["git", "-C", str(folder), *(w for s in settings for w in ("-c", s))]
+    done = subprocess.run([*command, *words], check=True, capture_output=True)
+    return done.stdout.decode()
+
+
+def save(folder: Path, message: str) -> None:
+    """Commit everything, in a new repository if there is none."""
+    git(folder, "init", "-q")
+    git(folder, "add", "-A")
+    git(folder, "commit", "-qm", message)
 
 
 def test_an_android_app_gets_the_colours(home: Path, tmp_path: Path) -> None:
