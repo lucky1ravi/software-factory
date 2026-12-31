@@ -23,7 +23,7 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 1 | Ask before assuming | 2 | **Done** | |
 | 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
 | 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Done**, merged on 31 December | |
-| 4 | The product standard | 2, 3 | **In hand** since 31 December: you reviewed the list, and the analyst settles it for a new product | Everything after it hangs on what a product must have |
+| 4 | The product standard | 2, 3 | **In hand** since 31 December: you reviewed the list, the analyst settles it for a new product, and the Spec Critic checks how | Everything after it hangs on what a product must have |
 | 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
 | 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
@@ -228,8 +228,8 @@ step.
 
 Agents: 2, 3. State: **in hand** since 31 December, in small tasks. You reviewed the list on
 31 December, and it has 74 points now. The Product Analyst settles it for each new product, and a
-program refuses gaps. The other agents don't use it yet. The state of each task is in
-`docs/backlog.md`.
+program refuses gaps. The Spec Critic checks whether each point is settled truly. The agents
+after them don't use it yet. The state of each task is in `docs/backlog.md`.
 
 **Plan approved on 30 December.** `screens.md` says what every screen has. Nothing says what every
 **product** has. The analyst is even told to move what is "only added because other products have

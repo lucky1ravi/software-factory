@@ -17,8 +17,9 @@ cd "$(git rev-parse --show-toplevel)"
 at_once=${AT_ONCE:-10}
 without=
 if [ "${1:-}" = quick ]; then
-  without=tests/base/test_browser.py
   shift
+  # With files named, those run, and nothing is left out.
+  [ $# -gt 0 ] || without=tests/base/test_browser.py
 fi
 # Windows has its own kind of path for a folder that a container sees.
 native() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
