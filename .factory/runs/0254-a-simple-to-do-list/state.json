@@ -239,14 +239,21 @@
    "app": null
   }
  ],
- "position": 5,
- "status": "working",
+ "position": 6,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 34,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-31T06:36:28+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -2908,15 +2915,34 @@
    "limit_usd": 2,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T06:36:28+00:00",
+   "usd": 2.8616094,
+   "turns": 77,
+   "session": "341352a9-961e-4b52-89bf-a58424a0122e",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
-   "left": [],
-   "files": {},
+   "notes": [
+    "Decision: {\"title\": \"Can one person use a coupon without limits again and again?\", \"now\": \"A coupon is made either with an end date, total uses and one use per person, or with no limits until you switch it off. One without limits can be used again and again by the same person.\", \"why\": \"You asked for both options, but nobody told you this result. Someone could cancel and buy again with the same code every month, or take free days one after the other, and get SMS that you pay for.\", \"choices\": [{\"choice\": \"Keep it\", \"means\": \"The same person can use a coupon without limits many times, until you switch it off.\", \"change\": \"\"}, {\"choice\": \"Always once per person\", \"means\": \"Without limits still means no end and no total, but each person uses a code only once.\", \"change\": \"REQ-47, REQ-48: a coupon with no limits has no end date and no total uses, but each person can use it only once, as with a limited coupon. Update the Suggested lines and REQ-48.b, and add a check that a second use by the same person is refused.\"}], \"about\": [\"REQ-47\", \"REQ-48\"], \"screen\": \"coupons-new\"}",
+    "Decision: {\"title\": \"Should there be a ceiling on your total SMS and WhatsApp bill?\", \"now\": \"Each plan sets the most SMS and WhatsApp reminders a person can get in a day. There is no highest number for all users together.\", \"why\": \"You pay for each message. In the sample plans, Pro allows 10 of each a day for \u20b999 a month, so one busy user can get hundreds a month, and the bill grows with every user. Compare it with the prices of your sending service.\", \"choices\": [{\"choice\": \"Keep it\", \"means\": \"Only the plan limits count. You watch the total bill at the sending service yourself.\", \"change\": \"\"}, {\"choice\": \"Add a monthly ceiling\", \"means\": \"You set a highest number for all users. Above it, SMS and WhatsApp reminders stop until next month; other ways still go.\", \"change\": \"Add to REQ-49 a setting for the highest number of SMS and of WhatsApp reminders a calendar month, India time, for all users together. When it is reached, no more of that way are sent until the next month, other ways still go, and the super admin sees this on Overview. Say in the reminder settings and on the plan pages that this can happen. Add checks.\"}], \"about\": [\"REQ-24\", \"REQ-40\", \"REQ-49\"], \"screen\": \"plans\"}",
+    "Decision: {\"title\": \"May people on Free ask for SMS codes?\", \"now\": \"Anyone with an account can add a mobile number, also on Free, and gets a code by SMS. At most 5 codes a day go to one account and to one number.\", \"why\": \"You pay for each code, and anyone can sign up. Free includes no SMS or WhatsApp reminders, so a number has no use there yet.\", \"choices\": [{\"choice\": \"Keep it\", \"means\": \"People on Free can confirm a number before they buy. You pay for their codes.\", \"change\": \"\"}, {\"choice\": \"Only on plans with SMS or WhatsApp\", \"means\": \"On Free, no number can be added or changed. One that is saved stays and can be removed.\", \"change\": \"REQ-23, REQ-24, REQ-49: a phone number can be added or changed, and a code sent, only while the person's plan has more than 0 SMS or WhatsApp reminders a day. On other plans the settings say that the plan doesn't include them; a saved number stays, shows and can be removed. Add a check.\"}], \"about\": [\"REQ-23\", \"REQ-24\"], \"screen\": \"reminders-free\"}",
+    "Decision: {\"title\": \"How long do you keep accounts that nobody uses?\", \"now\": \"Unused accounts are kept, with their tasks, name, photo and history, until the person or you delete them.\", \"why\": \"You accepted this when only India's law was planned. Later you added Europe's GDPR, and keeping personal data without an end may not fit it. A lawyer should confirm.\", \"choices\": [{\"choice\": \"Keep them\", \"means\": \"Nothing is erased by itself. The lawyer looks at it before launch.\", \"change\": \"\"}, {\"choice\": \"Erase after 2 years unused\", \"means\": \"An email warns the person 30 days before. Payment records stay, and shared tasks stay with others as archived.\", \"change\": \"REQ-28 and the target Kept for: an account without a sign-in or a task change for 2 years, and without a paid plan, is erased as REQ-28 says, after an email warning 30 days before; signing in stops it. Payment records and archived shared tasks stay. Update REQ-26, REQ-54, the assumptions and the checks.\"}], \"about\": [\"REQ-28\", \"Kept for\", \"Assumptions\"], \"screen\": \"profile-delete\"}",
+    "Decision: {\"title\": \"Do buyers give an address or state for the invoice?\", \"now\": \"Buyers are not asked for an address or a state. The GST invoice shows only their email. Your accountant confirms the invoice before launch.\", \"why\": \"If the accountant needs one of them, the payment page changes and you keep more personal data. Asking now is cheaper than changing it after people have paid.\", \"choices\": [{\"choice\": \"Keep it\", \"means\": \"Only the email is on the invoice. You ask your accountant before the payment page is built.\", \"change\": \"\"}, {\"choice\": \"Ask for the state\", \"means\": \"Buyers choose their state before paying. It is on the invoice, and stays with the payment records.\", \"change\": \"REQ-42, REQ-46: the buyer chooses their Indian state or 'outside India' before the first payment, and the invoice shows it. Keep it with the payment records also after the account is deleted. Add it to personal data, REQ-26, REQ-27, REQ-28, REQ-53, REQ-54 and the assumptions, with checks.\"}, {\"choice\": \"Ask for name and full address\", \"means\": \"Buyers type more before paying. Both are on the invoice, and stay with the payment records.\", \"change\": \"REQ-42, REQ-46: the buyer enters a billing name and full address with state before the first payment, and the invoice shows them. Keep them with the payment records also after the account is deleted. Add them to personal data, REQ-26, REQ-27, REQ-28, REQ-53, REQ-54 and the assumptions, with checks.\"}], \"about\": [\"REQ-46\", \"REQ-42\", \"Assumptions\"], \"screen\": \"plan-buy\"}",
+    "Theme: {\"title\": \"Signing in\", \"about\": \"Creating an account, passwords, links by email, and your own sign-in.\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\", \"REQ-32\"]}",
+    "Theme: {\"title\": \"Tasks and dates\", \"about\": \"The two lists, due dates, overdue marks, and working without internet.\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\", \"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who sees a task, what they may do, and what happens when it ends.\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders\", \"about\": \"When they are sent, by which ways, ringing, phone numbers and daily limits.\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\", \"REQ-49\"]}",
+    "Theme: {\"title\": \"Plans and payments\", \"about\": \"Prices, limits, buying, renewing, refunds and GST invoices.\", \"requirements\": [\"REQ-40\", \"REQ-41\", \"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Coupons\", \"about\": \"What a coupon gives, its limits, and how people use it.\", \"requirements\": [\"REQ-47\", \"REQ-48\"]}",
+    "Theme: {\"title\": \"Running the app\", \"about\": \"Your dashboard, users, payments, notices and failed messages.\", \"requirements\": [\"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-38\", \"REQ-39\", \"REQ-51\", \"REQ-52\", \"REQ-61\"]}",
+    "Theme: {\"title\": \"Profile and privacy\", \"about\": \"Profile, deleting and downloading data, the privacy notice and legal duties.\", \"requirements\": [\"REQ-25\", \"REQ-26\", \"REQ-27\", \"REQ-28\", \"REQ-53\", \"REQ-54\", \"REQ-55\", \"REQ-56\", \"REQ-57\", \"REQ-58\", \"REQ-59\", \"REQ-60\"]}"
+   ],
+   "left": [
+    "The search at the top shows only the owner's name at a task that somebody shared, not the email. Two owners with the same name can't be told apart until you open the task.",
+    "Without internet, the message on a shared task says that you can go on changing and deleting tasks, also on a task that you may only view or that is archived. It means your own tasks, but it doesn't say so."
+   ],
+   "files": {
+    "04-prototype-review.md": "ae9d526c42421bf793a526c1996385c75e07958f321184f5e633ddccd61e59f5"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -3050,6 +3076,11 @@
    "at": "2026-12-31T04:30:10+00:00",
    "by": "lucky1ravi",
    "what": "sent gate-1 back to product-analyst"
+  },
+  {
+   "at": "2026-12-31T06:36:28+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
   }
  ],
  "pulls": {},

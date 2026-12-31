@@ -2,23 +2,11 @@
 
 ## Issues
 
-### 1. Blocker: A reminder rings although the person switched notifications off
-- About: REQ-21
-- Screen: reminders, tasks-ringing
-- Problem: REQ-21.i says that nothing rings for a person who switched notifications off. In the page code, "a reminder is due now" in the dark bar opens the ringing message without looking at that switch, at whether the super admin offers notifications, or at the connection, although a device without internet doesn't ring either. "Reminder settings" also keeps the text "A due reminder rings until you stop it" and the button "Allow notifications" after the switch is off, which is a promise that isn't true in that state (lesson L32).
-- Fix: Let "a reminder is due now" ring only while the person's notifications are on, offered and online, and otherwise say in a short message why nothing rings; while the switch is off, replace the text and the button under "This device" by "Notifications are off, so nothing rings here".
-
-### 2. Should fix: On a phone, the list of failed messages leaves out the user's email
-- About: REQ-52
-- Screen: messages
-- Problem: REQ-52 says that each failed message shows the user's email. The cards on a phone show only the name, and two sample users are both called Rohan Shetty. The email shows only after opening the message.
-- Fix: Put the email on a line of its own below the name on each card, as in "Users" and "Payments".
-
-### 3. Should fix: "Coming up" doesn't say by email whose shared task it is
-- About: REQ-6, REQ-5
-- Screen: tasks, task, shared-task
-- Problem: REQ-6 says that lists show the owner's email on tasks shared with you. "Coming up" on "My tasks" lists "Send the scanned property tax receipts…" among the person's own tasks with no owner at all, and the new list "Also coming up" shows only the owner's name.
-- Fix: In both lists, show the owner's name and, on a line of its own, the owner's email at each task that somebody else shared.
+### 1. Suggestion: The search at the top names the owner of a shared task without the email
+- About: REQ-6
+- Screen: tasks, shared
+- Problem: "Coming up" and "Also coming up" now show the owner's email, but the results of "Search all tasks" say only "Shared by" and the name. Two owners with the same name and the same task wording look alike there. Opening the result shows the email.
+- Fix: Add the owner's email on a line of its own to each shared task in the search results.
 
 ## Screens
 
@@ -58,6 +46,7 @@
 | reminders | in | REQ-21 to REQ-24 |
 | reminders-no-number | in | REQ-22, REQ-23 |
 | reminders-blocked | in | REQ-21 |
+| reminders-off | in | REQ-21, REQ-22 |
 | reminders-free | in | REQ-24, and the third comment: none on Free |
 | reminders-no-texts | in | REQ-49 |
 | plan | in | REQ-40, REQ-41, REQ-43, REQ-45 |
