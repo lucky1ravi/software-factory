@@ -10,7 +10,7 @@ from defusedxml import ElementTree
 from fastapi.testclient import TestClient
 from test_web import SCOPE, client, remote, service
 
-from factory.word import MIME, NAMESPACE, word_file
+from factory.word import MIME, NAMESPACE, Cover, word_book, word_file
 
 __all__ = ["client", "remote", "service"]
 W = f"{{{NAMESPACE}}}"
@@ -36,7 +36,8 @@ def paragraphs(data: bytes) -> list[tuple[str, str]]:
     """Every paragraph of a Word file with its style, table cells included."""
     with zipfile.ZipFile(io.BytesIO(data)) as packed:
         for name in packed.namelist():
-            ElementTree.fromstring(packed.read(name))
+            if not name.endswith(".png"):
+                ElementTree.fromstring(packed.read(name))
         root = ElementTree.fromstring(packed.read("word/document.xml"))
     found = []
     for one in root.iter(f"{W}p"):
@@ -85,6 +86,44 @@ def test_the_file_keeps_to_the_order_and_parts_that_word_asks_for() -> None:
     assert margins
     for side in ("top", "right", "bottom", "left", "header", "footer", "gutter"):
         assert f"w:{side}=" in margins[0]
+
+
+def test_every_numbered_list_starts_at_one() -> None:
+    with zipfile.ZipFile(
+        io.BytesIO(word_file("A", [], "1. a\n2. b\n\nx\n\n1. c"))
+    ) as f:
+        document = f.read("word/document.xml").decode()
+        numbering = f.read("word/numbering.xml").decode()
+    assert re.findall(r'<w:numId w:val="(\d+)"/>', document) == ["2", "2", "3"]
+    assert '<w:num w:numId="3">' in numbering
+
+
+def test_a_star_after_code_is_a_mark_and_not_italics() -> None:
+    text = "`GET /a`*; `POST /b`* and *this*"
+    assert paragraphs(word_file("A", [], text))[1][1] == "GET /a*; POST /b* and this"
+
+
+def test_a_formal_document_has_a_cover_contents_and_page_numbers() -> None:
+    history = [("0.1", "2026-12-01", "Architect", "Wrote it.")]
+    cover = Cover("Rooms", "Architecture", "M1", [("Version", "0.1")], history, "Draft")
+    data = word_book(cover, "# Parts\n\n## Server\n\n> Open.\n\n![Gone](x.png)")
+    found = paragraphs(data)
+    assert ("CoverTitle", "Architecture") in found
+    assert ("Cell", "Wrote it.") in found
+    assert ("Contents1", "1  Parts") in found
+    assert ("Contents2", "1.1  Server") in found
+    assert ("Heading2", "1.1  Server") in found
+    assert ("Note", "Open.") in found
+    # A picture that isn't there still leaves its words.
+    assert ("Normal", "Gone") in found
+    with zipfile.ZipFile(io.BytesIO(data)) as file:
+        document = file.read("word/document.xml").decode()
+        footer = file.read("word/footer1.xml").decode()
+    assert "Rooms · Draft" in footer
+    assert " PAGE " in footer
+    # Each line of the contents leads to its chapter.
+    for mark in re.findall(r'w:anchor="(\w+)"', document):
+        assert f'w:name="{mark}"' in document
 
 
 def test_the_app_hands_out_a_document_with_its_status(

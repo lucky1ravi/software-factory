@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating, database, health, providers, several
+from factory import creating, database, design_set, health, providers, several
 from factory import starter_update as starter_update_files
 from factory import together as together_files
 from factory import watch
@@ -687,6 +687,22 @@ def notice(options: argparse.Namespace) -> None:
         options.out.write_text(json.dumps(message), encoding="utf-8")
 
 
+def design_documents(options: argparse.Namespace) -> None:
+    """Write the four design documents of a run as Word files."""
+    factory = load_factory(options.home)
+    records = Records(options.records)
+    state = records.load(options.run_id)
+    titles = {name: spec.title for name, spec in factory.agents.items()}
+    found = design_set.of_run(records.folder(options.run_id), state, titles)
+    if not found:
+        raise RecordError("This run has no design yet. The Architect writes it.")
+    options.out.mkdir(parents=True, exist_ok=True)
+    for material in found:
+        for paper in design_set.design_set(material):
+            (options.out / paper.file).write_bytes(paper.data)
+            log.info("%s: %s topics are still open", paper.file, len(paper.open))
+
+
 def proposed(options: argparse.Namespace) -> None:
     """Remember the pull request of a finished change, and add it to the message."""
     text = options.address.read_text(encoding="utf-8").strip()
@@ -1106,6 +1122,10 @@ def parser() -> argparse.ArgumentParser:
     entry.add_argument("run_id")
     entry.add_argument("--link", required=True, help="where the person can act")
     entry.add_argument("--out", type=Path, default=here / "notice.json")
+
+    entry = add(design_documents, "design-documents")
+    entry.add_argument("run_id")
+    entry.add_argument("--out", type=Path, default=here / "design-documents")
 
     entry = add(wake, "wake")
     entry.add_argument("--outputs", type=Path)

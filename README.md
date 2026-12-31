@@ -128,6 +128,14 @@ On the app's **New request** page you can add requirement documents (Word, PDF, 
 
 Open any document of a run in the app and choose **Download as Word**. The file starts with its number, version, status, who prepared it and who approved it. For a PDF, save it as PDF from Word.
 
+**The four design documents.** Any request that has a design can be put together as four formal documents for a client: solution design, architecture, database design, and data protection and security. Each has a cover, its versions, who prepared, reviewed and approved it, contents and page numbers. The solution design shows the prototype's screens. A program makes them from what the agents wrote and adds no facts of its own. A topic that nobody has written about says "Still open" in its place, and the last chapter lists all of them.
+
+```
+python -m factory --records <folder> design-documents <run> --out <folder>
+```
+
+The contents have no page numbers until you right-click them in Word and choose **Update field**.
+
 ## Watching the app itself
 
 A monitor can ask `/api/health`. It answers without a sign-in and asks GitHub nothing.
