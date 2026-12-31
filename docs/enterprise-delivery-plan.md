@@ -575,13 +575,16 @@ that step 8 was to bring is therefore done here. Step 8 still makes the design i
   missing, and anything that the design doesn't have. This goes back every time. A chapter that is
   only thin goes back once. What is still thin then is on the run's list of open points.
 - **Promised means built.** What a document needs beyond the design (an alarm, an index, a job) gets a
-  number in `05-additions.md`. You see the list at Gate 2, and everybody who builds gets it.
+  number in `05-additions.md`. You see the list at Gate 2, and everybody who builds gets it. The Task
+  Planner gives every number one place: a task, the release or a person. The Builder reports on each,
+  the Verifier proves it, and the release plan names the rest. A program sends back what is missing.
 - **Drawings** of the parts, the steps and the data are made by a program from the agent's text.
   Pictures of the prototype's screens are added.
 - **Existing projects:** a request that already passed Gate 2 has no such documents. It gets them with
-  its next change of the design. A way to make them for older requests comes later in this step.
-- **Still to come in this step:** a button in the app to download the four files, once step 3 is
-  merged, because both change the app's screens.
+  its next change of the design, or at once: with **Write the documents** on the request's page, or
+  `/documents` on its issue. An approver may do that when the request waits at a gate or is finished.
+  If its tasks were planned already, what the documents add stands on the list of open points.
+- **In the app:** the request's page gives the four files together or one at a time.
 - **Done when:** you put the four next to a set that you consider good, and accept them.
 
 # Step 13b. The other documents, and all of them kept true
