@@ -234,17 +234,19 @@ def test_every_run_keeps_the_tools_and_prices_it_started_with(bench: Bench) -> N
 
 
 @pytest.mark.parametrize(
-    ("name", "cases", "points"), [("cases", 5, 20), ("decisions", 4, 9)]
+    ("name", "cases", "points"), [("cases", 6, 25), ("decisions", 4, 9)]
 )
 def test_the_test_documents_are_complete(name: str, cases: int, points: int) -> None:
     loaded = load_cases(FACTORY, AGENT_5, name)
     assert len(loaded.cases) == cases
     assert sum(len(case.right["known"]) for case in loaded.cases) == points
     for case in loaded.cases:
-        assert {"code-map.md", *FACTORY.agents[AGENT_5].needs} <= case.files.keys()
+        # A new product has no code yet. Its design is made for the starter kit.
+        today = "code-map.md" if "code-map.md" in case.files else "starter.md"
+        assert {today, *FACTORY.agents[AGENT_5].needs} <= case.files.keys()
         assert len(requirements(case.files["02-prd.md"])) >= 4
         # Nothing in them may give a decision away.
-        given = case.files["code-map.md"] + case.files["standards.md"]
+        given = case.files[today] + case.files["standards.md"]
         if name == "decisions":
             assert not re.search("S3|row-level|outbox|circuit|event_log", given)
 

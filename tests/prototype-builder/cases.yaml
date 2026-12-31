@@ -30,3 +30,9 @@ cases:
 
   - id: to-do # a new product with an owner's side, for which a client refused the first try
     base: ../../design-reviewer/common/to-do
+
+  # The same list after the factory got its list of what every product has: 27 of the 40
+  # requirements come from it, and a table says what the product leaves out.
+  - id: to-do-list-with-the-standard
+    base: ../../spec-critic/common/standard/to-do-list
+    uses: { product-standard.md: ../../spec-critic/common/standard/product-standard.md }

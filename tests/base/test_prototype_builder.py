@@ -386,7 +386,7 @@ Staff can do what was asked.
 """
 
 
-@pytest.mark.parametrize(("name", "count"), [("cases", 6), ("held-back", 3)])
+@pytest.mark.parametrize(("name", "count"), [("cases", 7), ("held-back", 3)])
 def test_the_test_documents_need_screens(name: str, count: int) -> None:
     cases = load_cases(FACTORY, AGENT_4, name).cases
     assert len(cases) == count

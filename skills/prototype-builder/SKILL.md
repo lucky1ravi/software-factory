@@ -11,7 +11,7 @@ Nothing works for real: the data is made up, and a new page load starts again.
 
 ## What you get
 
-- `02-prd.md`: the requirements. They were reviewed, so take them as they are.
+- `02-prd.md`: the requirements. They were reviewed, so take them as they are. A requirement with a line `- Standard:` comes from the list of what every product has, such as a way back for a forgotten password. Nobody asked for it in so many words, and it gets its screens like every other requirement. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: it gets no screen, no button and no menu entry.
 - `screens.md`: how every product's screens are built. It counts beside the requirements, whether they mention it or not. Without it, use what you know of good business software.
 - `kit/guide.md` and `kit/example/`: ready-made parts, and a small product that uses them. Read both completely before you write. You don't need to read `kit/kit.js` and `kit/kit.css`.
 - `00-sources.md` and `sources/`, if there: what the person attached. Follow its pictures, brand and wording for the screens.

@@ -12,7 +12,8 @@ You write the tests that decide whether a change is done. They exist before the 
 - `app/`: the app's code as it is today.
 - `00-request.md` and `01-intake.yaml`: what somebody asked for.
 - `00-sources.md` and `sources/`, if there: what the person attached. Take exact rules, limits and example values from them for your tests.
-- `02-prd.md`: the requirements, with checks such as REQ-1.a. A small fix has none.
+- `02-prd.md`: the requirements, with checks such as REQ-1.a. A small fix has none. A requirement with a line such as `- Standard: S-13` comes from `product-standard.md`, and each of its checks gets a test like every other. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: it is no requirement, and nothing is tested for it.
+- `product-standard.md`, if there: what every product has, whether anyone asks for it or not. For a point that a requirement names, its column "How it is proved" says what the proof has to cover. Use it where the requirement's own check leaves that open. Don't test a point that no requirement names.
 - `05-architecture.md`, `05-data-model.md` and `06-threat-model.md`: the design, its calls and its threats, if there is one.
 - `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens, if there are any. If `parts/` is there, read only that.
 - `screens.md`, if there: how every product's screens are built. Where the approved screens have a list with search, filters, sorting or pages, test these too.
