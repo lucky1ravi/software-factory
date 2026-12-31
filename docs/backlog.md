@@ -209,7 +209,6 @@ Found while building them:
   stays, about a feature the app doesn't use. Its tests that failed just after midnight, or
   when the machine and the app were in different time zones, are fixed. GitHub now runs its
   three sets of tests on every change.
-- Browser walks written by the Builder were never written by the real Claude.
 
 ## Found by the two-app trial of 29 December, not fixed
 
@@ -255,7 +254,7 @@ Still weak:
   one-time passwords never appear in the delivery log.
 - The checks refuse words such as "several" in a requirement, which often costs a second try.
 
-## Better prototypes: built on 30 December, not merged yet
+## Better prototypes (step 2): merged on 31 December
 
 You refused the prototype of request 254: a table of totals for the owner, lists without search or
 pages, "Sign out" as a menu item, no sign-in for users, shared tasks mixed with one's own. Now:
@@ -290,26 +289,65 @@ Known weak points:
 - Nobody has tried a prototype on a real phone, only at the size of one.
 - Request 254 itself has not been built again. That starts when you send it back at Gate 1.
 
-## The prototype's screens in finished apps (step 3): under way, not merged yet
+## The prototype's screens in finished products (step 3): built on 31 December, waits for your merge
 
-Built: the shared screen parts in the web and one-page starters with all their pages, sign-in
-included. All starters are in `starters/`, and the page **Starters** shows them. The
-Architect says for each page what happens when something goes otherwise, and the agents after
-it build, test and look for that.
+A finished product now looks and works like its approved prototype, and it also handles what the
+prototype doesn't show.
 
-Checked with the real Claude: the Builder made three pages from a prototype that shows only
-the normal way (`tests/builder/screens.yaml`). It passed all 17 hidden tests in each of three
-runs, for US$0.64 to 0.76. The Architect and the Verifier passed their cases too.
+- The web starter and the one-page starter have the prototype's parts as real code. All their own
+  pages are made from them, sign-in included. The server searches and sorts the lists.
+- `.factory/situations.md` says what people see when something goes otherwise. The Architect goes
+  through it for each page, and the agents after it build it, test it and look for it.
+- After a change, a program opens every page of the app on a computer and a phone. Then it makes
+  each page fail in 8 ways, such as no connection, a server that restarts or a sign-in that ended.
+  What it finds goes back to the Builder.
+- An app that exists keeps its look. The agents get the pictures of its real screens that its last
+  finished run took.
+- All starters are in `starters/`, and the page **Starters** shows them.
 
-Still to do:
+Checked with the real Claude, on a made-up product whose prototype shows only the normal way:
 
-- A program in the factory that makes an app fail on purpose and looks at what it shows.
-- Pictures of the real screens beside the prototype's, also for apps that exist already.
-- "Get starter fixes" tried on local copies of the five apps. Their old folder names still work.
-- One key for each action, so that a repeated call to a server does nothing twice.
-- The Test Designer and the Task Planner with the real Claude since the change.
-- "Forgot password" in the web starter needs a mail server, so nobody has tried it.
-- The Builder was tried only on the one-page starter, not yet on one with a server.
+- The Builder made three pages from it, once with the one-page starter and once with the starter
+  that has a server. It passed 17 of 17 hidden tests, and 30 of 31. The one miss was my mistake:
+  the test waited for a menu that this person doesn't have. I corrected the test, and the same work
+  passes it.
+- The product beside its prototype, with the same entries, 12 pictures of each. A reviewer who
+  didn't know which was which gave the same mark to 10 pairs and a higher one to the product in 2.
+  There the prototype drew a menu with only one page in it. It no longer does.
+- One small change on local copies of PropertyOS and smart-queue, which don't have our parts. Both
+  kept their look, and I tried their new page with no connection, slow answers and faults. In
+  smart-queue the first try showed a page of code while the server restarted. The Builder's
+  instructions were corrected, and a second try from the start was right. Nothing was sent to either.
+
+Checked without Claude:
+
+- 31 faults that I put in on purpose. The failure program found its 14 and the Builder's hidden
+  tests their 17, and neither reported anything on the good version.
+- The starter failing on purpose in Chrome, Firefox and Safari's engine, and in Chrome also at phone
+  size: 52 of 52 tries were fine each time. The product that the Builder made: 105 of 105 on a
+  computer, and the same at phone size.
+- Its list with 100,000 entries, beside another company with just as many: the server answers in 0.4
+  seconds or less. The result of a search is on the screen 0.8 seconds after the last letter. Nothing
+  of the other company shows up.
+- "Get starter fixes" on local copies of the five apps: all their page tests and server tests pass.
+  What they give to a browser stays the same, except that the style sheets of the one-page apps get
+  rules that no page uses.
+
+Not checked, or known to be weak:
+
+- No change of a real app has gone the whole way with this yet. Runs use it only after the merge.
+- The program signs in as the first admin. Pages that only other people see get no pictures there and
+  aren't made to fail. It makes pages fail at computer size only.
+- Bench Tracker's older pages have such faults: about 15 show a technical text, 6 load for ever and 7
+  say nothing when the sign-in ended. A run tells you, but repairs only what you ask for. Room
+  Booking has a sign-in of its own, so its pages aren't made to fail at all.
+- PropertyOS and smart-queue have no program that takes pictures or makes pages fail. Agents see
+  their screens only if you attach pictures to the request.
+- "Renew the screens", a new look for a whole app that exists, was never tried.
+- "Forgot password" needs a mail server, so nobody has tried it.
+- There is no part yet to choose one of very many, such as one of 2,000 people. Planned for step 9a.
+- On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the
+  screen.
 
 ## A gate is reviewed one thing at a time: built on 29 December
 
@@ -514,5 +552,5 @@ Most useful first.
   records branch on each look, which tens of thousands of runs would outgrow.
 - One search across everything. Each list has its own search only.
 - Enterprise products, gate by gate: `enterprise-delivery-plan.md`, rewritten and
-  approved on 30 December. Step 1 is built and step 2 is in test. Then comes step 3, the same screens
-  in finished products.
+  approved on 30 December, with your changes of 31 December. Steps 1 and 2 are done, and step 3 waits
+  for your merge. Then comes step 4, the product standard.
