@@ -85,7 +85,7 @@ export function Frame({ product, sign, line, places, now, find, top, foot, dark,
   const words = `${folded ? "Show" : "Hide"} the menu`;
   return (
     <>
-      <div className={`k-frame ${folded ? "slim" : ""}`} style={several ? undefined : { gridTemplateColumns: "1fr" }}>
+      <div className={`k-frame ${folds && folded ? "slim" : ""}`} style={several ? undefined : { gridTemplateColumns: "1fr" }}>
         {folds && (
           <nav className={`k-side ${dark ? "dark" : ""}`} aria-label="Main menu">
             <Logo product={product} sign={sign} line={line} />

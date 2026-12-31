@@ -584,14 +584,20 @@ class Engine:
     def _bring_up_to_date(self, state: RunState) -> None:
         """Give a run that began before a change what new runs get.
 
-        Only until the screens are approved: after that, nothing changes under a run.
+        The rules that it lacks come until somebody works with the approved screens,
+        the judge of the screens only before that approval. Later, nothing changes
+        under a run.
         """
-        if not any(one.name == FIRST_APPROVAL for one in state.route[state.position :]):
+        names = [one.name for one in state.route]
+        waits = FIRST_APPROVAL in names[state.position :]
+        if not waits and not _just_approved(state, names):
             return
         folder = self.records.folder(state.run_id)
         for path in self.workflow.shared:
             if not (folder / path.name).is_file():
                 shutil.copyfile(path, folder / path.name)
+        if not waits:
+            return
         steps = self.workflow.routes.get(state.type or "", ())
         judge = next((one for one in steps if one.name == DESIGN_JUDGE), None)
         if (
@@ -1586,6 +1592,12 @@ def _about_code(code: CodeOrder) -> list[str]:
             f"- all tests: {code.test}"
         )
     return lines
+
+
+def _just_approved(state: RunState, names: Sequence[str]) -> bool:
+    """Whether the screens are approved, and nobody has worked with them yet."""
+    gates = [at for at, name in enumerate(names) if name == FIRST_APPROVAL]
+    return bool(gates) and all(one.position <= gates[-1] for one in state.attempts)
 
 
 def _visible(run_folder: Path, part: str, task: str | None) -> dict[str, Path]:

@@ -52,7 +52,9 @@ async function signIn(page) {
   await page.getByLabel("Six-digit code").fill(code(shown.split(": ")[1].trim()));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "I have saved them" }).click();
-  await page.locator(MENU).first().waitFor();
+  // Whoever has only one page has no menu, but always their own account.
+  const account = page.getByRole("button", { name: /^Account of/ });
+  await account.or(page.locator(MENU)).first().waitFor();
 }
 
 /** Calls the app's own API as the person who is signed in. */
@@ -155,6 +157,8 @@ try {
     .locator("a")
     // Below its name can be how many wait there, and that is different every time.
     .evaluateAll((links) => links.map((a) => [a.getAttribute("href"), a.innerText.trim().split("\n")[0]]));
+  // Without a menu there is one page, and that's where the person is now.
+  if (!menu.length) menu.push([new URL(page.url()).hash || "#/", await page.locator("h1").first().innerText()]);
   const screens = [...menu, ...moreScreens];
   const names = new Set(["sign-in"]);
   // The list grows on the way: a list of things leads to one thing, and that one to its parts.

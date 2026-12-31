@@ -199,6 +199,26 @@ def test_a_new_tool_is_shown_at_gate_2(bench: Bench) -> None:
     assert RECORD in text
 
 
+def test_a_run_from_before_gets_new_rules_until_somebody_builds_on_its_screens(
+    bench: Bench,
+) -> None:
+    """A run can wait at Gate 1 for weeks. Its Architect still gets every rule."""
+    bench.play({}, changes=["design"])
+    bench.start()
+    bench.go()
+    rule = bench.records.folder(RUN) / "situations.md"
+    rule.unlink()
+    bench.people.approve(RUN, "gate-1", RAVI)
+    bench.one_step()
+    assert "situations.md" in bench.last_seen(AGENT_5)["files"]
+    # From here on, nothing changes under the run.
+    rule.unlink()
+    assert bench.go().step.name == "gate-2"
+    bench.people.approve(RUN, "gate-2", RAVI)
+    bench.one_step()
+    assert not rule.exists()
+
+
 def test_every_run_keeps_the_tools_and_prices_it_started_with(bench: Bench) -> None:
     bench.start()
     prices = bench.home / ".factory" / "prices.yaml"
