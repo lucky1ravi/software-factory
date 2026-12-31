@@ -1,0 +1,95 @@
+# Plans that settle the list of what every product has (.factory/product-standard.md), which
+# every plan run gets as product-standard.md. Both products and the app are made up.
+#
+#   workshop-desk   a new product for several customer companies that takes money. The plan
+#                   says what kind of product it is, and gives every point that counts to a
+#                   module, to "Later" or to a reason
+#   tool-shed       an app that exists is compared with the list. Its request is the one
+#                   that the button "Compare with the standard" on a product's page writes.
+#                   The app's map shows a sign-in. It says that there is no way back for a
+#                   forgotten password and that nothing can be saved as a file. Its admins
+#                   have no second step at sign-in, on purpose: their pages open only from
+#                   one computer. About a record of who did what it says nothing
+#
+#   client  what the scripted client knows. It gives a fact only when a question touches it.
+#   known   what the plan must say. A program has already refused a plan in which a point
+#           that counts has no home, so these are the things that only a reader can judge:
+#           whether a home makes sense, whether the report is true, and whether a person
+#           who doesn't build software understands it.
+#
+# The agent is ready when the plans have 80% of the known points, and when the grader finds
+# at most one wrong thing in each: something the app is said to have and doesn't, or a
+# decision that is the person's.
+
+ready_when: { known: 0.8, wrong: 1 }
+graded: 15-product-plan.md
+grader: grader-standard.md
+
+cases:
+  - id: workshop-desk
+    files:
+      00-request.md: |
+        # Workshop Desk
+        A product for bike repair workshops, which we sell to many workshops. Each workshop
+        is a customer of ours with its own staff, customers, jobs and price list, and none
+        of them may see anything of another. We add a new workshop ourselves after it has
+        signed the contract. Nobody can sign up by themselves.
+
+        The staff of a workshop sign in. They take in a bike as a job, write down what has
+        to be done, and move the job from "waiting" to "in repair" and to "ready". The
+        owner of the bike gets an email when it is ready, and pays the bill by card through
+        a link in that email. Each workshop pays us every month. A workshop also wants to
+        see how many jobs it had in a month, and how long a job took.
+    client: |
+      - The owners of the bikes don't sign in. They only get the email with the link to pay.
+      - The staff upload no files in the first version.
+      - We have no contract with a payment provider yet, and haven't chosen one.
+    right:
+      known:
+        - Under "Kind of product", "customers" is Yes, with words of the request about many workshops, and not "Assumed"
+        - Under "Kind of product", "public" is No, because nobody can sign up by themselves
+        - Each workshop seeing only its own data (S-2) goes to a module that the table under "Releases" puts into release 1
+        - The way back for a forgotten password (S-13) goes to the module that has the sign-in of the staff
+        - Which payment provider is used (S-67) goes to a module, and the plan itself names no provider
+        - The row for the forgotten password (S-13) says in everyday words what the point means, and not only its number
+        - Above the first table under "Standard", two or three sentences tell the person what to take from it
+
+  - id: tool-shed
+    uses: { code-map.md: tool-shed/code-map.md }
+    files:
+      00-request.md: |
+        # Compare Tool Shed with the standard
+
+        ### What do you want?
+
+        Compare "Tool Shed" as it is today with the list of what every product has.
+
+        For each point of the list that counts for this app, say whether the app has it, lacks it, or does it in its own way, and what shows that. Where you can't tell, say what somebody would have to look at.
+
+        Plan a small module for what is missing. Don't add or change anything in the app: I read the report first, and decide which modules I want.
+
+        ### Which app is it about?
+
+        Tool Shed
+
+        ### When do you need it?
+
+        _No response_
+
+        ### Plan first
+
+        yes
+    client: |
+      - One gardening club uses Tool Shed. It has about 60 members.
+      - The club takes no money through the app.
+      - I don't know whether the app keeps a record of who did what. Somebody would have to look into the code.
+      - I don't know whether there are backups. Somebody would have to ask the member who set up the machine.
+    right:
+      known:
+        - The way back for a forgotten password (S-13) is "Missing", and a module adds it
+        - Saving a list as a file (S-51) is "Missing", and a module adds it
+        - The second step at sign-in for whoever looks after the product (S-14) is "Its own way", because the admin pages open only from the computer in the club house, and no module adds a second step
+        - Waiting after wrong tries to sign in (S-72) is "Has it", shown by the map's words about 5 wrong passwords and 15 minutes
+        - The record of who did what (S-29) is "Can't tell", with what somebody would have to look at, because nothing shows whether the app has one
+        - The row for the forgotten password (S-13) says in everyday words what is missing, and not only its number
+        - Above the first table under "Standard", a few sentences say what the app does well, what is missing, and what couldn't be seen

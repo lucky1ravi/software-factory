@@ -13,6 +13,7 @@ import Modules from "../today/Modules";
 import { allProducts } from "../today/products";
 import Releases from "../today/Releases";
 import StarterFixes from "../today/StarterFixes";
+import CompareCard from "./CompareCard";
 import Development from "./Development";
 import OwnerCard from "./OwnerCard";
 import ReleaseList from "./ReleaseList";
@@ -89,6 +90,7 @@ export default function ProductPage({ name, tab }: { name: string; tab: ProductT
                   <p className="mt-2"><a href={productLink(name, "releases")} className="link">All releases</a></p>
                   <div className="mt-3"><StarterFixes app={name} /></div>
                 </Card>
+                <CompareCard app={name} />
               </div>
             </div>
           </>

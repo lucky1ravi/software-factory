@@ -11,13 +11,15 @@ import { useChoices } from "../flow/useChoices";
 import type { End } from "../flow/useEnd";
 import LookUp from "../run/LookUp";
 import { newPrototype, openAddress } from "../run/prototype";
+import BasicsStep from "./BasicsStep";
+import BasicStep from "./BasicStep";
 import DecideStep from "./DecideStep";
 import DetailsStep from "./DetailsStep";
 import FaultsStep from "./FaultsStep";
 import FinishStep from "./FinishStep";
 import LookStep from "./LookStep";
 import NumbersStep from "./NumbersStep";
-import { changes, faultsOf, isDecided, message, OWN, placeOf, record, rulesOf, start, stepsOf, whoCorrects, type Part } from "./picked";
+import { answersOf, asksOf, changes, faultsOf, isAnswered, isDecided, message, OWN, placeOf, record, rulesOf, start, stepsOf, whoCorrects, type Part } from "./picked";
 import { approved, reviewOf, sentBack } from "./ReviewPage";
 import { usePhone } from "./usePhone";
 
@@ -44,6 +46,9 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
   const orders = changes(review, picked);
   const count = orders.length;
   const point = part === "Decide" ? review.decisions[at] : undefined;
+  // A standard feature that needs a word from this person.
+  const asks = asksOf(review);
+  const ask = part === "Basic" ? asks[at] : undefined;
   const here = detail.steps.find((one) => one.kind === "gate" && one.state === "waiting");
   // The prototype stands beside what it can explain.
   const page = newPrototype(detail.documents);
@@ -54,6 +59,7 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
   useEffect(() => visit(now), [now]);
 
   const choose = (choice: number) => change({ decided: { ...picked.decided, [at]: choice === point?.choices.length ? OWN : choice } });
+  const answer = (choice: number) => change({ basics: { ...picked.basics, [at]: ask && choice === answersOf(ask).length ? OWN : choice } });
   const send = (decision: Omit<Decision, "seen">, end: End) => decide.mutate({ ...decision, seen }, { onSuccess: () => onSent(end) });
   const gate = actions.approve ?? "";
   const approve = (text: string) => send({ command: "approve", gate, text }, approved(detail));
@@ -67,6 +73,8 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
   const names: Record<Part, { label: string; count?: number }> = {
     Look: { label: page ? "Try the prototype" : "What it is about" },
     Decide: { label: "" },
+    Basics: { label: "Standard features", count: review.basics?.points.length },
+    Basic: { label: "" },
     Numbers: { label: "Numbers", count: review.targets.length },
     Faults: { label: before === 0 ? "Known faults" : fresh > 0 ? "New faults" : "Faults from before", count: fresh || before },
     Details: { label: points > 0 ? "Points to check" : "Small rules", count: points + rules },
@@ -74,19 +82,25 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
   };
   const stops = steps.map((one, place): Stop => {
     const changed = orders.some((order) => order.part === one.part && order.at === one.at);
-    const looked = one.part === "Decide" ? isDecided(picked, one.at) : picked.seen.includes(place);
+    // What the reviewer doubts has an answer from the start. It counts once a person saw it.
+    const answered = one.part === "Basic" && isAnswered(picked, one.at) && picked.seen.includes(place);
+    const looked = one.part === "Decide" ? isDecided(picked, one.at) : one.part === "Basic" ? answered : picked.seen.includes(place);
     return {
       ...names[one.part],
       ...(one.part === "Decide" && { label: review.decisions[one.at]!.title }),
+      ...(one.part === "Basic" && { label: asks[one.at]!.name }),
       href: reviewLink(id, place),
       state: !looked ? "open" : changed ? "changed" : "done",
     };
   });
-  const decided = review.decisions.filter((_, place) => isDecided(picked, place)).length;
+  const toDecide = review.decisions.length + asks.length;
+  const decided = review.decisions.filter((_, place) => isDecided(picked, place)).length + stops.filter((stop, place) => steps[place]!.part === "Basic" && stop.state !== "open").length;
 
   const view = {
     Look: () => <LookStep id={id} detail={detail} onOpen={setReading} />,
     Decide: () => <DecideStep review={review} at={at} picked={picked} prototype={prototype} onChange={change} onChoose={choose} />,
+    Basics: () => <BasicsStep review={review} linkTo={(place) => reviewLink(id, placeOf(review, "Basic", place))} />,
+    Basic: () => <BasicStep review={review} at={at} picked={picked} onChange={change} onChoose={answer} />,
     Numbers: () => <NumbersStep review={review} picked={picked} onChange={change} linkTo={(place) => reviewLink(id, placeOf(review, "Decide", place))} />,
     Faults: () => <FaultsStep review={review} picked={picked} prototype={prototype} onChange={change} onShow={show} />,
     Details: () => <DetailsStep review={review} picked={picked} onChange={change} />,
@@ -104,7 +118,10 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
       />
     ),
   }[part];
-  const later = Boolean(point) && !isDecided(picked, at);
+  const later = (Boolean(point) && !isDecided(picked, at)) || (Boolean(ask) && !isAnswered(picked, at));
+  let where = `Step ${now + 1} of ${steps.length}: ${stops[now]!.label}`;
+  if (point) where = `Decision ${at + 1} of ${review.decisions.length}`;
+  if (ask) where = `Standard features: question ${at + 1} of ${asks.length}`;
   return (
     <>
       <Flow
@@ -112,12 +129,12 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
         head={
           <>
             <p className="font-semibold">{here ? `Gate ${here.number}: ${here.label}` : "Review"}</p>
-            {review.decisions.length > 0 && <p className="text-sm text-mute">{decided} of {many(review.decisions.length, "decision")} made</p>}
+            {toDecide > 0 && <p className="text-sm text-mute">{decided} of {many(toDecide, "decision")} made</p>}
           </>
         }
         stops={stops}
         now={now}
-        where={point ? `Decision ${at + 1} of ${review.decisions.length}` : `Step ${now + 1} of ${steps.length}: ${stops[now]!.label}`}
+        where={where}
         tools={
           <Button look="quiet" onClick={() => setReading("")}>
             <Icon name="search" size={18} />
@@ -127,8 +144,8 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
         beside={phone}
         next={now === 0 ? "Start" : later ? "Decide later" : now === last - 1 ? "See the result" : "Next"}
         later={later}
-        choices={point ? point.choices.length + 1 : 0}
-        onChoose={choose}
+        choices={point ? point.choices.length + 1 : ask ? answersOf(ask).length + 1 : 0}
+        onChoose={ask ? answer : choose}
         error={decide.error}
         action={
           part === "Finish" && gate && (

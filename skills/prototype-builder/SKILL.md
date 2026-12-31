@@ -11,7 +11,7 @@ Nothing works for real: the data is made up, and a new page load starts again.
 
 ## What you get
 
-- `02-prd.md`: the requirements. They were reviewed, so take them as they are.
+- `02-prd.md`: the requirements. They were reviewed, so take them as they are. A requirement with a line `- Standard:` comes from the list of what every product has, such as a way back for a forgotten password. Nobody asked for it in so many words, and it gets its screens like every other requirement. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: it gets no screen, no button and no menu entry.
 - `screens.md`: how every product's screens are built. It counts beside the requirements, whether they mention it or not. Without it, use what you know of good business software.
 - `kit/guide.md` and `kit/example/`: ready-made parts, and a small product that uses them. Read both completely before you write. You don't need to read `kit/kit.js` and `kit/kit.css`.
 - `00-sources.md` and `sources/`, if there: what the person attached. Follow its pictures, brand and wording for the screens.
@@ -38,7 +38,7 @@ Read all files. Then design, before you write a page. Take your time here: this 
 
 There is no limit on the number of screens. A real product with an owner's side usually needs 25 to 50 entries with its states. A small change to an app needs only what it touches, and the pages around it.
 
-You may add what makes a page complete, such as a filter, a column, a key figure, a chart or "Undo". Don't add a new ability that nobody asked for, and above all nothing that costs money, collects more personal data or sends messages. Only the name and photo in a person's own profile are always allowed, because `screens.md` wants them. Where a page needs more than the requirements say, write one line under "What I chose".
+You may add what makes a page complete, such as a filter, a column, a key figure, a chart or "Undo". Don't add a new ability that nobody asked for, and above all nothing that costs money, collects more personal data or sends messages. Only the name and photo in a person's own profile are always allowed, because `screens.md` wants them. If the requirements keep no photo of people, in their own words or under "Out of scope", the profile shows the first letters of the name and offers nothing to upload: `kit.photo` with `none: true`. Where a page needs more than the requirements say, write one line under "What I chose".
 
 ## Build it
 

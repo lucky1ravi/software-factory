@@ -1,4 +1,8 @@
-"""Fixed checks on a product plan: every part is there, and the order can be built."""
+"""Fixed checks on a product plan: every part is there, and the order can be built.
+
+A plan whose run has the list of what every product has also settles that list: every
+point that counts gets one home. `factory.standard` reads how.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +15,15 @@ import yaml
 
 from factory.checks import CheckInput, Finding
 from factory.documents import part
+from factory.notes import ASSUMPTION
+from factory.standard import (
+    IN_A_RUN,
+    Standard,
+    assumed,
+    homes,
+    plan_problems,
+    read_standard,
+)
 
 PLAN, MODULES = "15-product-plan.md", "15-modules.yaml"
 # The plan approved before, and what was built since. The program gives both.
@@ -41,7 +54,8 @@ def check(given: CheckInput) -> list[Finding]:
     """Find problems in what the Product Planner hands over."""
     if given.answer["status"] != "done":
         return []
-    return [Finding("fix", text) for text in _problems(given.files)]
+    problems = [Finding("fix", text) for text in _problems(given.files)]
+    return problems or _notes(given.files)
 
 
 def score(right: Mapping[str, Any], answer: Mapping[str, Any]) -> dict[str, bool]:
@@ -49,9 +63,26 @@ def score(right: Mapping[str, Any], answer: Mapping[str, Any]) -> dict[str, bool
     return {"status": answer.get("status") == right.get("status", "done")}
 
 
+def _list(folder: Path) -> Standard | None:
+    """What every product has, if this run got the list. A plan from before has none."""
+    path = folder / IN_A_RUN
+    standard = read_standard(path) if path.is_file() else None
+    return standard if standard and standard.points else None
+
+
+def _notes(folder: Path) -> list[Finding]:
+    """What the plan takes for granted about the kind of product, for a person."""
+    standard, plan = _list(folder), folder / PLAN
+    if standard is None or not plan.is_file():
+        return []
+    lines = assumed(standard, plan.read_text(encoding="utf-8"))
+    return [Finding("note", f"{ASSUMPTION}{line}") for line in lines]
+
+
 def _problems(folder: Path) -> Iterator[str]:
     plan = folder / PLAN
     text = plan.read_text(encoding="utf-8") if plan.is_file() else ""
+    standard = _list(folder)
     for name in PARTS:
         if not part(text, name):
             yield f'{PLAN} needs text under "## {name}".'
@@ -61,7 +92,11 @@ def _problems(folder: Path) -> Iterator[str]:
     except (OSError, yaml.YAMLError, KeyError, TypeError) as error:
         yield f"{MODULES} can't be read: {error}"
         return
-    if not modules or len(modules) != len(data["modules"]):
+    # A look at an app that exists can find that it lacks nothing. Then the plan's
+    # table gives no point to a module, and there is no module to plan.
+    given = homes(text) if standard else None
+    complete = bool(given) and not any((given or {}).values())
+    if not (modules or complete) or len(modules) != len(data["modules"]):
         yield f"{MODULES} needs at least one module, and each id once."
     yield from _built(folder, text, modules)
     for name, module in modules.items():
@@ -70,6 +105,8 @@ def _problems(folder: Path) -> Iterator[str]:
             yield f'{PLAN} says nothing about {name} under "## Scope".'
     if modules and not any(one.get("release") == 1 for one in modules.values()):
         yield "No module is in release 1."
+    if standard:
+        yield from plan_problems(standard, text, modules, folder, PLAN, MODULES)
 
 
 def _built(folder: Path, plan: str, modules: Mapping[str, Module]) -> Iterator[str]:

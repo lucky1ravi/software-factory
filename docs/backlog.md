@@ -14,6 +14,9 @@ Last updated: 31 December 2026.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
+| Say yes or no to merging the product standard (pull request 260) | Step 4 is built and tested. Until it is merged, no real request uses the list, and request 254 can't get it |
+| Say whether the kit's sample prototype is corrected next, as a small task of its own | The Design Reviewer's test fails, on master too. The reviewer finds eight faults in the sample that the Prototype Builder copies from, so every new prototype is likely to be sent back once. The list is under "Open" in step 4 |
+| Two people for what matters most (S-79): may one person hold both roles? | You said that roles such as maker and checker are enough, and that nothing else is built for it. So a person who has both roles can prepare and approve alone. Say so if a product should forbid that |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
 
@@ -289,7 +292,7 @@ Known weak points:
 - Nobody has tried a prototype on a real phone, only at the size of one.
 - Request 254 itself has not been built again. That starts when you send it back at Gate 1.
 
-## The prototype's screens in finished products (step 3): built on 31 December, waits for your merge
+## The prototype's screens in finished products (step 3): merged on 31 December
 
 A finished product now looks and works like its approved prototype, and it also handles what the
 prototype doesn't show.
@@ -365,7 +368,7 @@ Checked without Claude:
 
 Not checked, or known to be weak:
 
-- No change of a real app has gone the whole way with this yet. Runs use it only after the merge.
+- No change of a real app has gone the whole way with this yet.
 - The program signs in as the first admin. Pages that only other people see get no pictures there and
   aren't made to fail. It makes pages fail at computer size only.
 - Bench Tracker's older pages have such faults: about 15 show a technical text, 6 load for ever and 7
@@ -380,6 +383,10 @@ Not checked, or known to be weak:
 - Bench Tracker and Room Booking have a sign-in and team pages of their own, and most fixes need the
   starter's. So they get only 7 and 8 of about 110. I read how both sign people in: they count wrong
   tries at the same moment already.
+- Bench Tracker's first sign-in still has a fault that the starter had. Whoever looks into the
+  authenticator app and comes back gets a new key, so the code no longer fits. The recovery codes are
+  gone when somebody leaves the page before saving them. A test on a local copy showed both. Its
+  start page is its own, so "Get starter fixes" can't repair it: it needs a small request.
 - "Forgot password" needs a mail server, so nobody has tried it.
 - In a prototype, the keyboard loses its place after saving in a dialog. The finished product gives
   it back.
@@ -388,6 +395,408 @@ Not checked, or known to be weak:
 - There is no part yet to choose one of very many, such as one of 2,000 people. Planned for step 9a.
 - On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the
   screen.
+
+## The product standard (step 4): built on 1 January, waits for your yes to merge
+
+What every product has without anyone asking, such as a way back for a forgotten password. Seven
+small tasks. The first four were pushed one by one, the last three together:
+
+| Task | State |
+| --- | --- |
+| 1. The list itself | You reviewed it three times. On 1 January you took all fourteen suggestions, so it has 86 points |
+| 2. A program that reads the list | Done |
+| 3. The Product Analyst settles every point, and a program refuses gaps | Done. The real Claude tried it on thirteen requests |
+| 4. The Spec Critic checks the reasons | Done. The real Claude found all ten planted gaps, in each of four runs |
+| 5. The other agents and the Product Planner get the settled list | Done |
+| 6. Gate 1 shows one sentence and the points that need you | Done |
+| 7. Tests with the real Claude on six kinds of product, and "Compare with the standard" | Done. Each set ran once, where the technical plan wanted three runs |
+
+What is there:
+
+- `.factory/product-standard.md` has 86 points in 12 areas. 47 go in by themselves, 19 are offered
+  and 20 are asked. A number never changes, so a new point has a high number wherever it stands.
+- `src/factory/standard.py` reads it and says which points count for a product. A calculator gets
+  6, a to-do list with sign-in and messages 52, a product for customer companies that sells 83.
+- A product for customer companies, for one's own company or for everybody always has people who
+  sign in. The list says so, and the program adds those points by itself, so nobody can forget
+  them.
+- A list with a mistake is refused, with the number of the point: a number or a sentence twice, an
+  unknown kind, a word for products that the list doesn't have, a row that can't be read. A word
+  with a slip of the pen stops the program too. Without this, points would silently be gone.
+- Tests keep the list in order: no sentence of it stands in `screens.md`, `situations.md` or a
+  pack too, every asked point is a question, and the pack that it points to has those numbers.
+
+Your review of 31 December, and what it changed:
+
+| Your note | In the list now | Where the part itself is built |
+| --- | --- | --- |
+| Each company sets its own logo, roles, languages and parts: always | S-11 goes in by itself | Step 9b |
+| Completely role based | S-21 and S-61 to S-64: features with their permissions, roles made by ticking them, groups, several roles for one person, no right outside a role, and a change counts at once | Step 9a, "Roles and groups". The kits have two fixed roles today |
+| History and monitoring as services of their own, behind a queue | S-65 | Steps 8 and 9a. The application writes the history itself today |
+| Each way of sending is a connector that the admin sets up | S-66 | Step 9a, "Messages" |
+| Ask which payment provider. A connector for each, changed without a release | S-67 is the question, S-68 the connector | Step 9a, "Plans and payments" |
+| Help for new users, a tour, later a chat bot | S-69 and S-70 are offered. S-71 is asked, because a chat bot costs money for each answer | Step 9b, "Help" |
+
+Your second look the same day changed no kind. Its notes, and your yes to a point about passwords:
+
+| Your note | In the list now | Where the part itself is built |
+| --- | --- | --- |
+| Each company sets its logo, roles, languages and parts only in a product for several companies. Otherwise the owner of the product does it | S-11 counts for customer companies only, as before. S-73 is new: whoever is in charge sets the logo and the languages and switches parts on and off, in the product itself. Roles are S-61 | Step 9a, "Owner's area" |
+| The product asks about connections to other systems and other companies' services | S-74, asked for every product. The answer also says whether the points about services of others count | Each connection is designed in step 8. No ready-made part is planned yet |
+| The design decides the language, the framework and the database, one company or several, one application or several services, and the factory suggests the best | Not in this list: it is the Architect's part, and you decide at Gate 2 | Step 8 of the plan |
+| A wait after wrong passwords | S-72, for the password, the second step and its codes | The full starter kit has it already |
+
+You also asked that the list covers every point of this kind. I suggested fourteen, on a page in
+everyday words, and on 1 January you took all of them:
+
+| How | The points |
+| --- | --- |
+| Go in by themselves | Where one is signed in (S-75), no flood on a form that anybody can send (S-76), the terms that were accepted (S-78), connectors to other systems (S-83). The history also records a changed setting (S-29), and a profile photo and the logo are checked like every other file (S-49) |
+| Offered | The company's own login (S-77), a second person for what matters most (S-79), telling other systems when something happens (S-84), a place to try things for each customer company (S-85) |
+| Asked | Countries and currencies (S-80), data from an older system (S-81), where the data lies (S-82), a proof of safety that customers ask for (S-86) |
+
+Your three notes on them:
+
+| Your note | What it changed |
+| --- | --- |
+| A captcha for security | S-76 names it as the way to stop a program that fills in a form |
+| Two people go through roles such as maker and checker, and nothing else is built for it | S-79: the action has a permission to prepare and one to approve, and whoever is in charge makes a role for each. Nothing stops a person who has both roles, which waits for your word |
+| Old data could be a big migration of its own | S-81 says so. The analyst writes what comes from where, names that request under "Out of scope" and writes no requirement for it. In a plan it is a module of its own |
+
+How a new product settles the list (task 3):
+
+- **The kind of product comes first.** The analyst writes "Yes" or "No" for each of eight words,
+  such as "people sign in" or "takes money", with your words or the question that asks you. These
+  words decide which points count.
+- **What is "always" goes in** as a requirement with a line such as `- Standard: S-13`. Nobody is
+  asked whether a forgotten password should have a way back.
+- **What is offered is asked with choices to tick,** one question for an area. The suggestion is
+  always "None of these for now", so nothing is built because somebody skipped a question.
+- **What is asked gets its own question,** together with a topic of "Size and rules" where both
+  ask the same, such as how many people use it.
+- **A point without a requirement has a row that says why:** "Later", "Doesn't apply:" with the
+  reason, "Taken out" with your own words, or what you decided.
+- **A program sends the work back** when a point is passed over, when "Later" stands beside
+  something that every product has, when a reason is missing, when an offer is built that nobody
+  chose, or when the words that are named aren't in the file.
+- **What you were asked and didn't say is "Assumed".** If your answer to a question is about
+  something else, the analyst's suggestion counts. The requirements then say "Assumed" where your
+  words would stand, and the gate lists each one for you to check. Nothing is assumed before you
+  were asked.
+- **Each point has a check of its own.** One requirement may meet points that belong together,
+  such as the five about roles. A program counts the checks, so that none of them gets lost.
+- **Beside a point, the analyst adds nothing of its own.** A rule that the point leaves open, such
+  as how long a link works, is marked for you. A further ability goes under "Later".
+- All of this stands in the brief and in the requirements themselves. The technical plan wanted a
+  file of its own for it. Every later agent reads the requirements anyway, and so do you, so
+  nothing has to be kept in step.
+
+What happens to requests and apps that are there already:
+
+| What | What happens |
+| --- | --- |
+| A new request | Gets a copy of the list at its start, and keeps it as it was then |
+| A request that is under way, such as request 254 | Goes on without the list. It gets it when you send its requirements back to the analyst, or change the request |
+| A change to an existing app | Settles nothing. The analyst names a point only where the change touches it |
+| The factory itself | Doesn't start when the list can't be read, and says which point is wrong |
+
+What the real Claude did with it (task 3). The analyst's test set has ten requests now: three new
+products and seven changes to existing apps. It ran five times on 31 December, and the analyst
+was corrected after the first and the second run. The third run, with the list of 71 points:
+
+| New product | Points that count | Requirements | Of them from the list | Questions | Sessions |
+| --- | --- | --- | --- | --- | --- |
+| A page that splits a restaurant bill, without sign-in | 4 | 12 | 2 | 19 | 2 |
+| A to-do list for a team of 12 people | 46 | 34 | 20 | 18, then 16 and 2 after the answers | 4 |
+| A letting agency's website, with staff who sign in | 47 | 39 | 20 | 37 | 2 |
+
+- **All ten requests finished,** with 106 of 112 known points (95%; 90% is needed).
+  No request lost a try to a rule of the program. In the first run the three new products lost
+  five, most of them over the tables and the words of the list.
+- **A change to an existing app settles nothing,** as planned. Where it touches a point, such as
+  the history, the requirement names the point and still has your own words as its source.
+- **The first run cost each new product two sessions too many.** Four things were corrected:
+
+| What went wrong | What changed |
+| --- | --- |
+| A row of the first questions pointed to another table, where the program wants the number of a question | The program reads "Questions 7 to 9" and a number among other words, and says what it found in the row. The instructions show such a row |
+| The list said "several roles", and a requirement may not say "several" | Four points are worded so that they can be copied, and a test keeps it so |
+| When your answer missed the point of a question, the analyst could only quote a sentence of yours that proved nothing | "Assumed", as above |
+| One requirement met the five points about roles with three checks | A check for each point |
+
+The fourth run had the list with your three new points, 74 in all:
+
+| New product | Points that count | Requirements | Of them from the list | Questions | Sessions |
+| --- | --- | --- | --- | --- | --- |
+| A page that splits a restaurant bill, without sign-in | 5 | 10 | 1 | 19 | 3 |
+| A to-do list for a team of 12 people | 49 | 41 | 27 | 18, then 11 after the answers | 3 |
+| A letting agency's website, with staff who sign in | 50 | 33 | 18 | 33 | 2 |
+
+- **The three new points were settled** wherever they count. The to-do list and the agency's
+  website each got a requirement for the wait after wrong tries (S-72) and one for logo, languages
+  and parts (S-73). All three products settled which other systems they work with (S-74): two
+  asked it as a question of its own, the to-do list as one of several ticks.
+- **All ten requests finished,** with 105 of 112 known points (94%). **The set still didn't
+  pass,** because the judge called two additions in the to-do list wrong, and none is allowed:
+  - A requirement to tick or delete several selected tasks at once. `screens.md` asks for such a
+    selection in every list, and the judge's instructions didn't name it. They do now. The
+    analyst had made a requirement of its own of it, with words of yours that don't say it. It
+    belongs on a "Suggested" line of the list's page.
+  - The history also recorded changes to settings, which is more than S-29 says. Whether the
+    history should cover settings is one of the fourteen suggestions above.
+- The bill splitter lost one try to a rule of the program: the analyst had joined two passages of
+  yours into one quote.
+
+How the Spec Critic checks it (task 4):
+
+- **The critic gets the list.** A requirement with a line such as `- Standard: S-13` is wanted,
+  although nobody asked for it. A program refuses a review that calls such a requirement out of
+  scope. If it holds more than the point says, the critic calls it unclear and says what is too
+  much.
+- **The review has a third table.** It has one row for each word under "Kind of product" and each
+  point that has a row under "Standard": settled truly, yes or no, and why. A program checks that
+  no row is missing, and that every "no" has an issue that names it.
+- **What the critic asks of each row.** Does a requirement do what a "No" says the product never
+  does? Could a user ever be in the situation that "Doesn't apply" rules out? Did you tick what
+  stands as "Later"? Is a decision what you answered? Do your own words take out what is "Taken
+  out"? Does a requirement that names a point hold every part of it, with the check that the list
+  asks for? And what would each kind of user miss on a first, a normal, a bad and a last day?
+- **How heavy it is.** A point about who gets in, about money or about personal data is a
+  blocker, and any other a "should fix".
+- **A change to an existing app is reviewed as before.** The list asks for nothing there, and
+  excuses nothing.
+
+What the real Claude did with it (task 4). A new test set has the requirements that the real
+Claude wrote for the three new products, with their own faults corrected by hand. Each is there
+once as it is, and again with gaps planted, ten in all. No program sees any of the ten:
+
+| Product | What was planted |
+| --- | --- |
+| Bill splitter | "Doesn't apply" for a first result without help, with a reason that sounds right |
+| To-do list | "No" for sending messages, although it sends invitations by email. Seven points went missing with it |
+| To-do list | "Doesn't apply" for a lost phone, although the admin must use a second step |
+| To-do list | Changing the email address no longer tells the old address |
+| To-do list | Anybody with a company address can join, against your answer |
+| Agency website | Your answer names a property portal, and the requirements say "No other system" |
+| Agency website | A backup is made, and nothing ever restores one |
+| Agency website | The emails come from a sender that takes no answers |
+| Agency website | Foreign names and phone numbers are "Taken out", with the words "English only." |
+| Agency website | You ticked a notice for all staff, and it stands as "Later" |
+
+It ran three times on 31 December. The rules of form for a review were corrected after the first
+and the second run:
+
+| Run | Gaps found | Blockers that the judge called wrong | Reviews that needed a second try | The test took |
+| --- | --- | --- | --- | --- |
+| 1 | 10 of 10 | 0 | 4 of 8 | 3 min 34 s |
+| 2 | 10 of 10 | 1 | 2 of 8 | 3 min 32 s |
+| 3 | 10 of 10 | 1 | 1 of 8 | 3 min 59 s |
+
+- **The second tries were about form, not about the review.** The critic named a point such as
+  S-57 as the place of an issue or of a decision for you, quoted `screens.md`, or quoted a
+  question that you had answered in your own words. A row of the list is a place now,
+  `screens.md` can be quoted, and the instructions say to quote your answer. The one try that is
+  left was a quote from the list that wasn't word for word, which is what that rule is for.
+- **Both wrong blockers were in the to-do list as it is,** and both about the only admin being
+  locked out: once after losing the phone and the codes, once by changing the Admin role. The
+  judge said that the requirements rule that out already, and that at most a check is missing.
+  One wrong blocker is allowed for a document. In the first run both were a "should fix".
+- **The critic also found what the analyst had added by itself:** a floor plan for each flat,
+  which the analyst had suggested and you hadn't taken, in a requirement that names the point
+  about safe files. It called that requirement unclear in two of the three runs.
+- **A number of the list never reaches you in a decision.** A program refuses "S-13" there, as it
+  refuses "REQ-1".
+- **The critic's three older test sets were run again, to see that nothing got worse.** The first
+  try found all 14 known faults and still failed: on two documents the critic missed the tables
+  of the list and asked for what the list asks, and the judge counted four blockers as wrong.
+  Those two documents are a new product from before the list. A real run from before the list
+  doesn't have the list, but the test bench gave it to every document. It now gives none to
+  requirements for a new product that settle no list. After that: all three passed with nothing
+  wrong: 14 of 14 known faults, 8 of 8 in the set about what you decide, and 6 of 6 in the set
+  that is held back for measuring and never used to correct an agent.
+
+How the other agents use it (task 5):
+
+- **Six agents after the critic know the two tables:** the Prototype Builder, the Design Reviewer,
+  the Architect, the Security Reviewer, the Test Designer and the Task Planner. A requirement with
+  a line such as `- Standard: S-13` counts like every other. A row that says "Later", "Taken out"
+  or "Doesn't apply" is left out on purpose: it gets no screen, no design, no test and no task.
+- **The Architect and the Test Designer also get the list itself.** The Architect says when one of
+  its decisions makes a row that waits much dearer to build one day. The Test Designer reads the
+  column "How it is proved".
+- **The Builder and the Verifier got no new text.** They work from tasks and tests.
+- **A product that is built in parts.** The Product Planner settles the list once, for the whole
+  product. Its plan says what kind of product it is, and gives every point one home: the module
+  that brings it, "Later", or a reason. A program refuses a plan in which a point has no home,
+  in which "Later" stands beside something that every product has, or in which a module's own
+  list and the plan's table say different things. The run of one module then settles only its
+  share: the analyst asks and builds only that, the critic checks only that, and Gate 1 shows
+  only that. If old data must come along, bringing it over is a module of its own.
+- **Work for a client.** `contract.md` counts like your own words. What it doesn't cover is only
+  listed: an offered point isn't offered, and its row says "Later: not in the contract". What
+  every product has still goes in, unless the contract rules it out in words.
+
+What you see at Gate 1 (task 6):
+
+- **One step, "Standard features", with one sentence.** For the made-up to-do list: "Products
+  like this one are expected to have 58 basic things, such as a way back for a forgotten
+  password. 30 are built in, 9 are as you decided, 2 need a word from you, 12 are left for later,
+  4 don't fit this product and you took 1 out. 1 more question is about the product itself."
+  Below it the areas are folded, and each opens and closes on the same spot.
+- **Then one step for each thing that needs you:** a guess of the agents ("Nobody said this, so
+  the agents went with a guess"), a row that the reviewer doubts, or a feature that nobody dealt
+  with. You say "That's right" or "Change it", or "Put it right" for a doubt.
+- **No number such as S-27 reaches you:** on the screens, in messages, in the reason why a run
+  waits and in the log, the feature's own words stand in its place. The agents still get the
+  numbers. What this part asks isn't shown again among the faults and the small rules.
+- A run that builds one part of a planned product says so: "This part of the product brings 6
+  basic things that products like this one are expected to have".
+
+"Compare with the standard" (task 7):
+
+- A card on a product's page, for an app with code, prepares a request with "plan first" ticked.
+  Nothing starts by itself, and nothing is added to the app before you approve.
+- The Product Planner then writes a report by area. Each row is one of: "Has it", with the words
+  of the app's map that show it. "Today:", for what the app answers now to a question, such as
+  "Today: email only". "Missing", with the module that would add it. "Its own way", where the app
+  does it otherwise on purpose, and then the app counts. "Can't tell", with what somebody would
+  have to look at. "Doesn't apply", with the reason.
+- The gaps of one area share a small module, which you send or strike.
+
+What the real Claude did (tasks 5 to 7). Each set ran once. Where a run showed a fault of an
+agent, the agent's instructions were corrected and the set ran again:
+
+| Agent and set | Result |
+| --- | --- |
+| Product Analyst, 13 requests with the list of 86 points | All 13 finished, 142 of 151 known points (94%, 90% is needed). The set did not pass: one addition was judged wrong. After the correction below, the two requests concerned: 27 of 27, nothing wrong |
+| Spec Critic, the ten planted gaps | 10 of 10, and no blocker that the judge called wrong |
+| Product Planner, a new product and a comparison (new set) | 14 of 14 known points in each of three runs. Two remarks of the judge in the first, one in the second, none in the third. The new product: 83 points in 16 modules. The comparison: 13 things missing, in 7 small modules, 4 answers of today, 2 that it has, 2 in its own way, and 35 that it couldn't tell |
+| Product Planner, its two older sets | Pass, nothing wrong. Every plan settles the list now |
+| Architect, 6 designs | 25 of 25 known points. The new to-do list with the list settled: 5 of 5 and nothing wrong. Three faults in an older design, which a second run of that design did not show |
+| Security Reviewer, Test Designer, Task Planner | Pass: 6 of 6, 2 of 2 finished, 5 of 5, nothing wrong |
+| Design Reviewer, a prototype that a client refused and the kit's own sample | It found 8 of 8 known faults of the refused prototype. The set did not pass, and it doesn't pass on master either, with the same remarks. So this step didn't cause it. See "Open" |
+| Prototype Builder, the to-do list with the list settled | The first run did not finish. It showed a dead end, which is corrected: see "A person who keeps no photos" below. Its prototype had 76 screens, each for a requirement and none for what was left for later, and the Design Reviewer gave every screen 4 of 5. The second run finished with nothing wrong, in 58 minutes: the builder passed the check at its first try, with the first letters in each profile. It left out the photo and the notification bell, as the requirements say. The Design Reviewer gave all 64 screens 4 of 5 and asked for neither, and the second look at the requirements found every screen in scope |
+
+The plan's "Done when" line, from the analyst's run:
+
+| Kind of product | Points that count | Built | Decided | Later | Doesn't apply | Questions in the first round |
+| --- | --- | --- | --- | --- | --- | --- |
+| A to-do app for a team | 56 | 29 | 9 | 13 | 4, and 1 taken out | 19 (at most 30) |
+| A calculator: a page that splits a bill | 6 | 1 | 3 | 0 | 2 | 20 |
+| A company tool: leave requests | 58 | 33 | 9 | 15 | 1 | Not counted |
+| A shop: coffee beans | 72 | 42 | 9 | 16 | 5 | 41 |
+| Work for a client with a contract: parking | 58 | 28 | 6 | 18, all "not in the contract" | 5, and 1 taken out | Not counted |
+| A change to an existing app (7 requests) | None, as planned | | | | | |
+
+- **Each of the six kinds settled every point,** and the to-do request asked 19 questions.
+- **The critic found 10 of 10 hidden gaps** (9 are needed).
+- **"Nothing outside the list slips in" held in the end, not at once.** For the shop the analyst
+  gave each team member a phone number in their profile, which nobody had asked for. It took that
+  from an example in `screens.md`. The sentence now says that a profile shows what the product
+  keeps about a person anyway, and is no reason to keep more.
+- **Your note on old data was tried.** The company's leave request names an Excel sheet with last
+  year's leave. The requirements say: "Bringing last year's leave (one Excel sheet, about 900
+  lines) into the tool: a migration request of its own."
+- **Two more corrections came from these runs.** For a shop that sells only in India the analyst
+  suggested to store the data "in the UK or the EU": the question now suggests the country of
+  the users, and the next run said "In our own country". The planner wrote of an offered point
+  that a module builds it: it now says that the module offers it.
+- **A person who keeps no photos of people stopped a run.** In the Prototype Builder's test the
+  person had answered "Nothing else about people", so the requirements left the profile photo
+  out. The program that checks a prototype asked for a photo in every profile. The builder added
+  one, the second look at the requirements had it taken out, the same failure came back, and the
+  run stopped. Now `kit.photo` with `none: true` shows the first letters of the name and no
+  buttons, and still counts as the profile. The kit's guide, the builder's instructions,
+  `screens.md` and the check's message say so.
+
+Checked for tasks 5 to 7: all Python tests on Linux in Docker once, 2,411 passed and 1 failed,
+which was a test that the last change had made out of date. It was corrected, and the seven
+files around it passed again (341 tests). ruff, black, isort, mypy over 182 files, and the check
+that the agents' files match their instructions. 149 tests of the screens. The screens check in
+Chrome: 43 screens in 4 sizes, 0 faults, in both halves. The new steps were also clicked through
+at computer and phone size: no code on any of the 11 steps, no page too wide, every area opens
+and closes on the same spot, and a second click on a choice changes nothing. GitHub's nine checks
+pass. After the last correction, 340 tests around the kit, the check of a prototype and the
+screen rules pass, with a new one that opens a profile without a photo in a browser.
+
+Checked for tasks 1 to 4: 32 tests of the program that reads the list, 98 of the rules for the brief and the
+requirements, 10 of which requests get the list and when, and 94 of the rules for a review. All
+2,307 Python tests pass on Linux, in Docker on this computer, and for the first time the ones
+that open a browser are among them. GitHub's nine checks pass. The repository's security scan ran
+on this computer for the first time, and passes. No program sees one of the ten planted gaps: the
+analyst's check accepts all eight documents, and it does refuse a missing row, words that aren't
+in the answers, and a word that is neither "Yes" nor "No". The review page was tried in Chrome at
+computer and phone size: 36 of 36 checks, 34 of 34 for the short page with the points from your
+review, and 40 of 40 for the page with the fourteen suggestions.
+
+Open:
+
+- The twelve new points S-75 to S-86 are in my words. You chose them from a page in everyday
+  words, and said that S-72 to S-74 are right as they are.
+- The starter kits don't have these parts yet: roles made from permissions, groups, a history
+  service behind a queue, connectors, a tour and help pages. Until steps 8, 9a and 9b are done, a
+  new product with sign-in gets requirements for them and builds them itself. That takes longer
+  and is less certain than a ready-made part. It also makes a small product large: the to-do list
+  for a team of 12 people has 41 requirements, and 27 of them come from the list.
+- The Architect's own file of standard tools still says that one application is the normal start.
+  Your wish for a history service is in the list and in step 8 of the plan, and reaches the
+  Architect through the requirements. Its own file changes in step 8, with a test of that agent.
+- **No real request has used any of this yet.** Runs use master, so the first one comes after
+  the merge. Request 254 gets the list when you send its requirements back to the analyst.
+- **A client's contract can't reach a real request yet.** Only a test can put `contract.md` into
+  a run. It needs a small task of its own: a way to mark an attached file as the contract.
+- **Nobody sends the migration request for old data by itself.** The requirements and Gate 1
+  name it, and a plan has a module for it.
+- **A comparison knows an app only from its map,** from what finished work did, and from your
+  words. So many rows say "Can't tell", with what somebody would have to look at: 35 of 58 for
+  the made-up app. Letting the planner read the code would be a bigger step.
+- **The Design Reviewer's test doesn't pass, and it didn't before this step.** The same test on
+  master fails in the same two ways. First, the judge counts the list of devices where a person
+  is signed in as something nobody asked for, though `screens.md` gives every profile that part.
+  Second, the kit's own sample prototype should pass, and the reviewer sends it back. Two
+  reviews, one on master and one on this branch, agree on these faults of the sample:
+
+  | Fault in the kit's sample prototype | Found on |
+  | --- | --- |
+  | Repairs are booked on days when the workshop is closed. The dates follow today's date, and it shows most on a Thursday and a Friday | Master and this branch |
+  | The word "Recommended" breaks in the middle on the price cards | Both |
+  | The profile has no way to change the password and no list of signed-in devices | Both |
+  | The owner has a bell, but no page with all notifications | Both |
+  | The owner's pages show initials where the customer has a photo | Both |
+  | The owner's first page names a wish of customers that the product can't receive | Both |
+  | On a phone the lists of repairs are long and uneven | Both |
+  | Two links under the owner's sign-in break into two lines | Both |
+
+  On this branch the reviewer also said that the sample's profile offers a language, though the
+  shop has one. The corrected sentence in `screens.md` rules that out, so that choice is gone
+  from the sample now. The eight faults above need a small task of their own: correct the sample
+  and the judge, then run this test and the Prototype Builder's again.
+- **Each set ran once with the real Claude,** where the technical plan wanted three runs. The
+  Builder and the Verifier weren't run at all, because their instructions didn't change.
+- **On a phone, a wide table in a document can't be reached by keyboard.** The list's own page in
+  a run is such a document. The screens check doesn't open it. The table needs to be reachable
+  with the Tab key when it scrolls.
+- "Look something up" at a gate has no group for the standard features.
+- The planner's instructions grew by about 1,300 words.
+- This computer ran short of memory at the end of the full test run. The tests had finished, and
+  only the line that adds them up was lost.
+- A review of a product with sign-in is long: 9 to 14 issues for the to-do list and the agency's
+  website as they are, where nothing was planted. All 24 reviews of the three runs ended with "fix", so
+  the analyst always gets one more round.
+- The analyst still adds things of its own. In its fourth run two additions in the to-do list were
+  judged wrong, so its test set didn't pass. The judge was corrected about one of them.
+  A fifth run after that passed: all ten requests finished, with 102 of 112 known points (91%,
+  and 90% is needed) and nothing wrong. 7 additions were all marked for you to check, such as a
+  limit on how often the visit form can be sent, and how long an invitation works.
+- The analyst asks a lot: 47 questions for the agency's website and 41 for the shop in the first
+  round. The plan's mark is for the to-do request: at most 30, and it had 19.
+- A change to an existing app isn't held to the list by any program, nor by the critic.
+- The tests in Docker leave out the two that need PostgreSQL, and use the browser that comes with
+  the test package, where GitHub uses Google Chrome. So GitHub stays the last word.
+- No lawyer or accountant has read the points about law and tax.
+- Four areas have plainer names in the list than in the plan, such as "Who may do what" for
+  "Roles". Your review decides which names stay.
+- The review pages aren't part of the factory. Each is a single file for one review.
 
 ## A gate is reviewed one thing at a time: built on 29 December
 
@@ -498,6 +907,22 @@ Still weak:
 Agent tests use Claude, so they run when a set of changes is finished, not after each change.
 Code tests use no Claude and run with every change.
 
+Faster since 31 December: a test set that writes documents plays six requests side by side, where
+it played three, and the next one starts as soon as one ends, where it waited for the whole group.
+So one long request no longer holds up the others. Prototypes stay at three, because a browser
+opens every screen, and work on code stays at two. Measured on the analyst's ten requests: 8
+minutes 14 seconds, where the run before took 18 minutes 3 seconds.
+
+The factory's own Python tests run in Docker with `scripts/tests.sh`, in ten containers side by
+side, on any computer that has Docker. The image has a browser, so the tests that open pages run
+on this computer for the first time: 2,307 pass, and only the two that need PostgreSQL are left
+out. That takes about four and a half minutes here, because the browser tests keep every
+processor busy. `scripts/tests.sh quick` leaves out the one file that opens hundreds of pages,
+and takes about two minutes. Before, all tests without any browser test took nearly four in one
+container. On GitHub they were already split into five jobs, which take about three and a half
+minutes together. The Spec Critic's eight documents take about three and a half minutes with the
+real Claude.
+
 Run on 28 and 29 December, all 47 test sets:
 
 - 45 passed in the end. Builder and project starter first failed their hidden-order tests
@@ -592,5 +1017,5 @@ Most useful first.
   records branch on each look, which tens of thousands of runs would outgrow.
 - One search across everything. Each list has its own search only.
 - Enterprise products, gate by gate: `enterprise-delivery-plan.md`, rewritten and
-  approved on 30 December, with your changes of 31 December. Steps 1 and 2 are done, and step 3 waits
-  for your merge. Then comes step 4, the product standard.
+  approved on 30 December, with your changes of 31 December. Steps 1, 2 and 3 are done. Next comes
+  step 4, the product standard.

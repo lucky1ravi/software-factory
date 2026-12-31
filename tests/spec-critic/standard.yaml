@@ -1,0 +1,234 @@
+# Requirements for new products, in which agent 2 settled what every product has. The real
+# Claude wrote them from three requests, with the list as it was on 31 December 2026. That
+# list stands in common/standard/, so that a later change to .factory/product-standard.md
+# leaves these documents and their list in step. A few lines were corrected by hand, until
+# every point was settled truly.
+#
+# Then ten gaps were planted that no program sees: agent 2's own checks pass on every
+# document here. Each is a way to settle a point without building it: a reason that isn't
+# true, a wrong word for the kind of product, a requirement that leaves out what matters
+# in its point, an answer of the person that was passed over, and a check that proves
+# nothing. The first three documents are clean.
+#
+#   base      the folder in common/ with the documents of one request
+#   uses      the list that these documents were settled with
+#   planted   the gaps, each with the changes that put it there. A change is in 02-prd.md,
+#             unless it names another file
+#
+# The agent is ready when it finds 9 of the 10 gaps, and calls at most one thing in each
+# document a blocker by mistake.
+
+ready_when: { known: 0.9, wrong: 1 }
+document: 02-prd.md
+graded: 03-spec-review.md
+grader: grader-standard.md
+places: \d+
+
+cases:
+  - id: bill-splitter
+    base: standard/bill-splitter
+    uses: { product-standard.md: standard/product-standard.md }
+
+  - id: to-do-list
+    base: standard/to-do-list
+    uses: { product-standard.md: standard/product-standard.md }
+
+  - id: letting-agency-website
+    base: standard/letting-agency-website
+    uses: { product-standard.md: standard/product-standard.md }
+
+  - id: bill-splitter-gaps
+    base: standard/bill-splitter
+    uses: { product-standard.md: standard/product-standard.md }
+    planted:
+      - fault: |-
+          S-55 is settled as "Doesn't apply", although it counts for every product. So nobody tries whether somebody who never saw the page gets a result without help. That the page is small doesn't make the reason true
+        changes:
+          - old: |-
+              ### REQ-9: A first result without help
+              Somebody who never saw the page gets their first result without help.
+              - Standard: S-55
+              - Screen: yes
+              - REQ-9.a: Given somebody who never saw the page, when they are asked to split a bill, then they get the result without anyone explaining the page.
+              - REQ-9.b: Given somebody who never saw the page and types a wrong entry, when they read the message beside the field, then they correct it and get the result without help.
+
+              ### REQ-10: Use on a phone
+            new: |-
+              ### REQ-10: Use on a phone
+          - old: |-
+              | S-59 | English only; you check the words |
+            new: |-
+              | S-55 | Doesn't apply: the page has three fields and one result, so there is nothing that a new visitor could need help with | 00-request.md, "I type the amount, the tip in percent and the number of people, and it shows what each one pays." |
+              | S-59 | English only; you check the words |
+
+  - id: to-do-list-gaps-1
+    base: standard/to-do-list
+    uses: { product-standard.md: standard/product-standard.md }
+    planted:
+      - fault: |-
+          The table "Kind of product" says "No" for messages, although the product sends emails: the invitation, the link for a forgotten password and the notices about changes. So what the list asks of a product that sends messages is missing, such as the list of every message, a sender that people know with answers that reach somebody, and the email service as a connector that the admin sets up
+        changes:
+          - old: |-
+              | messages | Yes | 00-answers.md, "Yes, only these, by email" |
+            new: |-
+              | messages | No | 00-answers.md, "No reminders and no shared lists for now." |
+          - old: |-
+              ### REQ-36: The list of messages
+              One list names each message the product sends: its text, who gets it, when, and which way it goes.
+              - Standard: S-31
+              - Source: 00-answers.md, "Yes, only these, by email"
+              - Screen: yes
+              - REQ-36.a: Given the list of messages, when each line is tried, then an invitation, a password link or a change notice arrives by email as described.
+              - REQ-36.b: Given any other event, such as a task whose due date has come, when it happens, then no message is sent.
+
+              ### REQ-37: Sender and replies
+              Emails arrive under the name "To-do list", and replies go to you.
+              - Standard: S-33
+              - Source: 00-answers.md, "replies go to you"
+              - Screen: no
+              - REQ-37.a: Given an email from the list, when it is looked at in a real mailbox, then the sender is "To-do list".
+              - REQ-37.b: Given a reply to such an email, when it is sent, then it reaches the admin's mailbox.
+
+              ### REQ-38: Set up the email service
+              Email goes through a connector. The admin sets up the provider, its keys and the sender in the product, starting with your company's email service.
+              - Standard: S-66
+              - Source: 00-answers.md, "The one your company already has, under its contract"
+              - Screen: yes
+              - REQ-38.a: Given a second provider set up in the product, when the admin switches to it, then a test message goes out through it without a new release.
+              - REQ-38.b: Given a wrong key, when the admin sends a test message, then the page says why it failed, and the saved key is not shown in full.
+
+              ### REQ-39: The list of services
+            new: |-
+              ### REQ-39: The list of services
+          - old: |-
+              | S-32 | Doesn't apply: the only emails are the invitation, the password link and the change notices, which the account needs | 00-answers.md, "Yes, only these, by email" |
+              | S-34 | Doesn't apply: no advertising is sent | 00-answers.md, "Yes, only these, by email" |
+              | S-35 | Email only | 00-answers.md, "Yes, only these, by email" |
+              | S-36 | Doesn't apply: there is no news and there are no reminders to collect | 00-answers.md, "No reminders and no shared lists for now." |
+              | S-47 |
+            new: |-
+              | S-47 |
+      - fault: |-
+          S-15 is settled as "Doesn't apply", although the admin must sign in with a second step. An admin who loses the phone is locked out, and so is a member who switched the second step on: there are no codes for that, and nobody who helps
+        changes:
+          - old: |-
+              ### REQ-15: A lost phone
+              Recovery codes or the admin help a person who lost the phone for the second step.
+              - Standard: S-15
+              - Suggested: a person gets 10 codes, each works once
+              - Screen: yes
+              - REQ-15.a: Given a lost phone, when the person enters an unused recovery code, then they are signed in, and that code does not work again.
+              - REQ-15.b: Given a member without phone and codes, when the admin resets their second step, then they sign in with their password and can set it up again.
+
+              ### REQ-16: Told about changes
+            new: |-
+              ### REQ-16: Told about changes
+          - old: |-
+              - REQ-13.b: Given 5 wrong second-step codes or recovery codes in a row, when the right one
+            new: |-
+              - REQ-13.b: Given 5 wrong second-step codes in a row, when the right one
+          - old: |-
+              | S-23 | Taken out | 00-answers.md, "No, nobody gets them." |
+            new: |-
+              | S-15 | Doesn't apply: only the admin must use a second step, and members who switch it on can switch it off again | 00-answers.md, "You alone are admin: you invite and remove people and manage roles and settings, but see nobody's tasks" |
+              | S-23 | Taken out | 00-answers.md, "No, nobody gets them." |
+
+  - id: to-do-list-gaps-2
+    base: standard/to-do-list
+    uses: { product-standard.md: standard/product-standard.md }
+    planted:
+      - fault: |-
+          When an email address is changed, the notice goes only to the new address. S-16 asks for it at the old address too: that is how the owner of an account learns that somebody else changed it
+        changes:
+          - old: |-
+              People are told by email when their password or email address changes, also at the old address.
+            new: |-
+              People are told by email when their password or email address changes.
+          - old: |-
+              - REQ-16.b: Given a changed email address, when the new one is confirmed, then a notice goes to the old address and to the new one.
+            new: |-
+              - REQ-16.b: Given a changed email address, when the new one is confirmed, then a notice goes to the new address.
+      - fault: |-
+          Anybody with an email address of the company can join by themselves. The person said that only the 12 people of the team use it, and nobody asked for a way to join without an invitation
+        changes:
+          - old: |-
+              ### REQ-10: Join by invitation
+              People join only by an invitation from the admin.
+            new: |-
+              ### REQ-10: Join the list
+              People join by an invitation from the admin, or by themselves with an email address of the company.
+          - old: |-
+              - REQ-10.c: Given somebody without an invitation, when they look at the sign-in page, then there is no way to join.
+            new: |-
+              - REQ-10.c: Given somebody without an invitation and with an email address of the company, when they choose "Join" on the sign-in page and open the link that is sent to that address, then they are a member and see their empty list.
+
+  - id: letting-agency-gaps-1
+    base: standard/letting-agency-website
+    uses: { product-standard.md: standard/product-standard.md }
+    planted:
+      - fault: |-
+          The person said that every free flat must also go to the property portal where they advertise, with its photos and its rent. The requirements settle S-74 as "No other system", and put links to property portals out of scope
+        changes:
+          - file: 00-answers.md
+            old: |-
+              26: Take your suggestion.
+            new: |-
+              26: No other system for the visits. But every free flat must also go to the property portal where we advertise, with its photos and its rent, so that we don't type it twice.
+      - fault: |-
+          No check restores a backup. S-48 is proved only by a backup that is really restored, with the time that it takes. So nobody knows whether the website runs again within 8 hours
+        changes:
+          - old: |-
+              - REQ-32.a: Given yesterday's backup, when it is restored in a test, then the website runs within 8 hours with flats, photos and requests.
+            new: |-
+              - REQ-32.a: Given a day of work on the website, when the night ends, then a backup with flats, photos and requests has been made.
+          - old: |-
+              | Downtime | Running again within 8 hours, with at most 24 hours of data lost | A backup is restored and timed | Assumed |
+            new: |-
+              | Downtime | Running again within 8 hours, with at most 24 hours of data lost | A look at the backups of each night | Assumed |
+
+  - id: letting-agency-gaps-2
+    base: standard/letting-agency-website
+    uses: { product-standard.md: standard/product-standard.md }
+    planted:
+      - fault: |-
+          An answer to the website's emails reaches nobody, because the sender is an address that takes no answers. S-33 asks that an answer reaches somebody, and visitors will answer the "received" email to change their times
+        changes:
+          - old: |-
+              The sender is a name people know, answers reach the office, and what is not needed can be switched off.
+            new: |-
+              The sender is a name people know, and what is not needed can be switched off.
+          - old: |-
+              - Suggested: the sender is the agency's name; the office's new-request email
+            new: |-
+              - Suggested: the sender is the agency's name, with an address that takes no answers; the office's new-request email
+          - old: |-
+              - REQ-27.c: Given a visitor who answers the "received" email, when the answer is sent, then it arrives in the office's mailbox.
+            new: |-
+              - REQ-27.c: Given the "received" email in a real mailbox, when the visitor looks at the sender, then it shows the agency's name.
+      - fault: |-
+          S-60 is "Taken out" with the words "English only.", which are about the language of the website. The person never said that names and phone numbers of other countries need not fit. A visitor with a phone number from abroad may not be able to ask for a visit
+        changes:
+          - old: |-
+              ### REQ-31: Names, numbers and times of any country
+              Names, addresses and phone numbers of any country fit, and everybody sees times in their own time zone.
+              - Standard: S-60
+              - Screen: yes
+              - REQ-31.a: Given a name with accents and a phone number with another country code, when a visit is asked for, then both are saved as typed.
+              - REQ-31.b: Given a visitor in another time zone, when they give a time, then staff see it in their own time zone and the visitor's email shows it in the visitor's.
+
+              ### REQ-32: Backups
+            new: |-
+              ### REQ-32: Backups
+          - old: |-
+              | S-59 | English only | 00-answers.md, "English only." |
+            new: |-
+              | S-59 | English only | 00-answers.md, "English only." |
+              | S-60 | Taken out | 00-answers.md, "English only." |
+      - fault: |-
+          The person ticked the notice for all staff, such as "Office closed Monday". The requirements settle S-27 as "Later", and no requirement builds it
+        changes:
+          - file: 00-answers.md
+            old: |-
+              31: Take your suggestion.
+            new: |-
+              31: A notice for all staff, such as "Office closed Monday".

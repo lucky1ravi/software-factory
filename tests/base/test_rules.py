@@ -160,7 +160,14 @@ def test_each_agent_sees_only_its_own_inputs(bench: Bench) -> None:
     bench.start()
     bench.go()
     files = bench.last_seen("spec-critic")["files"]
-    assert files == ["00-request.md", "01-intake.yaml", "02-prd.md", "screens.md"]
+    assert files == [
+        "00-request.md",
+        "01-intake.yaml",
+        "02-prd.md",
+        # What every product has: the critic judges requirements that name its points.
+        "product-standard.md",
+        "screens.md",
+    ]
 
 
 def test_the_map_of_the_right_app_reaches_the_agents(bench: Bench) -> None:

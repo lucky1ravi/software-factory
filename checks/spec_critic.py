@@ -13,6 +13,7 @@ from factory.checks import CheckInput, Finding
 from factory.documents import (
     ANSWERS,
     ATTACHED,
+    POINT,
     PRD,
     SPOKEN,
     WRITTEN,
@@ -26,6 +27,7 @@ from factory.documents import (
     was_replaced,
 )
 from factory.pages import read_report
+from factory.standard import IN_A_RUN, KIND, POINTS
 
 REVIEW, PROTOTYPE_REVIEW = "03-spec-review.md", "04-prototype-review.md"
 BUILDER = "prototype-builder"
@@ -33,6 +35,10 @@ MOST_SUGGESTIONS = 3
 TITLE = re.compile(r"^### (\d+)\. (Blocker|Should fix|Suggestion): (\S.*)$")
 ID = re.compile(r"REQ-\d+")
 SCOPES = ("in", "out", "unclear")
+# Whether a word or a point of the list is settled truly.
+TRUE = ("yes", "no")
+# How every product's screens are built. Like the list, it is in the run to be quoted.
+SCREENS = "screens.md"
 
 
 @dataclass(frozen=True)
@@ -42,6 +48,7 @@ class Issue:
     number: str
     kind: str
     body: str
+    title: str = ""
 
     @property
     def must_be_fixed(self) -> bool:
@@ -88,7 +95,11 @@ def _of_requirements(given: CheckInput) -> Iterator[str]:
         yield from _lines(issue, given.files)
     names = [item.name for item in requirements(prd)]
     covered = {i for issue in issues if issue.must_be_fixed for i in issue.ids}
-    yield from _table(part(text, "Scope") or "", "requirement", names, covered)
+    scope = part(text, "Scope") or ""
+    yield from _table(scope, "requirement", names, covered)
+    if (given.files / IN_A_RUN).is_file():
+        yield from _never_out(scope, prd)
+        yield from _settled(part(text, POINTS), prd, issues)
     yield from _form(given.answer, issues)
     yield from _decide(given.answer, prd, ())
 
@@ -130,7 +141,7 @@ def _issues(text: str) -> Generator[str, None, list[Issue]]:
         if title is None:
             yield f'"{heading}" must look like: ### 1. Blocker: What is wrong'
         else:
-            issues.append(Issue(title[1], title[2], body))
+            issues.append(Issue(title[1], title[2], body, title[3]))
     suggestions = sum(not issue.must_be_fixed for issue in issues)
     if suggestions > MOST_SUGGESTIONS:
         yield f"{suggestions} suggestions are too many. Keep {MOST_SUGGESTIONS}."
@@ -148,13 +159,28 @@ def _about(issue: Issue, prd: str) -> Iterator[str]:
         if not issue.field(name):
             yield f'Issue {issue.number} needs a line "- {name}: ...".'
     known = {item.name for item in requirements(prd)}
-    for place in filter(None, issue.field("About").split(",")):
-        ids = set(ID.findall(place))
-        if not (ids <= known if ids else part(prd, place.strip()) is not None):
+    rows = _listed(prd)
+    for raw in filter(None, issue.field("About").split(",")):
+        place, ids = raw.strip(), set(ID.findall(raw))
+        if ids <= known if ids else place in rows or part(prd, place) is not None:
+            continue
+        if by := _met_by(prd, place):
+            # Which requirements an issue covers is read from this line.
             yield (
-                f'Issue {issue.number}: "{place.strip()}" is neither a requirement '
-                f"nor a heading in {PRD}."
+                f'Issue {issue.number}: "{place}" has no row in {PRD}. It is met by '
+                f"{by}, so give the requirement."
             )
+        else:
+            also = f', nor a row under "{KIND}" or "{POINTS}"' if rows else ""
+            yield (
+                f'Issue {issue.number}: "{place}" is neither a requirement nor a '
+                f"heading in {PRD}{also}."
+            )
+
+
+def _met_by(prd: str, point: str) -> str:
+    """The requirements that name this point of the list."""
+    return ", ".join(one.name for one in requirements(prd) if point in one.standard)
 
 
 def _lines(issue: Issue, folder: Path) -> Iterator[str]:
@@ -164,7 +190,8 @@ def _lines(issue: Issue, folder: Path) -> Iterator[str]:
         yield f'Issue {issue.number} needs a line like: - Line: {PRD}, "exact words"'
     for name, words in lines:
         attached = ATTACHED.fullmatch(name)
-        known = name == PRD or SPOKEN.fullmatch(name) or attached
+        ours = name in (PRD, IN_A_RUN, SCREENS)
+        known = ours or SPOKEN.fullmatch(name) or attached
         if not known or not (folder / name).is_file():
             yield f"Issue {issue.number}: {name} isn't a file that you can quote."
             continue
@@ -210,6 +237,68 @@ def _table(
             yield f'{name} is "{scope}", so it needs a blocker or a "should fix".'
 
 
+def _never_out(table: str, prd: str) -> Iterator[str]:
+    """What the list asks for is wanted, although no person said it."""
+    asked = {item.name: item.standard for item in requirements(prd) if item.standard}
+    for row in table_rows(table):
+        if len(row) == 3 and row[1].lower() == "out" and row[0] in asked:
+            yield (
+                f'{row[0]} can\'t be "out": it names {asked[row[0]][0]} of '
+                f"{IN_A_RUN}, and the list asks for that. If it holds more than the "
+                'point says, call it "unclear", and say in an issue what is too much.'
+            )
+
+
+def _listed(prd: str) -> list[str]:
+    """The words and the points of the list that the requirements settle in a row."""
+    words = [row[0] for row in table_rows(part(prd, KIND) or "") if row]
+    rows = table_rows(part(prd, POINTS) or "")
+    points = [number for row in rows if row for number in POINT.findall(row[0])]
+    return list(dict.fromkeys([*words, *points]))
+
+
+def _settled(table: str | None, prd: str, issues: Sequence[Issue]) -> Iterator[str]:
+    """Each word and each point that the requirements settle is judged by itself."""
+    names = _listed(prd)
+    if not names:
+        return
+    if table is None:
+        yield (
+            f'{REVIEW} needs a table under "## {POINTS}": one row for each word under '
+            f'"{KIND}" and each point under "{POINTS}" in {PRD}, with "yes" or "no", '
+            "and why."
+        )
+        return
+    judged = [row for row in table_rows(table) if len(row) == 3]
+    counts = Counter(row[0] for row in judged)
+    for name in names:
+        if counts[name] != 1:
+            yield (
+                f'{name} is {counts[name]} times in the table under "## {POINTS}", '
+                "not once."
+            )
+    for name in sorted(counts.keys() - set(names)):
+        yield (
+            f'"{name}" is in the table under "## {POINTS}", but {PRD} settles no '
+            "such word or point."
+        )
+    open_issues = [issue for issue in issues if issue.must_be_fixed]
+    for name, true, why in judged:
+        if true.lower() not in TRUE or not why:
+            yield f'{name} under "## {POINTS}" needs "yes" or "no", and a reason.'
+        elif true.lower() == "no" and not any(_names(i, name) for i in open_issues):
+            yield (
+                f'{name} is "no" under "## {POINTS}", so it needs a blocker or a '
+                '"should fix" that names it.'
+            )
+
+
+def _names(issue: Issue, name: str) -> bool:
+    """Whether an issue speaks of this word or point. S-1 is not S-13."""
+    text = f"{issue.title}\n{issue.body}"
+    return re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text) is not None
+
+
 def _decide(
     answer: Mapping[str, Any], prd: str, screens: Sequence[str]
 ) -> Iterator[str]:
@@ -221,12 +310,17 @@ def _decide(
         )
     known = {item.name for item in requirements(prd)}
     topics = {row.topic for row in targets(prd)}
+    # A point of the list can need a person as much as a requirement: one that a row
+    # settles, and one that a requirement meets.
+    met = (point for one in requirements(prd) for point in one.standard)
+    listed = {*_listed(prd), *met}
+    also = f', nor a row under "{KIND}" or "{POINTS}"' if listed else ""
     for number, one in enumerate(answer.get("decide") or [], 1):
         for place in one["about"]:
-            if place not in known | topics and part(prd, place) is None:
+            if place not in known | topics | listed and part(prd, place) is None:
                 yield (
                     f'Decision {number}: "{place}" is neither a requirement, nor a '
-                    f"topic under Targets, nor a heading in {PRD}."
+                    f"topic under Targets, nor a heading in {PRD}{also}."
                 )
         screen = one.get("screen")
         if screen and screen not in screens:

@@ -16,8 +16,8 @@ function mine(_, d) {
 }
 /* A person's own profile, the same for a customer and for the owner. */
 const profile = (id, me, does) => kit.photo({ name: me.name, photo: me.photo, do: does }) + "<hr class=\"rule\">" + kit.form({
-  id, values: { name: me.name, phone: me.phone, language: me.language || "English" },
-  fields: [[{ name: "name", title: "Name" }, { name: "phone", title: "Phone", free: true }], { name: "language", title: "Language", type: "select", options: ["English", "Deutsch"] }],
+  id, values: { name: me.name, phone: me.phone },
+  fields: [[{ name: "name", title: "Name" }, { name: "phone", title: "Phone", free: true }]],
   after: () => button({ title: "Save", look: "main", form: id }), save: (v) => { Object.assign(me, v); kit.toast("Your profile is saved"); return false; },
 });
 const myNews = (_, d) => kit.head({ title: "Notifications", text: "What happened with your bikes.", acts: [{ title: "Mark all as read", icon: "check", do: "seenAll" }] })

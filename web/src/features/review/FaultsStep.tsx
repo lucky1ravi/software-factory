@@ -18,8 +18,11 @@ interface Props {
 /** What a text says, without its signs and the number of the task. */
 const plain = (text: string) => text.replace(/^T-\d+: /, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
+/** The reports of a fault as a person reads them. What the agents wrote goes back to the agents. */
+const reportsOf = (fault: Fault) => (fault.plain?.length ? fault.plain : fault.texts);
+
 /** Whether the agents' own words say more than the title and the text under it. */
-const saysMore = ({ texts, title, more }: Fault) => texts.length > 1 || plain(texts[0]!) !== plain(title + more);
+const saysMore = (fault: Fault) => fault.texts.length > 1 || plain(reportsOf(fault)[0]!) !== plain(fault.title + fault.more);
 
 /** Faults that are still in. What the reviewer wants put right is ticked already. */
 export default function FaultsStep({ review, picked, prototype, onChange, onShow }: Props) {
@@ -59,7 +62,7 @@ export default function FaultsStep({ review, picked, prototype, onChange, onShow
               {/* Two faults can look like one to a program, so a person sees this without opening it. */}
               {fault.also.map((words) => <span key={words} className="line-clamp-3 pl-5 group-open:hidden">Also: {words}</span>)}
             </summary>
-            {fault.texts.map((text) => <p key={text} className="mt-1 pl-5">{text}</p>)}
+            {reportsOf(fault).map((text) => <p key={text} className="mt-1 pl-5">{text}</p>)}
           </details>
         )}
       </div>

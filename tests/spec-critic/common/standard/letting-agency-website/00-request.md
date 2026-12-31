@@ -1,0 +1,1 @@
+We are a small letting agency with about 60 flats. I want our own website where people find a free flat and ask for a visit, without making an account. Today everyone phones us, and we answer the same questions all day.

@@ -61,7 +61,7 @@ SIZES = (
     ("dark", 1100, 900, "dark"),
 )
 # As many as the longest made-up review has. A higher number opens its last step.
-STEPS = 7
+STEPS = 11
 # This one is a small list that lies over the page while it is open.
 SMALL_LIST = "More for this request"
 # On a phone this one covers the whole window, and has its own button to close it.

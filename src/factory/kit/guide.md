@@ -57,7 +57,7 @@ An address is `"page"` or `"page/arg/arg"`, such as `"user/u7/payments"`. An **i
 | `kit.rows([{ icon?, title, text, control* }])` with `kit.toggle({ on, label, do, arg })` | Settings lines |
 | `kit.offers([{ title, price, per, text, star?, facts?, gets?, menu*?, act }])` | Plans and prices beside each other. `star` marks the recommended one |
 | `kit.pick({ id, label, options: [[value, title]] })`, `kit.picked(id, first)` | A choice such as "30 days, 12 months" |
-| `kit.photo({ name, photo, do, title?, text? })` | A person's own photo, with "Upload a photo", "Change photo" and "Remove". `do` names something from `does`, which gets the picture, or "" when it's removed, and saves it in the data. Put it above the form of the profile |
+| `kit.photo({ name, photo, do, title?, text? })` | A person's own photo, with "Upload a photo", "Change photo" and "Remove". `do` names something from `does`, which gets the picture, or "" when it's removed, and saves it in the data. Put it above the form of the profile. If the requirements keep no photo of people, write `kit.photo({ name, none: true, text? })`: it shows the first letters of the name and no buttons. Give nobody a portrait then |
 | `kit.portrait(name)` | A drawn photo for a sample person. Give one to each person in `who`, and to about 4 of 10 people in a list |
 | `kit.badge(text, tone)`, `kit.person(name, line, photo?)`, `kit.face(name, "s" or "l", photo?)` | States and people. Tones: good, warn, bad, main, "", and `plain` |
 | `kit.note({ tone?, icon?, title?, text, acts? })`, `kit.empty({ icon, title, text, acts })`, `kit.says([…])` | A message on the page, an empty place, what will happen |

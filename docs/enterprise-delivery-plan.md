@@ -22,8 +22,8 @@ tight limit on money, turns or time** (see "Limits on a run").
 | --- | --- | --- | --- | --- |
 | 1 | Ask before assuming | 2 | **Done** | |
 | 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
-| 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Built**, waits for your merge (pull request 257) | Without it a good prototype becomes a plain app |
-| 4 | The product standard | 2, 3 | Plan approved | Everything after it hangs on what a product must have |
+| 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Done**, merged on 31 December | |
+| 4 | The product standard | 2, 3 | **Built** on 1 January, waits for your yes to merge: the list has 86 points, every agent knows what was settled, Gate 1 shows it in one sentence, and an app can be compared with it | Everything after it hangs on what a product must have |
 | 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
 | 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
@@ -169,7 +169,7 @@ prototype the same day.
 
 # Step 3. The same screens in finished products
 
-Agents: 5, 7, 8, 9, 10. State: **built** in pull request 257, waits for your merge. What was checked,
+Agents: 5, 7, 8, 9, 10. State: **done**. Merged on 31 December (pull request 257). What was checked,
 and what is still weak, is in `backlog.md`.
 
 The prototype decides how a product looks and the normal way
@@ -226,7 +226,12 @@ step.
 
 # Step 4. The product standard
 
-Agents: 2, 3. State: plan approved.
+Agents: 2, 3. State: **built** on 1 January, and it waits for your yes to merge. You reviewed
+the list three times, and it has 86 points now. The Product Analyst settles it for each new
+product, and a program refuses gaps. The Spec Critic checks whether each point is settled truly.
+The agents after them know what was settled, the Product Planner settles it once for a product
+that is built in parts, Gate 1 shows it in one sentence, and "Compare with the standard" reports
+what an app lacks. What was checked and what is open is in `docs/backlog.md`.
 
 **Plan approved on 30 December.** `screens.md` says what every screen has. Nothing says what every
 **product** has. The analyst is even told to move what is "only added because other products have
@@ -238,15 +243,15 @@ New file: `.factory/product-standard.md`, 50 to 60 points in these areas, each w
 | --- | --- |
 | Customer companies | Who the product is for. For several companies: everything in "One product for several customer companies" |
 | Accounts | Sign-up or invitation, confirmed email, forgotten password, second step for owners, list of open sessions, closing the account |
-| Roles | Who may do what as one table, someone to hand over to, no single person who can lock everyone out |
+| Roles | Features with their permissions, roles made by ticking them, groups, and no right outside a role. Someone to hand over to, no single person who can lock everyone out |
 | Owner's area | Figures, people, settings, what failed, what needs action. No developer needed for daily work |
-| History | Who did what and when, for everything that touches money, access or personal data, with search and export |
-| Messages | Each kind of message with its text, who gets it, how to switch it off, and what happens when it can't be sent |
-| Money | Prices with tax, receipts, failed payments, refunds, cancelling, and the sum that must match the provider's |
+| History | Who did what and when, for everything that touches money, access or personal data, with search and export. Kept by a service of its own behind a queue |
+| Messages | Each kind of message with its text, who gets it, how to switch it off, and what happens when it can't be sent. Each way of sending is a connector that is set up in the product |
+| Money | Prices with tax, receipts, failed payments, refunds, cancelling, and the sum that must match the provider's. Which provider, each one as a connector that can be changed without a release |
 | Data | Import, export, search, the largest amounts, what is deleted when, what is kept by law |
 | Privacy | Notice, consent and its withdrawal, seeing, correcting and erasing one's data, a named contact |
 | Other systems | What each one gives, and what people see when it is down |
-| Help | First steps for a new user, empty pages, help texts, a way to reach support |
+| Help | First steps for a new user, empty pages, help texts, a way to reach support. On request a tour, help pages and a chat bot |
 | Languages and places | Languages, time zones, dates, money |
 
 Each point is one of three kinds:
@@ -275,7 +280,14 @@ Each point is one of three kinds:
 - **Industry packs:** the three packs are drafts. Someone who knows the field reads each one
   before the first product uses it. Points about law and tax stay marked until an expert has read
   them.
-- **Order:** the list first. **You see it, area by area, before any agent gets it.**
+- **Order:** the list first. **You see it, area by area, before any agent gets it.** You did on
+  31 December. Your review made one offer a fixed part and added 11 points: roles made from
+  permissions, groups, a history service behind a queue, connectors for messages and payments, the
+  question which payment provider, a tour, help pages and a chat bot. The list asks for them from
+  now on. The parts themselves are built once, in steps 8, 9a and 9b, and not in each product.
+  Your second look the same day added three more: a wait after wrong passwords, the owner's own
+  settings for logo, languages and parts where the product isn't for customer companies, and the
+  question which other systems the product works with.
 - **Done when:** a to-do app, a calculator, a company tool, a shop, a client contract and a change
   to an existing app each settle every point; the critic finds at least 9 of 10 hidden gaps; the
   to-do request brings at most 30 questions in the first round; nothing outside the list slips in.
@@ -361,12 +373,26 @@ Agents: 5, 6, new 18. State: not started.
 - **A second look,** as for prototypes: it plays the five most important journeys and the three
   worst failures through its own design, and corrects it.
 - **Pictures:** the parts, the main flows and the data, drawn by a program from its text.
+- **From your review of 31 December:** the history and the monitoring are services of their own
+  behind a queue, so that no other part waits for them. A provider for messages or payments is a
+  connector that is set up and changed in the product, without a release. `standards.md` says
+  today that one application is the normal start. It gets these cases here, and the Architecture
+  Reviewer checks them.
+- **From your second look of 31 December:** every design starts with the choices that are
+  expensive to change later: which language, which framework and which database, for one company
+  or for several customer companies, one application or several services. The Architect suggests
+  what fits this product best, says why, and names what else it looked at. You decide at Gate 2.
+  Today `standards.md` names one tool for each purpose, and the starter kits are built with them.
+  Another choice has no kit, so the Project Starter (step 15) makes the start, which takes longer
+  and is tested less. The design says what such a choice costs.
 
 ## Security Reviewer (6)
 
 - No limit of 10 threats. The serious ones first, the rest folded away.
-- **A table of rights:** every role against every call. A program turns it into tests that try
-  each forbidden combination. This is among the most common holes in business software.
+- **A table of rights:** every permission against every call, and every role that the product
+  starts with. Roles are made in the product (your review of 31 December), so the code asks for a
+  permission and never for the name of a role. A program turns it into tests that try each
+  forbidden combination. This is among the most common holes in business software.
 - **Another company:** the same table once more, with an account of another customer for every call,
   file, export and link. It also attacks the logins: a false domain, one customer's login used for
   another, a person who has left.
@@ -396,8 +422,10 @@ built in this order:
 | Accounts for the public | Sign-up, confirmed email, sessions on several devices, closing an account. Today only an admin can add people. A person can belong to no company, one or several, so that step 9b fits without a rebuild |
 | Owner's area | A sign-in of its own, people, blocking, settings, what failed |
 | Work in the background | At a set time, once only, with retries and a list of what failed |
-| Messages | Email, notifications, SMS and WhatsApp behind one switch for each person, with a limit and a record |
-| Plans and payments | Plans, limits, coupons, renewals, failed payments, refunds, receipts, and matching with the provider |
+| Roles and groups | Features with their permissions, roles made by ticking them, groups, several roles for one person, and no right outside a role. Today the kits have two fixed roles |
+| History and monitoring | A service of its own. The other parts hand it their entries through a queue and never wait for it. Today the application writes the history itself |
+| Messages | Email, notifications, SMS and WhatsApp behind one switch for each person, with a limit and a record. Each way is a connector that the admin sets up in the product |
+| Plans and payments | Plans, limits, coupons, renewals, failed payments, refunds, receipts, and matching with the provider. Each provider is a connector, and the owner changes from one to another without a release |
 | Privacy | Notice and contact, consent, see and erase one's data, deleting after a set time |
 | Work without internet | Keeping changes, sending them later, and what happens when two people changed the same |
 
@@ -419,7 +447,7 @@ as one ready-made part:
 1. Customer companies, their first admin, and their settings.
 2. A login for each customer, with proof of the domain.
 3. People who join and leave, from the customer's own list.
-4. Roles and rights: more than today's two, for each company, from the table of rights (step 8).
+4. Roles for each company: each one makes its own, with the part "Roles and groups" of step 9a.
 5. Plans and bills for each company, on top of step 9a.
 6. Help from our side with the customer's yes, and the record of it.
 7. Export, delete and restore one company, and limits for fair use.
@@ -449,6 +477,7 @@ as one ready-made part:
 | Files | Upload with a virus check, size limits, private links. The web firewall now refuses more than 8 KB |
 | Import and export | Large files in the background, with a report of faulty lines |
 | Languages | Texts apart from code, time zones, money |
+| Help | A tour for new users, help pages with a search, and a chat bot that answers about the product |
 
 # Step 10. Every change right
 
@@ -643,7 +672,9 @@ New: **what is missing compared with the standard**, and a first range for what 
 
 Faults and choices in everyday words: what can happen, to whom, how likely, and whether it can
 wait. The few that need you come first, picked as at Gate 1. Today the words are the agents' own,
-such as "the release role can register a task definition".
+such as "the release role can register a task definition". New with step 8: the language, the
+framework, the database and the number of services that the Architect suggests, each with its
+reason.
 
 ## Gate 3
 
@@ -701,6 +732,7 @@ attack test, and the final yes.
 | Question | Decision |
 | --- | --- |
 | Is step 2 done? | Yes, merged and accepted |
+| Is step 3 done? | Yes, merged |
 | Tight limits on money, turns and time for an agent? | Removed for every agent |
 | Step 9 in one piece? | No. 9a is what request 254 needs, 9b is the rest |
 | Products for several customer companies, each with its own login? | Yes, in every step |

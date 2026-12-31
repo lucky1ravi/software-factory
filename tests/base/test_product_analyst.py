@@ -281,7 +281,7 @@ def test_curly_quotes_count_as_straight_ones() -> None:
     assert said("it's \u201cdone\u201d", 'It\u2019s "done"')
 
 
-@pytest.mark.parametrize(("name", "count"), [("cases", 9), ("held-back", 3)])
+@pytest.mark.parametrize(("name", "count"), [("cases", 13), ("held-back", 3)])
 def test_the_test_requests_are_complete(name: str, count: int) -> None:
     cases = load_cases(FACTORY, AGENT_2, name).cases
     assert len({case.name for case in cases}) == count
@@ -400,6 +400,8 @@ def test_a_new_product_needs_every_topic(tmp_path: Path, topic: str) -> None:
         ("Questions 1 and 2", ""),
         ('00-request.md, "until 2 hours" |\n| Users | Question 1', ""),
         ("Questions 1 and 12", "names question 12, which isn't there"),
+        ("Questions 7 to 9", ""),
+        ("Questions 7 to 12", "names question 12, which isn't there"),
         ("Question 12", "names question 12, which isn't there"),
         ("Doesn't apply", "needs a source like"),
         ("It is a small app", "needs a source like"),

@@ -12,10 +12,10 @@ on:
       set:
         description: >-
           Which requests. Never correct an agent with the held-back ones, or agent 5
-          with its decisions. Agent 3 has prototypes and decisions too, agent 7 designs, and
-          agent 6 has changes to code.
+          with its decisions. Agent 3 has prototypes and decisions too, and "standard" for
+          what every product has. Agent 7 has designs, and agent 6 changes to code.
         type: choice
-        options: [cases, held-back, sizes, attacks, prototypes, decisions, designs, changes, changes-held-back, screens, screens-web]
+        options: [cases, held-back, sizes, attacks, prototypes, decisions, standard, designs, changes, changes-held-back, screens, screens-web]
         default: cases
       only:
         description: Only these requests, with commas. Empty means all of them.

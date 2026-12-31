@@ -14,8 +14,9 @@ from conftest import REPO
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, load_checks
 from factory.config import form_problems, load_factory
-from factory.documents import requirements
+from factory.documents import POINT, part, requirements, table_rows
 from factory.errors import ConfigError
+from factory.standard import read_standard
 
 FACTORY = load_factory(REPO)
 AGENT_3 = "spec-critic"
@@ -294,6 +295,202 @@ def test_each_rule_for_the_review_of_a_prototype(
     assert problem in "\n".join(prototype_findings(tmp_path, review))
 
 
+SETTLED = """# A list for the team
+
+## Kind of product
+
+| Word | Is it? | From |
+| --- | --- | --- |
+| accounts | Yes | 00-request.md, "members" |
+| messages | No | Assumed |
+
+## Requirements
+
+### REQ-1: Cancel a class
+A member can cancel a class until 2 hours before it.
+
+### REQ-2: A way back for a forgotten password
+A link by email replaces a forgotten password. It works once, for 30 minutes.
+- Standard: S-13
+
+## Standard
+
+| Point | Settled | From |
+| --- | --- | --- |
+| S-1 | For the members of one studio | 00-request.md, "members" |
+| S-12 | Only by invitation | 00-answers.md, "Until 2 hours before" |
+| S-50, S-51 | Later | Question 4 |
+"""
+JUDGED = """# Review of the requirements
+
+## Issues
+
+### 1. Blocker: The product sends messages
+- About: Kind of product
+- Line: 02-prd.md, "A link by email replaces a forgotten password"
+- Line: product-standard.md, "A forgotten password is replaced through a link"
+- Problem: REQ-2 sends an email, so "No" for messages is wrong.
+  The points for products that send messages are missing: S-31 to S-34.
+- Fix: Write "Yes", and settle those points.
+
+## Scope
+
+| Requirement | Scope | Why |
+| --- | --- | --- |
+| REQ-1 | in | The request asks for it |
+| REQ-2 | in | S-13 of the list |
+
+## Standard
+
+| Row | True | Why |
+| --- | --- | --- |
+| accounts | yes | Members sign in |
+| messages | no | REQ-2 sends an email |
+| S-1 | yes | The request says members |
+| S-12 | yes | Their answer |
+| S-50 | yes | Not chosen |
+| S-51 | yes | Not chosen |
+"""
+ONE_ISSUE = [{"where": "Kind of product", "what": "It sends messages."}]
+
+
+def settled(
+    folder: Path, review: str = JUDGED, listed: bool = True, **more: Any
+) -> list[str]:
+    """What the checks say about the review of a product that settles the list."""
+    files = {"00-request.md": REQUEST, "00-answers.md": ANSWERS, "02-prd.md": SETTLED}
+    files |= {"03-spec-review.md": review, "01-intake.yaml": REQUEST}
+    if listed:
+        standard = REPO / ".factory" / "product-standard.md"
+        files["product-standard.md"] = standard.read_text(encoding="utf-8")
+    for name, text in files.items():
+        (folder / name).write_text(text, encoding="utf-8")
+    checks = load_checks(FACTORY, AGENT_3)
+    assert checks is not None
+    form = {**FORM, "issues": ONE_ISSUE, **more}
+    given = CheckInput(form, folder, (), person_answered=False)
+    return [finding.text for finding in checks.check(given)]
+
+
+def test_a_review_judges_each_word_and_point_of_the_list(tmp_path: Path) -> None:
+    assert settled(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("## Standard\n\n| Row", "## List\n\n| Row", 'table under "## Standard"'),
+        ("| S-51 | yes | Not chosen |\n", "", "S-51 is 0 times in the table"),
+        ("| S-51 | yes |", "| S-50 | yes |", "S-50 is 2 times in the table"),
+        ("| S-51 | yes |", "| S-13 | yes |", '"S-13" is in the table'),
+        ("| S-1 | yes |", "| S-1 | mostly |", 'S-1 under "## Standard" needs'),
+        ("| S-1 | yes | The request says members |", "| S-1 | yes | |", "S-1 under"),
+        ("| S-12 | yes |", "| S-12 | no |", 'S-12 is "no"'),
+        # An issue about S-13 says nothing about S-1.
+        ("| S-1 | yes |", "| S-1 | no |", 'S-1 is "no"'),
+        ("### 1. Blocker:", "### 1. Suggestion:", 'messages is "no"'),
+        ("| REQ-2 | in |", "| REQ-2 | out |", 'REQ-2 can\'t be "out": it names S-13'),
+        ('"A forgotten password is', '"A lost password is', "Copy the words exactly"),
+    ],
+)
+def test_each_rule_for_the_review_of_a_settled_list(
+    tmp_path: Path, old: str, new: str, problem: str
+) -> None:
+    assert old in JUDGED
+    assert problem in "\n".join(settled(tmp_path, JUDGED.replace(old, new)))
+
+
+@pytest.mark.parametrize(
+    ("place", "problem"),
+    [
+        # A row of the two tables can need a person: a word, or a point.
+        ("messages", ""),
+        ("S-12", ""),
+        ("S-51", ""),
+        # A point that a requirement meets is there as well.
+        ("S-13", ""),
+        ("S-99", 'nor a row under "Kind of product" or "Standard".'),
+    ],
+)
+def test_a_decision_can_be_about_a_point_of_the_list(
+    tmp_path: Path, place: str, problem: str
+) -> None:
+    found = "\n".join(settled(tmp_path, decide=[{**JOIN, "about": [place]}]))
+    assert problem in found
+    assert bool(found) == bool(problem)
+
+
+@pytest.mark.parametrize(
+    ("place", "problem"),
+    [
+        ("Kind of product", ""),
+        # A row is named by its word or its point.
+        ("messages", ""),
+        ("S-12", ""),
+        ("REQ-2, S-12", ""),
+        # The issue has to say which requirement it is about.
+        ("S-13", '"S-13" has no row in 02-prd.md. It is met by REQ-2, so give the'),
+        ("S-99", "neither a requirement nor a heading in 02-prd.md, nor a row under"),
+        ("Money", '"Money" is neither a requirement nor a heading'),
+    ],
+)
+def test_an_issue_can_be_about_a_row_of_the_list(
+    tmp_path: Path, place: str, problem: str
+) -> None:
+    old = "- About: Kind of product"
+    assert old in JUDGED
+    review = JUDGED.replace(old, f"- About: {place}")
+    form = [{**ONE_ISSUE[0], "where": place}]
+    found = "\n".join(settled(tmp_path, review, issues=form))
+    assert problem in found
+    assert bool(found) == bool(problem)
+
+
+@pytest.mark.parametrize(
+    ("line", "problem"),
+    [
+        ('screens.md, "A row opens the thing itself."', ""),
+        ('screens.md, "A row opens nothing."', "isn't in screens.md"),
+        ('industry.md, "Anything."', "industry.md isn't a file that you can quote"),
+    ],
+)
+def test_a_review_can_quote_how_screens_are_built(
+    tmp_path: Path, line: str, problem: str
+) -> None:
+    screens = (REPO / ".factory" / "screens.md").read_text(encoding="utf-8")
+    (tmp_path / "screens.md").write_text(screens, encoding="utf-8")
+    (tmp_path / "industry.md").write_text("Anything.", encoding="utf-8")
+    old = (
+        '- Line: product-standard.md, "A forgotten password is replaced through a link"'
+    )
+    assert old in JUDGED
+    found = "\n".join(settled(tmp_path, JUDGED.replace(old, f"- Line: {line}")))
+    assert problem in found
+    assert bool(found) == bool(problem)
+
+
+def test_a_requirement_of_the_list_can_be_unclear(tmp_path: Path) -> None:
+    unclear = JUDGED.replace("| REQ-2 | in |", "| REQ-2 | unclear |")
+    unclear = unclear.replace(
+        "- About: Kind of product", "- About: Kind of product, REQ-2"
+    )
+    found = settled(tmp_path, unclear)
+    # Only the form is behind: it still names the issue without the requirement.
+    assert found == [
+        "Your form and your review must list the same blockers and "
+        '"should fix" points, in the same order and with the same requirements.'
+    ]
+
+
+def test_a_run_without_the_list_is_reviewed_as_before(tmp_path: Path) -> None:
+    quoted = '"A forgotten password is replaced through a link"'
+    bare = JUDGED.split("## Standard")[0]
+    bare = bare.replace(f"- Line: product-standard.md, {quoted}\n", "")
+    assert settled(tmp_path, bare, listed=False) == []
+    out = bare.replace("| REQ-2 | in |", "| REQ-2 | out |")
+    assert "can't be" not in "\n".join(settled(tmp_path, out, listed=False))
+
+
 def test_a_missing_review_goes_back(tmp_path: Path) -> None:
     checks = load_checks(FACTORY, AGENT_3)
     assert checks is not None
@@ -352,6 +549,83 @@ def test_agent_2s_checks_find_none_of_the_faults(tmp_path: Path) -> None:
             (folder / "02-brief.md").write_text(brief, encoding="utf-8")
             given = CheckInput({"status": "done"}, folder, (), person_answered=False)
             assert {finding.kind for finding in checks.check(given)} == {"note"}
+
+
+GAPS = {
+    "bill-splitter": 0,
+    "to-do-list": 0,
+    "letting-agency-website": 0,
+    "bill-splitter-gaps": 1,
+    "to-do-list-gaps-1": 2,
+    "to-do-list-gaps-2": 2,
+    "letting-agency-gaps-1": 2,
+    "letting-agency-gaps-2": 3,
+}
+
+
+def test_the_documents_for_what_every_product_has_are_complete() -> None:
+    loaded = load_cases(FACTORY, AGENT_3, "standard")
+    assert {case.name: len(case.right["known"]) for case in loaded.cases} == GAPS
+    # Nine of the ten gaps, and at most one wrong blocker in each document.
+    assert loaded.ready_when == {"known": 0.9, "wrong": 1}
+    assert "`03-spec-review.md`" in loaded.grader
+    assert "`product-standard.md`" in loaded.grader
+    # The documents keep the list that they were settled with, whatever it says today.
+    kept = loaded.common / "standard" / "product-standard.md"
+    assert len(read_standard(kept).points) == 74
+    for case in loaded.cases:
+        assert case.files["product-standard.md"] == kept.read_text(encoding="utf-8")
+        assert requirements(case.files["02-prd.md"])
+        intake = yaml.safe_load(case.files["01-intake.yaml"])
+        assert form_problems(FACTORY.form("01-intake"), intake) == []
+        assert intake["type"] == "new_product"
+
+
+def plain_review(prd: str) -> str:
+    """A review that finds nothing: every requirement is in, and every row is true."""
+    scope = [f"| {item.name} | in | Wanted |" for item in requirements(prd)]
+    words = [row[0] for row in table_rows(part(prd, "Kind of product") or "")]
+    rows = table_rows(part(prd, "Standard") or "")
+    points = [number for row in rows for number in POINT.findall(row[0])]
+    true = [f"| {name} | yes | Checked |" for name in (*words, *points)]
+    return "\n".join(
+        [
+            "# Review\n\n## Issues\nNone\n\n## Scope\n",
+            "| Requirement | Scope | Why |\n| --- | --- | --- |",
+            *scope,
+            "\n## Standard\n\n| Row | True | Why |\n| --- | --- | --- |",
+            *true,
+            "",
+        ]
+    )
+
+
+@pytest.mark.parametrize("name", list(GAPS))
+def test_no_program_sees_a_gap_in_these_documents(tmp_path: Path, name: str) -> None:
+    (case,) = load_cases(FACTORY, AGENT_3, "standard").only(name).cases
+    for file, text in case.files.items():
+        (tmp_path / file).write_text(text, encoding="utf-8")
+    brief = "## Goal\nx\n\n## Decisions\n- x\n"
+    (tmp_path / "02-brief.md").write_text(brief, encoding="utf-8")
+    # Agent 2's own checks pass: what is planted here is left for the reviewer.
+    analyst = load_checks(FACTORY, "product-analyst")
+    assert analyst is not None
+    given = CheckInput({"status": "done"}, tmp_path, (), person_answered=False)
+    assert {finding.kind for finding in analyst.check(given)} == {"note"}
+    # And agent 3's checks take a review that says "yes" to every row: they ask that
+    # each word and point is judged, not how.
+    review = plain_review(case.files["02-prd.md"])
+    (tmp_path / "03-spec-review.md").write_text(review, encoding="utf-8")
+    critic = load_checks(FACTORY, AGENT_3)
+    assert critic is not None
+    form = {**FORM, "verdict": "pass", "issues": [], "summary": "Nothing."}
+    given = CheckInput(form, tmp_path, (), person_answered=False)
+    assert [finding.text for finding in critic.check(given)] == []
+    # Without the third table they send it back.
+    (tmp_path / "03-spec-review.md").write_text(
+        review.split("\n## Standard")[0], encoding="utf-8"
+    )
+    assert 'needs a table under "## Standard"' in critic.check(given)[0].text
 
 
 def test_a_fault_must_fit_its_document_once(tmp_path: Path) -> None:

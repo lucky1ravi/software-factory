@@ -1,0 +1,13 @@
+request: Build a small page that splits a restaurant bill among people
+app: null
+type: new_product
+size: S
+reason: A new small page with one calculation
+touches: []
+changes:
+- screens
+- design
+client_data: false
+missing:
+- Who will use it?
+confidence: 0.95

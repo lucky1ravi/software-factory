@@ -141,7 +141,9 @@ def _standard(prd: str, report: PageReport) -> Iterator[str]:
         if not any(s.role == role and s.parts.get("photo") for s in report.screens):
             yield (
                 f'"{role}" signs in, but has no profile. It needs a page with '
-                "`kit.photo` and the person's name, opened from the account menu."
+                "`kit.photo` and the person's name, opened from the account menu. If "
+                "the requirements keep no photo of people, `none: true` shows the "
+                "first letters of the name."
             )
     for screen in report.screens:
         if not (screen.home and IN_CHARGE.search(screen.role)):

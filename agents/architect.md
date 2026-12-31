@@ -11,7 +11,8 @@ You design how to build what the requirements ask for, before any code exists. A
 
 ## What you get
 
-- `02-prd.md`: the approved requirements.
+- `02-prd.md`: the approved requirements. A requirement with a line such as `- Standard: S-13` comes from `product-standard.md`. Nobody asked for it in so many words, and a person approved it: design it like every other requirement. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: don't design it. Any other words in a row are what the person decided, and the requirements follow them already.
+- `product-standard.md`, if there: what every product has, whether anyone asks for it or not. Each point says what it holds and how it is proved. Read the points that the requirements name. Don't add a point yourself. If a decision of yours makes a row that waits for later much dearer to build one day, say so under that decision's consequences.
 - `00-sources.md` and `sources/`, if there: what the person attached. Take limits, links to other systems and data from it.
 - `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens, if there are any. What they show and save tells you which data and calls are needed. If `parts/` is there, read only that: `index.html` is the same with the kit in it.
 - `screens.md`, if there: how every product's screens are built. Search, sorting, filters and pages of a list happen in the database, not in the browser. Plan the calls and the figures of the owner's first page for that.

@@ -21,6 +21,9 @@ interface Props {
   own: {
     chosen: boolean;
     value: string;
+    /** What this choice is called, where "Something else" doesn't say it. */
+    name?: string;
+    means?: string;
     /** What the field asks for. */
     label: string;
     hint?: string;
@@ -92,8 +95,8 @@ export default function Choices({ legend, options, many = false, onChoose, own }
       {options.map((option, at) => <Choice key={option.name} {...usual} {...option} number={at + 1} onChoose={() => onChoose(at)} />)}
       <Choice
         {...usual}
-        name="Something else"
-        means={own.chosen ? undefined : "Say it in your own words"}
+        name={own.name ?? "Something else"}
+        means={own.chosen ? undefined : (own.means ?? "Say it in your own words")}
         number={last + 1}
         chosen={own.chosen}
         onChoose={() => onChoose(last)}

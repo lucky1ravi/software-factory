@@ -259,6 +259,7 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 | `.factory/standards.md` | The tools that you normally build with, and your limit for monthly costs. Please check it once |
 | `.factory/prices.yaml` | What cloud services cost in Mumbai. `python3 scripts/update_prices.py` writes it from Amazon's public price list |
 | `.factory/screens.md` | How the screens of every product are built, such as sign-in pages, a first page with figures for the owner, and lists with search and pages. Agents add these without being asked |
+| `.factory/product-standard.md` | What every product has without anyone asking, such as a way back for a forgotten password, roles that are made in the product, and a history. Agent 2 settles each point for a new product: it goes in, waits for later or doesn't apply, with the reason |
 | `src/factory/kit/` | The ready-made parts for prototypes, how to use them, and an example |
 | `.factory/rules/` | How we write code, for each language. Agent 9 follows them |
 | `.factory/severity.md` | How bad a problem of a running app is, and how fast it gets an answer |
