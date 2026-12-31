@@ -240,7 +240,7 @@
   }
  ],
  "position": 3,
- "status": "ready",
+ "status": "working",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -2591,6 +2591,27 @@
    "removed": [],
    "denied": [],
    "spare_seconds": 0
+  },
+  {
+   "agent": "prototype-builder",
+   "position": 3,
+   "token": "fa6b572b60fc4db5",
+   "started_at": "2026-12-31T05:28:40+00:00",
+   "limit_usd": 40,
+   "limit_seconds": 15720,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 5400
   }
  ],
  "approvals": [],
