@@ -11,6 +11,7 @@ import ProductPage from "./features/products/ProductPage";
 import ProductsPage from "./features/products/ProductsPage";
 import NewRequestPage from "./features/request/NewRequestPage";
 import RequestsPage from "./features/requests/RequestsPage";
+import StartersPage from "./features/starters/StartersPage";
 import TeamsPage from "./features/teams/TeamsPage";
 import RunPage from "./features/run/RunPage";
 import SettingsPage from "./features/settings/SettingsPage";
@@ -32,7 +33,7 @@ function page(route: Route) {
     case "requests":
       return <RequestsPage />;
     case "new":
-      return <NewRequestPage />;
+      return <NewRequestPage kind={route.kind} />;
     case "connect":
       return <ConnectPage />;
     case "lessons":
@@ -45,6 +46,8 @@ function page(route: Route) {
       return <AlertsPage />;
     case "teams":
       return <TeamsPage />;
+    case "starters":
+      return <StartersPage picked={route.starter} />;
     case "factory":
       return <FactoryPage />;
     case "settings":

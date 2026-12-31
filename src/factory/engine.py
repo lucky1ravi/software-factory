@@ -759,6 +759,8 @@ class Engine:
             told.unlink(missing_ok=True)
         seen = _visible(run_folder, state.part, state.step.task)
         seen |= kit_files() | standard_files()
+        if any(name.startswith(earlier.TODAY) for name in spec.also):
+            seen |= self._app_today(state)
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
@@ -766,6 +768,16 @@ class Engine:
         # Every agent may ask a person, so every agent reads what was answered.
         wanted = (*spec.needs, *spec.also, read_as(spec.name), liked, ANSWERS_FILE)
         return {name: path for name, path in seen.items() if matches(name, wanted)}
+
+    def _app_today(self, state: RunState) -> dict[str, Path]:
+        """Pictures of the real screens of each app that this step is about."""
+        one = state.step.app or state.app
+        apps = [one] if one else state.apps
+        return {
+            f"{earlier.TODAY}/{Path(folder_of(app)).name}/{name}": path
+            for app in apps
+            for name, path in earlier.screens(self.records, app).items()
+        }
 
     def _app(self, state: RunState) -> App | None:
         return next((app for app in self.apps if app.name == state.app), None)

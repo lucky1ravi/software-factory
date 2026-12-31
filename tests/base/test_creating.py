@@ -66,8 +66,8 @@ class Factory:
         self.bench, self.folder = bench, folder
         self.home = bench.home
         shutil.copytree(
-            REPO / "starter-page",
-            self.home / "starter-page",
+            REPO / "starters/page",
+            self.home / "starters/page",
             ignore=shutil.ignore_patterns("node_modules", "dist", "reports"),
         )
         write_apps(self.home)
@@ -141,9 +141,9 @@ def test_a_person_has_the_app_made_and_the_run_goes_on(bench: Bench) -> None:
     assert told["create_name"] == "Trial Sums"
     assert told["has_step"] == "false"
     files = factory.folder / "new-app"
-    assert "Trial Sums</h1>" in (
-        files / "frontend/src/features/welcome/Welcome.tsx"
-    ).read_text(encoding="utf-8")
+    assert "<title>Trial Sums</title>" in (files / "frontend/index.html").read_text(
+        encoding="utf-8"
+    )
     assert 'product        = "trial-sums"' in (
         files / "infra/example.tfvars"
     ).read_text(encoding="utf-8")
@@ -158,6 +158,18 @@ def test_a_person_has_the_app_made_and_the_run_goes_on(bench: Bench) -> None:
     state = bench.state()
     assert (state.app, state.status) == ("Trial Sums", "ready")
     assert "is ready" in factory.message()
+
+
+def test_the_new_app_looks_like_the_approved_prototype(bench: Bench) -> None:
+    factory = waits_for_code(bench)
+    parts = bench.records.folder(RUN) / "prototype/parts"
+    parts.mkdir(parents=True, exist_ok=True)
+    (parts / "9-start.js").write_text(
+        'kit.app({ name: "Sums", mark: kit.icon("coin", 19), colour: "#0f766e" });'
+    )
+    factory.comment("/new-app page Trial Sums")
+    css = factory.folder / "new-app/frontend/src/index.css"
+    assert "--color-brand: #0f766e;" in css.read_text(encoding="utf-8")
 
 
 def test_approving_the_design_makes_the_app_that_the_form_named(bench: Bench) -> None:

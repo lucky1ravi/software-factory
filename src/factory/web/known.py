@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from factory.config import load_apps, load_factory, load_workflow
+from factory.starters import read as read_starters
 from factory.web.service import Settings
 from factory.web.version import version
 
@@ -20,4 +21,5 @@ def settings(home: Path) -> Settings:
         load_workflow(factory, folder / "workflow.yaml"),
         load_apps(factory, folder / "apps.yaml"),
         version(home),
+        tuple(read_starters(home)),
     )

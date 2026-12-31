@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import REPO
 
 from factory.browser import LAPTOP, MOST_SCREENS, _browser, _Visit, look
 from factory.pages import (
@@ -193,6 +194,19 @@ LIST = """<nav data-frame><button data-part="account" aria-haspopup="menu"
   onclick="this.after('Sign out')">Maya</button><button>Sign out</button></nav>
 <div data-part="table" data-total="12" aria-label="People">
 <table><tbody>{rows}</tbody></table></div>"""
+
+
+@pytest.mark.parametrize("name", ["club-things", "equipment"])
+def test_the_prototypes_that_the_builder_is_tested_with_open(
+    tmp_path: Path, name: str
+) -> None:
+    parts = REPO / f"tests/builder/common/{name}/prototype/parts"
+    shutil.copytree(parts, tmp_path / PARTS)
+    join(tmp_path)
+    report = look(tmp_path)
+    assert report is not None
+    assert report.problems == ()
+    assert len(report.screens) > 1
 
 
 def test_the_example_of_the_kit_has_no_problems(tmp_path: Path) -> None:

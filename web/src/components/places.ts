@@ -30,6 +30,7 @@ export const PLACES: { title: string; places: Place[] }[] = [
   {
     title: "Set up",
     places: [
+      { page: "starters", href: "#/starters", label: "Starters", icon: "layers" },
       { page: "teams", href: "#/teams", label: "Teams", icon: "people" },
       { page: "factory", href: "#/factory", label: "Agents", icon: "robot" },
       { page: "settings", href: "#/settings", label: "AI providers", icon: "chip" },

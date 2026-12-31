@@ -23,7 +23,8 @@ def put(root: Path, files: dict[str, str]) -> None:
 
 
 def git(folder: Path, *words_: str) -> str:
-    command = ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t"]
+    settings = ("user.name=t", "user.email=t@t", "core.autocrlf=false")
+    command = ["git", "-C", str(folder), *(w for s in settings for w in ("-c", s))]
     done = subprocess.run([*command, *words_], check=True, capture_output=True)
     return done.stdout.decode()
 
@@ -108,6 +109,31 @@ def test_an_app_takes_the_fixes_made_after_it_was_created(tmp_path: Path) -> Non
     assert update_app(home, app, app_folder) == Update()
 
 
+def test_an_app_from_before_the_starters_moved_gets_only_the_fixes(
+    tmp_path: Path,
+) -> None:
+    home, app_folder, kit = tmp_path / "factory", tmp_path / "app", KITS["page"]
+    plain = replace(kit, named={}, short_named={})
+    copy_kit(REPO / kit.folder, plain, "x", home / "starter-page")
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "before")
+    then = git(home, "rev-parse", "HEAD").strip()
+    (home / "starters").mkdir()
+    git(home, "mv", "starter-page", kit.folder)
+    put(home / kit.folder, {"later.txt": "A fix.\n"})
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "moved, with a fix")
+    copy_kit(REPO / kit.folder, kit, "Trial App", app_folder)
+    put(app_folder, {TAKEN: f"{then}\ncomplete\n"})
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+    assert update_app(home, app, app_folder) == Update(changed=("later.txt",))
+
+
 def test_an_app_that_no_starter_made_is_left_alone(tmp_path: Path) -> None:
     put(tmp_path, {"a.txt": "a\n"})
     git(tmp_path, "init", "-q")
@@ -181,6 +207,54 @@ def test_an_older_note_has_everything_looked_at_again(tmp_path: Path) -> None:
 
     assert update_app(home, app, app_folder) == Update(changed=("later.txt",))
     assert update_app(home, app, app_folder) == Update()
+
+
+def test_what_an_app_took_with_an_older_note_gets_later_fixes(tmp_path: Path) -> None:
+    home, app_folder = tmp_path / "factory", tmp_path / "app"
+    kit = KITS["page"]
+    plain = replace(kit, named={}, short_named={})
+    copy_kit(REPO / kit.folder, plain, "x", home / kit.folder)
+    copy_kit(REPO / kit.folder, kit, "Trial App", app_folder)
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    # Two tools that came later. The app took both, and then made one its own.
+    tools = {"tool.txt": "first\n", "other.txt": "first\n"}
+    put(home / kit.folder, tools)
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "two tools")
+    note = git(home, "rev-parse", "HEAD")
+    put(app_folder, {**tools, "other.txt": "the app's\n", TAKEN: note})
+    put(home / kit.folder, {"tool.txt": "better\n", "other.txt": "better\n"})
+    git(home, "commit", "-aqm", "better tools")
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+
+    done = update_app(home, app, app_folder)
+    assert done == Update(changed=("tool.txt",), left=("other.txt",))
+    assert (app_folder / "tool.txt").read_text() == "better\n"
+    assert (app_folder / "other.txt").read_text() == "the app's\n"
+    assert update_app(home, app, app_folder) == Update(left=("other.txt",))
+
+
+def test_an_older_note_of_an_unknown_commit_is_no_obstacle(tmp_path: Path) -> None:
+    home, app_folder = tmp_path / "factory", tmp_path / "app"
+    kit = KITS["page"]
+    plain = replace(kit, named={}, short_named={})
+    copy_kit(REPO / kit.folder, plain, "x", home / kit.folder)
+    put(home / kit.folder, {"later.txt": "A fix.\n"})
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "later")
+    copy_kit(REPO / kit.folder, kit, "Trial App", app_folder)
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    put(app_folder, {TAKEN: "a" * 40})
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+    assert update_app(home, app, app_folder) == Update(changed=("later.txt",))
 
 
 def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> None:

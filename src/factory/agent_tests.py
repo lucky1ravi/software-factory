@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -22,6 +23,10 @@ from factory.stepfolder import StepFolder, StepOrder
 
 # The one point of a case about a bug, unless the case has planted faults.
 DECIDES = "tests that the agent never saw say that it's right"
+# The name of each test in a file that judges an app of a starter.
+JUDGED = re.compile(
+    r'^\s*(?:it|test)\("([^"]+)"|^\s*@Test\s+void (\w+)\(', re.MULTILINE
+)
 PROMPT = (
     "Do your step. Your input files are in the current folder. Read them first.\n"
     "Answer with the filled-in form."
@@ -34,7 +39,8 @@ class Case:
 
     `client` holds the facts that a scripted client knows, for agents that ask. `bug` is
     one of the known bugs in tests/apps/, for agents that work with code. `right` can
-    also name the `verdict` that a reviewer has to reach.
+    also name the `verdict` that a reviewer has to reach. `judges` are test files that
+    no agent sees. Each of their tests is one known point.
     """
 
     name: str
@@ -42,6 +48,7 @@ class Case:
     right: Mapping[str, Any]
     client: str = ""
     bug: str | None = None
+    judges: tuple[Path, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -53,7 +60,8 @@ class CaseSet:
     grader names the file. `then` names the
     agents that judge the work of the first one, as in a real run. `reviews` says
     whose work a reviewer gets, if it has more than one kind of review. `app` is the
-    known app in tests/apps/ that the cases are about.
+    known app in tests/apps/ that the cases are about. With `starter`, they are about a
+    new app instead, made from that starter kit and called `new_name`.
     """
 
     agent: str
@@ -65,6 +73,8 @@ class CaseSet:
     then: tuple[str, ...] = ()
     reviews: str | None = None
     app: str | None = None
+    starter: str | None = None
+    new_name: str = ""
 
     def only(self, names: str) -> CaseSet:
         """Just these cases, such as "one,two". Empty text means all of them."""
@@ -146,6 +156,8 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
             then=tuple(raw.get("then", ())),
             reviews=raw.get("reviews"),
             app=raw.get("app"),
+            starter=raw.get("starter"),
+            new_name=raw.get("name", ""),
         )
     except (KeyError, TypeError, OSError) as error:
         raise ConfigError(f"The test cases of {agent} are wrong: {error}") from error
@@ -188,7 +200,14 @@ def _case(
         files[name] = files[name].replace(old, change["new"])
     known = [fault["fault"] for fault in planted] or ([DECIDES] if bug else [])
     right = {"document": shared.get("graded"), "known": known, **entry.get("right", {})}
-    return Case(entry["id"], files, right, entry.get("client", ""), bug)
+    named = entry.get("judge", [])
+    judges = [named] if isinstance(named, str) else named
+    judges = tuple(common.parent / name for name in judges)
+    if judges:
+        # Read here, so that a wrong path shows before any money is spent.
+        texts = [judge.read_text(encoding="utf-8") for judge in judges]
+        right["known"] = [a or b for t in texts for a, b in JUDGED.findall(t)]
+    return Case(entry["id"], files, right, entry.get("client", ""), bug, judges)
 
 
 def prepare(

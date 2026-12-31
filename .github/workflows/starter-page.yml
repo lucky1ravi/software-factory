@@ -3,10 +3,10 @@ name: Page starter kit
 
 on:
   pull_request:
-    paths: ["starter-page/**", ".github/workflows/starter-page.yml"]
+    paths: ["starters/page/**", ".github/workflows/starter-page.yml"]
   push:
     branches: [master]
-    paths: ["starter-page/**", ".github/workflows/starter-page.yml"]
+    paths: ["starters/page/**", ".github/workflows/starter-page.yml"]
 
 permissions: { contents: read }
 
@@ -20,8 +20,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       - name: Test and build the page
-        working-directory: starter-page/frontend
+        working-directory: starters/page/frontend
         run: npm ci --no-audit --no-fund && npm test && npm run build
       - name: Go through the page in a browser, and check accessibility
-        working-directory: starter-page/e2e
+        working-directory: starters/page/e2e
         run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && npx playwright test

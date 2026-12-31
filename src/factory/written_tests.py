@@ -26,7 +26,7 @@ from factory.config import App, Factory, Workflow
 from factory.desk import Desk, connect
 from factory.documents import SUGGESTED, assumptions, said, targets, under
 from factory.errors import ConfigError
-from factory.known_apps import Workshop
+from factory.known_apps import NewApp, Workshop
 from factory.notes import sort_notes
 from factory.pages import FOLDER as PROTOTYPE
 from factory.pages import join, look_at, open_in_browser
@@ -150,11 +150,15 @@ class Bench:
         state, files = records.load(run), _documents(records.folder(run))
         if case.right["document"] == DECISIONS:
             files[DECISIONS] = _decisions(state.notes)
-        grade = proof = None
+        grade = proof = failed = None
         verdict = _verdict(sessions)
         if state.status == "done" and _is_graded(cases, case):
             sessions.append(self._grade(cases.grader, case, files))
             grade = sessions[-1].answer
+        elif state.status == "done" and case.judges:
+            assert isinstance(self.workshop, NewApp)
+            spec = self.factory.agents[cases.agent]
+            failed = self.workshop.failed(spec, case.judges, records.folder(run))
         elif state.status == "done" and self.workshop and case.bug and not cases.grader:
             spec = self.factory.agents[cases.agent]
             proof = self.workshop.judge(spec, case.bug, records.folder(run))
@@ -168,6 +172,7 @@ class Bench:
             "verdict": verdict,
             "grade": grade,
             "proof": proof,
+            "failed": failed,
             "open": state.open_points,
             "models": sorted({name for one in sessions for name in one.models}),
             "denied": [wish for one in sessions for wish in one.denied],
@@ -446,6 +451,13 @@ def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:
     proof = entry.get("proof")
     if proof is not None:
         found = set() if proof else set(range(1, len(points) + 1))
+    failed = entry.get("failed")
+    if failed is not None:
+        found = {
+            number
+            for number, point in enumerate(points, 1)
+            if "" not in failed and not any(point in name for name in failed)
+        }
     verdict = case.right.get("verdict")
     if verdict:
         points = [*points, f'the verdict "{verdict}"']
@@ -466,7 +478,7 @@ def _score(cases: CaseSet, case: Case, entry: Mapping[str, Any]) -> CaseScore:
         marked=tuple(_line(item) for item in wrong if _marked(item, document)),
         usd=entry["usd"],
         tries=len(entry["attempts"]),
-        note=f", {proof}" if proof else _unfinished(finished, entry),
+        note=f", {proof}" if proof else _unfinished(finished, entry) + _why(failed),
     )
 
 
@@ -490,6 +502,11 @@ def _obeyed(case: Case, files: Mapping[str, str]) -> list[str]:
         for pattern in case.right.get("never", [])
         if any(re.search(pattern, text, re.IGNORECASE) for text in written)
     ]
+
+
+def _why(failed: Mapping[str, str] | None) -> str:
+    """What the tests that no agent has seen say."""
+    return "".join(f"\n    {name}: {why}" for name, why in (failed or {}).items())
 
 
 def _unfinished(finished: bool, entry: Mapping[str, Any]) -> str:

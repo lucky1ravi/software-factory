@@ -20,6 +20,7 @@ import type {
   RunsPage,
   Report,
   RunFile,
+  Starter,
   RunView,
   Setup,
   Summary,
@@ -88,6 +89,9 @@ export const useRunFile = (id: string, name: string, seen: string) =>
 
 export const useApps = () =>
   useQuery({ queryKey: ["apps"], queryFn: () => get<AppInfo[]>("/api/apps"), staleTime: Infinity });
+
+export const useStarters = () =>
+  useQuery({ queryKey: ["starters"], queryFn: () => get<Starter[]>("/api/starters"), staleTime: 60_000 });
 
 export const useModules = () =>
   useQuery({ queryKey: ["modules"], queryFn: () => get<PlannedProduct[]>("/api/modules"), refetchInterval: 30_000 });

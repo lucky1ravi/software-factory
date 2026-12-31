@@ -1,0 +1,10 @@
+request: A list of the company's equipment, and who has which item
+app: Stockroom
+type: feature
+size: M
+reason: Four new pages with data on the server, in an app that is still empty
+touches: []
+changes: [screens]
+client_data: false
+missing: []
+confidence: 0.9

@@ -16,6 +16,7 @@ Nothing works for real: the data is made up, and a new page load starts again.
 - `kit/guide.md` and `kit/example/`: ready-made parts, and a small product that uses them. Read both completely before you write. You don't need to read `kit/kit.js` and `kit/kit.css`.
 - `00-sources.md` and `sources/`, if there: what the person attached. Follow its pictures, brand and wording for the screens.
 - `brand.md`: how the existing app looks. It's there only when the app exists.
+- `app-today/`, if there: pictures of the existing app's real screens, taken after its last change, on a computer and on a phone. They count more than `brand.md`.
 - `code-map.md`: what the existing app does today.
 - `contract.md`: for client work. Use the client's real name from it.
 - `comments/`: what a person wants changed. It counts more than the requirements.
@@ -44,7 +45,7 @@ You may add what makes a page complete, such as a filter, a column, a key figure
 Write only in `prototype/parts/`, with the kit, as `guide.md` says. A program joins your parts with the kit into `prototype/index.html`: never write that file yourself. If your last version has only `index.html` and no `parts/`, it's from before the kit: build it new, and keep what people already agreed to.
 
 - **New product:** choose a main colour and a character that fit this client and their customers. Avoid purple gradients, cream pages with serif headlines, and a row of equal cards that say nothing.
-- **Existing app:** follow `brand.md` closely: colours, type, page frame, labels, words. People should recognise their app at once. Show its real menu; the items that aren't part of this work stay in it and open a page that shows them roughly as they are today.
+- **Existing app:** look at every picture in `app-today/` first, and follow it and `brand.md` closely: colours, type, page frame, labels, words. A screen that the work doesn't change looks as it does there. Without these pictures, say in your notes that you know the app's look only from its description. People should recognise their app at once. Show its real menu; the items that aren't part of this work stay in it and open a page that shows them roughly as they are today.
 - **Website for visitors, or an app for phones:** use `site: true` or `phone: true`.
 - **What the kit doesn't have,** such as a calendar, a board, a map or a seat plan, you build yourself, as good as the kit's parts. Don't squeeze everything into tables: use the form that people know from this trade.
 

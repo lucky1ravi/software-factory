@@ -1,0 +1,11 @@
+# New screens for agent 9. It gets an app that was just made from a starter, the approved
+# prototype and the tests that agent 7 would write for the normal way.
+#
+# The prototype shows only the normal way too. The tests in judges/ ask what happens when
+# something goes otherwise: a full browser, a double click, a page that is gone. The agent
+# never sees them, and nothing that it gets lists them. Each one is a point.
+ready_when: { known: 0.9, wrong: 0 }
+starter: page
+
+cases:
+  - { id: club-things, base: club-things, judge: judges/club-things.test.tsx }

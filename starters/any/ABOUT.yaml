@@ -1,0 +1,22 @@
+# What the factory's page "Starters" says. Versions are read from the files of the
+# starter, so they are never written here. This file isn't copied into a product.
+title: Something else
+picture: code
+in_short: For a service, a nightly job, a link between two systems or any other kind, in any language. It is only a frame. An agent writes the empty project, and you look at it before anything is built on it.
+cost: Nothing if it stays off the internet. With a server on AWS from about US$50 a month
+runs: Where the design says. A product with a server can go on AWS as one container.
+good_for:
+  - A job or a service without screens
+  - A language or tool that no other starter has
+not_for:
+  - Something that one of the other starters fits. They bring much more
+stack:
+  - { part: Code, tool: Chosen for each product, does: 'The design says which language, and the Project Starter sets it up' }
+  - { part: Going online, tool: Terraform, does: Describes the servers on AWS, file: infra/versions.tf, find: 'required_version = "([^"]+)"' }
+ready:
+  - { title: The same folders each time, text: 'So the factory knows where code and tests are in any language' }
+  - { title: Steps on GitHub, text: 'Every change is tested, and a release starts when a person asks' }
+missing:
+  - No database and no file storage are provided
+  - It has not been tried on AWS yet
+start: bash scripts/set-up.sh && bash scripts/test.sh

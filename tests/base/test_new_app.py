@@ -25,7 +25,7 @@ REPOSITORY = "lucky1ravi/hiring-tracker"
 def home(tmp_path: Path) -> Path:
     """A copy of what the factory needs to start a product."""
     home = tmp_path / "factory"
-    for name in (".factory", "schemas", "starter", "starter-agent"):
+    for name in (".factory", "schemas", "starters/web", "starters/agent"):
         shutil.copytree(
             REPO / name,
             home / name,
@@ -42,7 +42,7 @@ def make(home: Path, target: Path, name: str = "Hiring Tracker") -> None:
 def test_the_copy_carries_the_products_name_and_no_leftovers(
     home: Path, tmp_path: Path
 ) -> None:
-    (home / "starter" / ".env").write_text("SECRET=1\n")
+    (home / "starters/web" / ".env").write_text("SECRET=1\n")
     make(home, tmp_path / "new")
     new = tmp_path / "new"
     assert "<title>Hiring Tracker</title>" in (new / "frontend/index.html").read_text()
@@ -56,7 +56,7 @@ def test_the_copy_carries_the_products_name_and_no_leftovers(
 def test_the_aws_setup_is_named_after_the_product_and_carries_no_secrets(
     home: Path, tmp_path: Path
 ) -> None:
-    infra = home / "starter" / "infra"
+    infra = home / "starters/web" / "infra"
     (infra / "staging.tfvars").write_text('alarm_email = "me@example.com"\n')
     (infra / "terraform.tfstate").write_text("{}")
     make(home, tmp_path / "new", "Hiring And Bench Tracker")
@@ -150,7 +150,7 @@ def test_an_unknown_pack_is_refused_before_anything_is_written(
 
 
 def test_an_agent_is_made_from_the_agent_kit(home: Path, tmp_path: Path) -> None:
-    (home / "starter-agent" / "record.jsonl").write_text("{}\n")
+    (home / "starters/agent" / "record.jsonl").write_text("{}\n")
     new = tmp_path / "new"
     new_app(home, "Policy Helper", "a/policy", "Policies", new, kind="agent")
     assert (new / "README.md").read_text().startswith("# Policy Helper\n")
@@ -211,8 +211,8 @@ def test_every_agent_that_gets_the_duties_is_told_what_they_are() -> None:
 
 def test_a_product_can_be_one_page(home: Path, tmp_path: Path) -> None:
     shutil.copytree(
-        REPO / "starter-page",
-        home / "starter-page",
+        REPO / "starters/page",
+        home / "starters/page",
         ignore=shutil.ignore_patterns("node_modules", "dist", "reports"),
     )
     new = tmp_path / "new"
@@ -234,7 +234,7 @@ def test_a_product_can_be_one_page(home: Path, tmp_path: Path) -> None:
 
 
 def test_a_product_can_be_of_any_kind(home: Path, tmp_path: Path) -> None:
-    shutil.copytree(REPO / "starter-any", home / "starter-any")
+    shutil.copytree(REPO / "starters/any", home / "starters/any")
     new = tmp_path / "new"
     new_app(home, "Night Loader", "a/loader", "Loads files", new, kind="any")
     assert (new / "README.md").read_text(encoding="utf-8").startswith("# Night Loader")
@@ -265,7 +265,7 @@ def test_a_product_can_be_of_any_kind(home: Path, tmp_path: Path) -> None:
 
 def test_the_scripts_of_the_empty_kit_do_nothing_until_an_agent_writes_them() -> None:
     for name in ("set-up", "test", "acceptance"):
-        script = REPO / "starter-any" / "scripts" / f"{name}.sh"
+        script = REPO / "starters/any" / "scripts" / f"{name}.sh"
         lines = script.read_text(encoding="utf-8").splitlines()
         runs = [line for line in lines if line and not line.startswith("#")]
         assert runs == ["set -euo pipefail"], name
@@ -273,8 +273,8 @@ def test_the_scripts_of_the_empty_kit_do_nothing_until_an_agent_writes_them() ->
 
 def test_a_product_can_be_an_android_app(home: Path, tmp_path: Path) -> None:
     shutil.copytree(
-        REPO / "starter-android",
-        home / "starter-android",
+        REPO / "starters/android",
+        home / "starters/android",
         ignore=shutil.ignore_patterns("build", ".gradle", ".kotlin"),
     )
     new = tmp_path / "new"
@@ -310,7 +310,11 @@ def test_the_kit_and_the_screen_offer_the_same_kinds() -> None:
 def test_the_design_is_told_what_a_new_app_starts_as(
     bench: Bench, kind: str, given: bool
 ) -> None:
-    shutil.copytree(REPO / "starter-page", bench.home / "starter-page")
+    shutil.copytree(
+        REPO / "starters/page",
+        bench.home / "starters/page",
+        ignore=shutil.ignore_patterns("node_modules", "dist", "reports"),
+    )
     request = "A bill splitter."
     if kind:
         request += (
@@ -328,7 +332,10 @@ def test_the_design_is_told_what_a_new_app_starts_as(
 
 def test_setting_up_names_no_test_that_a_task_could_remove() -> None:
     """Setup once ran one test by name, and broke when a task removed that sign-in."""
-    for file in (REPO / "starter" / "FACTORY.yaml", REPO / ".factory" / "apps.yaml"):
+    for file in (
+        REPO / "starters/web" / "FACTORY.yaml",
+        REPO / ".factory" / "apps.yaml",
+    ):
         text = file.read_text(encoding="utf-8")
         assert "-Dtest=TotpTest" not in text, file
         assert '"-Dtest=*Test#noSuchMethod"' in text, file

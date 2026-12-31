@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
@@ -80,6 +80,8 @@ class Settings:
     apps: tuple[App, ...]
     # The build that is running, shown on the screen.
     version: str = ""
+    # What a new product can be made from, see factory.starters.
+    starters: tuple[Mapping[str, Any], ...] = ()
 
 
 PROVIDER_TEST = "providers-test.yml"
@@ -746,6 +748,25 @@ class Service:
                 },
             )
         return list(known.values())
+
+    def starters(self) -> list[dict[str, Any]]:
+        """What a new product can be made from, and which products were."""
+        made = {a.name: a.starter for a in self.settings.apps}
+        for entry in self._listed_apps():
+            made.setdefault(str(entry["name"]), entry.get("starter"))
+        # Only these are named in an app's settings, so only these can be counted.
+        named = {"web", "page", "android"}
+        return [
+            {
+                **one,
+                "products": (
+                    [name for name, starter in made.items() if starter == one["id"]]
+                    if one["id"] in named
+                    else None
+                ),
+            }
+            for one in self.settings.starters
+        ]
 
     def _listed_apps(self) -> list[dict[str, Any]]:
         """The list of apps on GitHub. Empty when it can't be read."""

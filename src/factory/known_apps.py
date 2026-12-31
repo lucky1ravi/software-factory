@@ -8,17 +8,17 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
 
-from factory.code import Code, TestRun, by_file, git, run_tests
+from factory.code import Code, TestRun, by_file, git, run_tests, set_up
 from factory.config import AgentSpec, App, Factory, load_apps, read_yaml
 from factory.errors import ConfigError
 from factory.pending import ACCEPTANCE, HELD_OUT, code_order
-from factory.workbench import HISTORY, TEST_SECONDS
+from factory.workbench import HISTORY, SET_UP_SECONDS, TEST_SECONDS
 
 LOG_SHOWN = 600
 
@@ -158,6 +158,45 @@ class EmptyApp(Workshop):
         shutil.rmtree(target, ignore_errors=True)
         kept = shutil.ignore_patterns("FACTORY.yaml", "MAP.md", "BRAND.md")
         shutil.copytree(self.source, target, ignore=kept)
+
+
+class NewApp(Workshop):
+    """An app as it is right after it was made from a starter kit."""
+
+    def __init__(self, app: App, source: Path) -> None:
+        self.app, self.source = app, source.resolve()
+
+    def failed(
+        self, spec: AgentSpec, judges: Sequence[Path], folder: Path
+    ) -> dict[str, str]:
+        """What the tests say that no agent has seen: those that fail, and why.
+
+        Empty when all of them pass. If they can't run, the only entry has no name.
+        """
+        order = code_order(spec, self.app)
+        with tempfile.TemporaryDirectory() as place:
+            copy = Path(place) / "app"
+            self.copy(None, copy)
+            for name in (ACCEPTANCE, f"{spec.number:02}-change.patch"):
+                if (folder / name).is_file():
+                    self.change(copy, folder / name)
+            for judge in judges:
+                shutil.copyfile(judge, copy / _place_of(judge, order.locked))
+            set_up(copy, order, SET_UP_SECONDS)
+            run = run_tests(copy, order, order.test, TEST_SECONDS)
+        if not run.tests:
+            return {"": f"No test ran. {run.log[-LOG_SHOWN:]}"}
+        return {test.name: test.message for test in run.failed}
+
+
+def _place_of(judge: Path, locked: Sequence[str]) -> str:
+    """Where a hidden test runs: beside the acceptance tests in its language."""
+    java = judge.suffix == ".java"
+    folders = [name.removesuffix("/**") for name in locked if name.endswith("/**")]
+    folder = next(name for name in folders if ("/java/" in name) == java)
+    # A name of its own, so that it replaces no test that the agent saw. A Java file has
+    # to be named as its class, so there the class says it already.
+    return f"{folder}/{judge.name if java else f'judge-{judge.name}'}"
 
 
 def _what_failed(run: TestRun, undecided: Collection[str]) -> str:

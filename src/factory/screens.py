@@ -13,7 +13,7 @@ import os
 import re
 import shutil
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
@@ -39,6 +39,27 @@ MENU = """() => [...document.querySelectorAll('nav a[href]')]
   .filter(([href]) => /^(#|\\/(?!\\/))/.test(href))
   .filter(([href]) => !['#', '#/', '/'].includes(href))"""
 
+# A page without a server keeps its things in the browser. What is there may be of an
+# older version or cut off, and some browsers allow no storage at all.
+STORAGE_FAILS = {
+    "the browser doesn't let the page save anything": (
+        "for (const name of ['getItem', 'setItem', 'removeItem'])"
+        " Storage.prototype[name] ="
+        " () => { throw new DOMException('no', 'SecurityError'); };"
+    ),
+    "what was saved before can't be read any more": (
+        "Storage.prototype.getItem = () => '{\"cut off';"
+    ),
+    "something else than expected was saved before": (
+        'Storage.prototype.getItem = () => \'{"version":0,"items":null}\';'
+    ),
+}
+# Words that only a programmer understands.
+TECHNICAL = re.compile(
+    r"\bundefined\b|\bNaN\b|\[object |\b(?:Type|Syntax|Reference|Security)Error\b"
+    r"|Unexpected token|is not valid JSON"
+)
+
 
 @dataclass(frozen=True)
 class ScreenLook:
@@ -50,6 +71,8 @@ class ScreenLook:
     notes: tuple[str, ...] = ()
     # The walks through the screens that worked, by name.
     walked: tuple[str, ...] = ()
+    # What was wrong while something failed on purpose. "judged" says who hears of it.
+    failing: tuple[str, ...] = ()
 
     def as_data(self) -> dict[str, Any]:
         """The look as plain data, for the step's file."""
@@ -66,6 +89,26 @@ class ScreenLook:
             tuple(str(text)[:300] for text in data.get("notes", ())),
             tuple(str(name)[:LONGEST_WALK] for name in data.get("walked", ())),
         )
+
+    def judged(self, ready: bool) -> ScreenLook:
+        """Decide who hears of what was wrong while something failed on purpose.
+
+        Screens of the ready-made parts can deal with it, so there the Builder has to.
+        An older app was never built for that. Its person is told, in one note, and
+        nobody repairs pages unasked.
+        """
+        if ready or not self.failing:
+            problems = (*self.problems, *self.failing)
+            return replace(self, problems=problems, failing=())
+        first, *others = self.failing
+        are = "is" if len(others) == 1 else "are"
+        more = f" There {are} {len(others)} more like this." if others else ""
+        note = (
+            "Some screens leave people alone when something fails. For example: "
+            f"{first}{more} The app is from before the factory looked at this, so "
+            "nobody was told to repair it."
+        )
+        return replace(self, notes=(*self.notes, note), failing=())
 
     def and_tour(self, folder: Path, code: int, log: str) -> ScreenLook:
         """Add what the app's own tour left in this folder.
@@ -88,6 +131,8 @@ class ScreenLook:
                 pictures[name] = base64.b64encode(data).decode()
         said = _lines(folder / "problems.txt")
         problems = [line[:300] for line in said][:MOST_PROBLEMS]
+        # The first line only counts how often the app failed on purpose.
+        failing = _lines(folder / "failed-on-purpose.txt")[1 : MOST_PROBLEMS + 1]
         walks = _lines(folder / "walked.txt")[:MOST_WALKS]
         walked = tuple(name[:LONGEST_WALK] for name in walks)
         if walked:
@@ -105,6 +150,7 @@ class ScreenLook:
             pictures or dict(self.pictures),
             tuple(notes),
             walked,
+            (*self.failing, *(line[:300] for line in failing)),
         )
 
     def write_pictures(self, folder: Path) -> list[str]:
@@ -147,8 +193,11 @@ def _picture(text: str) -> bytes | None:
     return data if data.startswith(PNG) else None
 
 
-def photograph(site: Path) -> ScreenLook:
-    """Open the built page in this folder at each size."""
+def photograph(site: Path, storage: bool = False) -> ScreenLook:
+    """Open the built page in this folder at each size.
+
+    With "storage", the browser's own storage also fails on purpose.
+    """
     from factory.browser import _browser
 
     if not (site / "index.html").is_file():
@@ -179,7 +228,42 @@ def photograph(site: Path) -> ScreenLook:
                 found, pictures[name] = _look_at(page, errors, size, width)
                 problems += [f"{words or href}: {problem}" for problem in found]
             context.close()
-    return ScreenLook(tuple(dict.fromkeys(problems)), pictures)
+        failing = _without_storage(browser, site.resolve()) if storage else []
+    return ScreenLook(tuple(dict.fromkeys(problems)), pictures, failing=tuple(failing))
+
+
+def _without_storage(browser: Any, site: Path) -> list[str]:
+    """What is wrong with each screen when the browser's storage fails."""
+    found = []
+    for what, script in STORAGE_FAILS.items():
+        context = browser.new_context(accept_downloads=False)
+        context.set_default_timeout(5000)
+        context.route("**/*", lambda route: _answer(route, site))
+        # The menu is read first, because a page that breaks shows none.
+        page = context.new_page()
+        page.goto(f"http://{HOST}/", wait_until="networkidle")
+        menu = page.evaluate(MENU)[: MOST_SCREENS - 1]
+        page.close()
+        context.add_init_script(script)
+        for href, words in [("/", "The first page"), *menu]:
+            page = context.new_page()
+            errors = _errors_of(page)
+            page.goto(f"http://{HOST}/{href.lstrip('/')}", wait_until="networkidle")
+            text = page.evaluate("document.body.innerText.trim()")
+            technical = TECHNICAL.search(text)
+            if errors:
+                wrong = f"the page stops with an error: {errors[0][:200]}"
+            elif not text:
+                wrong = "the page is empty"
+            elif technical:
+                wrong = f'it shows the technical text "{technical[0]}"'
+            else:
+                wrong = ""
+            if wrong:
+                found.append(f"{words or href}, when {what}: {wrong}.")
+            page.close()
+        context.close()
+    return found
 
 
 def _look_at(

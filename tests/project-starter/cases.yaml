@@ -1,4 +1,4 @@
-# First projects for agent 16. Each starts from the empty kit, starter-any/.
+# First projects for agent 16. Each starts from the empty kit, starters/any/.
 #
 # There is no grader: a case passes when the factory's own checks accept the project, on
 # a clean machine. That means it installs, its tests run and pass, and the scan is quiet.

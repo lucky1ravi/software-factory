@@ -13,6 +13,7 @@ from conftest import TINY, Bench
 from factory import workbench
 from factory.screens import LARGEST, PNG, ScreenLook, photograph
 from factory.web.views import title_of
+from factory.workbench import _made_of_parts
 
 GOOD = base64.b64encode(PNG + b"a picture").decode()
 
@@ -66,6 +67,58 @@ def test_the_walks_that_worked_are_named_to_the_person(tmp_path: Path) -> None:
     assert "Add a person" in looked.notes[0]
     assert not looked.problems
     assert ScreenLook.from_data(looked.as_data()) == looked
+
+
+FAILED = "Failed on purpose 64 of 64 times.\n"
+SILENT = "Team, when the connection is lost: it goes on loading for ever."
+EMPTY = "History, when it isn't there any more: the page is empty."
+
+
+def test_what_fails_on_purpose_goes_to_the_builder_of_a_new_app(tmp_path: Path) -> None:
+    (tmp_path / "problems.txt").write_text("Team: too wide.")
+    (tmp_path / "failed-on-purpose.txt").write_text(f"{FAILED}{SILENT}\n{EMPTY}")
+
+    looked = ScreenLook().and_tour(tmp_path, 0, "").judged(ready=True)
+
+    assert looked.problems == ("Team: too wide.", SILENT, EMPTY)
+    assert not looked.notes and not looked.failing
+    assert ScreenLook.from_data(looked.as_data()) == looked
+
+
+def test_in_an_older_app_the_person_is_told_once(tmp_path: Path) -> None:
+    (tmp_path / "problems.txt").write_text("Team: too wide.")
+    (tmp_path / "failed-on-purpose.txt").write_text(f"{FAILED}{SILENT}\n{EMPTY}")
+
+    looked = ScreenLook().and_tour(tmp_path, 0, "").judged(ready=False)
+
+    # What is wrong without any failure still goes back.
+    assert looked.problems == ("Team: too wide.",)
+    (note,) = looked.notes
+    assert SILENT in note and EMPTY not in note
+    assert "There are 1 more" not in note and "There is 1 more like this." in note
+
+
+@pytest.mark.parametrize("ready", [True, False])
+def test_an_app_that_copes_with_every_failure_hears_nothing(
+    tmp_path: Path, ready: bool
+) -> None:
+    (tmp_path / "failed-on-purpose.txt").write_text(FAILED)
+    assert ScreenLook().and_tour(tmp_path, 0, "").judged(ready) == ScreenLook()
+
+
+@pytest.mark.parametrize(
+    ("first", "made_of_parts"),
+    [('import { Kit } from "./kit/Kit";\n', True), ("export const App = 1;\n", False)],
+)
+def test_having_the_parts_is_not_using_them(
+    tmp_path: Path, first: str, made_of_parts: bool
+) -> None:
+    screens = tmp_path / "frontend/src"
+    (screens / "kit").mkdir(parents=True)
+    (screens / "kit/Kit.tsx").write_text("export const Kit = 1;\n")
+    assert not _made_of_parts(tmp_path)
+    (screens / "App.tsx").write_text(first)
+    assert _made_of_parts(tmp_path) is made_of_parts
 
 
 def test_a_list_of_walks_that_links_elsewhere_is_not_read(tmp_path: Path) -> None:
@@ -150,6 +203,37 @@ def test_a_wide_page_and_an_error_are_problems(tmp_path: Path) -> None:
     assert "On a desktop screen" not in found
 
 
+KEEPS = """<!doctype html><meta name="viewport" content="width=device-width">
+<nav><a href="#/past">Past bills</a></nav><h1>Bills</h1><p id="p"></p><script>
+const show = (text) => { document.getElementById("p").innerText = text; };
+%s</script>"""
+
+
+@browser
+def test_a_page_that_breaks_with_the_storage_is_told(tmp_path: Path) -> None:
+    script = "show(JSON.parse(localStorage.getItem('bills') ?? '[]').length)"
+    (tmp_path / "index.html").write_text(KEEPS % script, encoding="utf-8")
+
+    looked = photograph(tmp_path, storage=True)
+
+    assert not looked.problems
+    told = " ".join(looked.failing)
+    assert "Past bills, when the browser doesn't let the page save anything" in told
+    assert "when what was saved before can't be read any more" in told
+    assert 'shows the technical text "undefined"' in told
+    assert not photograph(tmp_path).failing
+
+
+@browser
+def test_a_page_that_copes_with_the_storage_is_fine(tmp_path: Path) -> None:
+    script = """let n;
+    try { n = JSON.parse(localStorage.getItem('bills') ?? '[]').length; } catch {}
+    show(n ?? "Your bills can't be read, so the list starts empty.");"""
+    (tmp_path / "index.html").write_text(KEEPS % script, encoding="utf-8")
+
+    assert not photograph(tmp_path, storage=True).failing
+
+
 def test_the_pictures_reach_the_person_and_a_fault_goes_to_the_builder(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -163,7 +247,7 @@ def test_the_pictures_reach_the_person_and_a_fault_goes_to_the_builder(
     bench.reload()
     looks = iter([ScreenLook(("The page is too wide.",), {"phone": GOOD})])
     last = ScreenLook((), {"desktop": GOOD, "phone": GOOD})
-    monkeypatch.setattr(workbench, "photograph", lambda _: next(looks, last))
+    monkeypatch.setattr(workbench, "photograph", lambda *_, **__: next(looks, last))
     bench.play({}, type="small_fix")
     bench.start()
 

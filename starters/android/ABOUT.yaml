@@ -1,0 +1,28 @@
+# What the factory's page "Starters" says. Versions are read from the files of the
+# starter, so they are never written here. This file isn't copied into a product.
+title: Android app for phones
+picture: phone
+in_short: For apps that work on one person's phone without the internet. Works on Android 8 and newer.
+cost: Nothing to run, because there is no server. A store may ask for its own fee
+runs: On the phone. GitHub builds a file to try. Putting it in a store is a person's step.
+good_for:
+  - Something that one person uses on their own phone
+  - Places without a connection
+not_for:
+  - iPhones
+  - Data that several people share, because the app has no server and no internet permission
+stack:
+  - { part: Screens, tool: Kotlin, does: The language of the app, file: build.gradle.kts, find: 'kotlin-gradle-plugin:([^"]+)"' }
+  - { part: Screens, tool: Jetpack Compose, does: Draws the screens, file: app/build.gradle.kts, find: 'compose-bom:([^"]+)"' }
+  - { part: Screens, tool: Material 3, does: Android's own buttons and colours, with: Jetpack Compose }
+  - { part: Tests, tool: JUnit, does: Tests the working-out, file: app/build.gradle.kts, find: 'junit:junit:([^"]+)"' }
+  - { part: Tests, tool: Robolectric, does: Tests the screens without a phone, file: app/build.gradle.kts, find: 'robolectric:robolectric:([^"]+)"' }
+  - { part: Building, tool: Gradle, does: Builds the app's file, file: gradle/wrapper/gradle-wrapper.properties, find: 'gradle-([\d.]+)-bin' }
+ready:
+  - { title: An empty app that builds, text: 'One empty screen with the colours set, tested and built on GitHub' }
+  - { title: A file to try, text: 'Every change gives a file that opens on an Android phone' }
+missing:
+  - No screen parts like those of the web starters yet
+  - No agent has added a feature to it yet, so expect more to look at the first time
+  - No server, sign-in or messages
+start: ./gradlew testDebugUnitTest assembleDebug

@@ -1,0 +1,296 @@
+diff --git a/backend/src/test/java/com/wissen/product/acceptance/EquipmentTest.java b/backend/src/test/java/com/wissen/product/acceptance/EquipmentTest.java
+new file mode 100644
+index 0000000..1f26a1d
+--- /dev/null
++++ b/backend/src/test/java/com/wissen/product/acceptance/EquipmentTest.java
+@@ -0,0 +1,114 @@
++package com.wissen.product.acceptance;
++
++import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
++import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
++import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
++
++import com.jayway.jsonpath.JsonPath;
++import com.wissen.product.account.Role;
++import com.wissen.product.auth.SignedInUser;
++import com.wissen.product.support.ApiTest;
++import org.junit.jupiter.api.Test;
++import org.springframework.http.MediaType;
++
++class EquipmentTest extends ApiTest {
++
++    private String add(SignedInUser admin, String number, String name) throws Exception {
++        String answer = api.perform(post("/api/equipment").with(as(admin)).with(csrf())
++                        .contentType(MediaType.APPLICATION_JSON).content("""
++                                {"number":"%s","name":"%s","kind":"LAPTOP","note":""}""".formatted(number, name)))
++                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
++        return JsonPath.read(answer, "$.id");
++    }
++
++    private void give(SignedInUser admin, String item, SignedInUser to) throws Exception {
++        api.perform(post("/api/equipment/" + item + "/give").with(as(admin)).with(csrf())
++                .contentType(MediaType.APPLICATION_JSON).content("{\"userId\":\"" + to.id() + "\"}"))
++                .andExpect(status().isNoContent());
++    }
++
++    @Test
++    void req_1_a_an_added_item_is_in_the_list() throws Exception {
++        SignedInUser admin = company("Adds");
++        add(admin, "EQ-1", "ThinkPad 14");
++        api.perform(get("/api/equipment/page").with(as(admin))).andExpect(status().isOk())
++                .andExpect(jsonPath("$.found").value(1))
++                .andExpect(jsonPath("$.rows[0].number").value("EQ-1"))
++                .andExpect(jsonPath("$.rows[0].name").value("ThinkPad 14"))
++                .andExpect(jsonPath("$.rows[0].kind").value("LAPTOP"))
++                .andExpect(jsonPath("$.rows[0].holder").isEmpty());
++    }
++
++    @Test
++    void req_1_b_an_item_is_changed() throws Exception {
++        SignedInUser admin = company("Changes");
++        String item = add(admin, "EQ-1", "ThinkPad 14");
++        String before = api.perform(get("/api/equipment/" + item).with(as(admin)))
++                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
++        int version = JsonPath.read(before, "$.version");
++        api.perform(put("/api/equipment/" + item).with(as(admin)).with(csrf())
++                .contentType(MediaType.APPLICATION_JSON).content("""
++                        {"number":"EQ-2","name":"Pixel 9","kind":"PHONE","note":"Blue","version":%d}"""
++                        .formatted(version)))
++                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Pixel 9"));
++        api.perform(get("/api/equipment/" + item).with(as(admin)))
++                .andExpect(jsonPath("$.number").value("EQ-2")).andExpect(jsonPath("$.kind").value("PHONE"))
++                .andExpect(jsonPath("$.note").value("Blue"));
++    }
++
++    @Test
++    void req_2_b_admins_search_and_filter() throws Exception {
++        SignedInUser admin = company("Finds");
++        SignedInUser member = user(admin.companyId(), Role.MEMBER);
++        give(admin, add(admin, "EQ-1", "ThinkPad 14"), member);
++        add(admin, "EQ-2", "Pixel 9");
++        api.perform(get("/api/equipment/page").param("search", "pixel").with(as(admin)))
++                .andExpect(jsonPath("$.found").value(1)).andExpect(jsonPath("$.rows[0].number").value("EQ-2"));
++        api.perform(get("/api/equipment/page").param("search", "member").with(as(admin)))
++                .andExpect(jsonPath("$.found").value(1)).andExpect(jsonPath("$.rows[0].number").value("EQ-1"));
++        api.perform(get("/api/equipment/page").param("view", "free").with(as(admin)))
++                .andExpect(jsonPath("$.found").value(1)).andExpect(jsonPath("$.rows[0].number").value("EQ-2"));
++        api.perform(get("/api/equipment/page").param("view", "out").with(as(admin)))
++                .andExpect(jsonPath("$.found").value(1)).andExpect(jsonPath("$.rows[0].number").value("EQ-1"));
++    }
++
++    @Test
++    void req_3_a_an_item_is_given_out_and_taken_back() throws Exception {
++        SignedInUser admin = company("Gives");
++        SignedInUser member = user(admin.companyId(), Role.MEMBER);
++        String item = add(admin, "EQ-1", "ThinkPad 14");
++        give(admin, item, member);
++        api.perform(get("/api/equipment/" + item).with(as(admin)))
++                .andExpect(jsonPath("$.holderId").value(member.id().toString()));
++        api.perform(get("/api/me/equipment").with(as(member))).andExpect(status().isOk())
++                .andExpect(jsonPath("$.found").value(1)).andExpect(jsonPath("$.rows[0].number").value("EQ-1"));
++        api.perform(post("/api/equipment/" + item + "/take-back").with(as(admin)).with(csrf()))
++                .andExpect(status().isNoContent());
++        api.perform(get("/api/equipment/" + item).with(as(admin))).andExpect(jsonPath("$.holderId").isEmpty());
++        api.perform(get("/api/me/equipment").with(as(member))).andExpect(jsonPath("$.found").value(0));
++    }
++
++    @Test
++    void req_6_the_overview_counts() throws Exception {
++        SignedInUser admin = company("Counts");
++        give(admin, add(admin, "EQ-1", "ThinkPad 14"), user(admin.companyId(), Role.MEMBER));
++        add(admin, "EQ-2", "Pixel 9");
++        api.perform(get("/api/equipment/overview").with(as(admin))).andExpect(status().isOk())
++                .andExpect(jsonPath("$.all").value(2)).andExpect(jsonPath("$.out").value(1))
++                .andExpect(jsonPath("$.months.length()").value(12))
++                .andExpect(jsonPath("$.months[11].given").value(1));
++    }
++
++    @Test
++    void req_7_a_who_had_an_item() throws Exception {
++        SignedInUser admin = company("Remembers");
++        String item = add(admin, "EQ-1", "ThinkPad 14");
++        give(admin, item, user(admin.companyId(), Role.MEMBER));
++        api.perform(get("/api/equipment/" + item + "/history").with(as(admin))).andExpect(status().isOk())
++                .andExpect(jsonPath("$.found").value(1)).andExpect(jsonPath("$.rows[0].holder").value("MEMBER"))
++                .andExpect(jsonPath("$.rows[0].from").isNotEmpty()).andExpect(jsonPath("$.rows[0].until").isEmpty());
++    }
++}
+diff --git a/frontend/src/acceptance/equipment.test.tsx b/frontend/src/acceptance/equipment.test.tsx
+new file mode 100644
+index 0000000..1a3e55c
+--- /dev/null
++++ b/frontend/src/acceptance/equipment.test.tsx
+@@ -0,0 +1,170 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { render, screen, waitFor, within } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { beforeEach, expect, it, vi } from "vitest";
++import { App } from "../App";
++
++interface Item {
++  id: string;
++  number: string;
++  name: string;
++  kind: string;
++  note: string;
++  version: number;
++  holderId: string | null;
++  holder: string | null;
++}
++const TEAM = [
++  { id: "p1", email: "asha@example.com", name: "Asha Rao", role: "ADMIN", active: true },
++  { id: "p2", email: "ben@example.com", name: "Ben Okafor", role: "MEMBER", active: true },
++];
++const item = (id: string, number: string, name: string, holder: (typeof TEAM)[number] | null = null): Item => ({
++  id, number, name, kind: "LAPTOP", note: "", version: 0, holderId: holder?.id ?? null, holder: holder?.name ?? null,
++});
++/** How often items were given out, in each month of 2026. */
++const GIVEN = [3, 5, 2, 6, 4, 7, 1, 8, 5, 9, 6, 11];
++const LOANS = [
++  { id: "l2", holder: "Ben Okafor", from: "2026-11-02T09:00:00Z", until: null },
++  { id: "l1", holder: "Asha Rao", from: "2026-03-10T09:00:00Z", until: "2026-10-30T15:00:00Z" },
++];
++let me: (typeof TEAM)[number];
++let items: Item[];
++let calls: { call: string; body: Record<string, unknown> }[];
++
++/** A small stand-in for the server, with the calls of the design. */
++function server(path: string, init?: RequestInit): Promise<Response> {
++  const method = init?.method ?? "GET";
++  const [address = "", asked = ""] = path.split("?");
++  const answer = (status: number, body?: unknown) =>
++    Promise.resolve(new Response(body === undefined ? null : JSON.stringify(body), { status }));
++  const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : {};
++  calls.push({ call: `${method} ${address}`, body });
++  const page = (rows: unknown[]) =>
++    answer(200, { rows, found: rows.length, total: rows.length, page: 1, size: 25, counts: { all: rows.length, free: 0, out: 0 } });
++  const [, , , id, what] = address.split("/");
++  const one = items.find((i) => i.id === id);
++  if (address === "/api/me") {
++    return answer(200, { ...me, photo: null, version: 0 });
++  }
++  if (address === "/api/notifications/latest") {
++    return answer(200, { fresh: 0, rows: [] });
++  }
++  if (address === "/api/team") {
++    return answer(200, TEAM);
++  }
++  if (address === "/api/me/equipment") {
++    return page(items.filter((i) => i.holderId === me.id));
++  }
++  if (address === "/api/equipment/page") {
++    const search = (new URLSearchParams(asked).get("search") ?? "").toLowerCase();
++    return page(items.filter((i) => `${i.number} ${i.name} ${i.holder ?? ""}`.toLowerCase().includes(search)));
++  }
++  if (method === "POST" && address === "/api/equipment") {
++    items = [...items, { ...item(`n${items.length}`, "", ""), ...body }];
++    return answer(201, { id: `n${items.length - 1}` });
++  }
++  if (address === "/api/equipment/overview") {
++    return answer(200, { all: 43, out: 26, months: GIVEN.map((given, n) => ({ month: `2026-${String(n + 1).padStart(2, "0")}`, given })) });
++  }
++  if (what === "history" && one) {
++    return page(LOANS);
++  }
++  if (address.startsWith("/api/equipment/")) {
++    if (!one) {
++      return answer(404, { detail: "This item isn't there any more." });
++    }
++    if (method === "PUT") {
++      Object.assign(one, body, { version: one.version + 1 });
++    } else if (what === "give") {
++      const person = TEAM.find((p) => p.id === body.userId);
++      Object.assign(one, { holderId: person?.id, holder: person?.name, version: one.version + 1 });
++    } else if (what === "take-back") {
++      Object.assign(one, { holderId: null, holder: null, version: one.version + 1 });
++    }
++    return method === "POST" ? answer(204) : answer(200, one);
++  }
++  return address.includes("/page") ? page([]) : answer(200, []);
++}
++
++function open(place: string, things: Item[]) {
++  items = things;
++  window.location.hash = place;
++  render(
++    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
++      <App />
++    </QueryClientProvider>,
++  );
++  return userEvent.setup();
++}
++const press = (name: string | RegExp) => screen.findByRole("button", { name });
++const panel = async () => within(await screen.findByRole("dialog"));
++const sent = (call: string) => calls.filter((one) => one.call === call);
++
++beforeEach(() => {
++  me = TEAM[0]!;
++  calls = [];
++  vi.stubGlobal("fetch", vi.fn(server));
++});
++
++it("REQ-1.a adds an item", async () => {
++  const user = open("/equipment", []);
++  await user.click(await screen.findByRole("button", { name: "Add an item" }));
++  const form = await panel();
++  await user.type(form.getByLabelText("Number"), "EQ-7");
++  await user.type(form.getByLabelText("Name"), "Pixel 9");
++  await user.selectOptions(form.getByLabelText("Kind"), "Phone");
++  await user.click(form.getByRole("button", { name: "Add" }));
++  expect(await screen.findByText("EQ-7 is added")).toBeTruthy();
++  expect(sent("POST /api/equipment")[0]?.body).toEqual({ number: "EQ-7", name: "Pixel 9", kind: "PHONE", note: "" });
++});
++
++it("REQ-1.b changes an item", async () => {
++  const user = open("/equipment/a", [item("a", "EQ-1", "ThinkPad 14")]);
++  await user.click(await press("Edit"));
++  const form = await panel();
++  await user.clear(form.getByLabelText("Name"));
++  await user.type(form.getByLabelText("Name"), "ThinkPad 16");
++  await user.click(form.getByRole("button", { name: "Save" }));
++  expect(await screen.findByRole("heading", { level: 1, name: /ThinkPad 16/ })).toBeTruthy();
++  expect(sent("PUT /api/equipment/a")[0]?.body).toMatchObject({ name: "ThinkPad 16", version: 0 });
++});
++
++it("REQ-3.a gives an item to a person", async () => {
++  const user = open("/equipment/a", [item("a", "EQ-1", "ThinkPad 14")]);
++  await user.click(await press("Give out"));
++  const form = await panel();
++  await user.selectOptions(form.getByLabelText("Person"), await form.findByRole("option", { name: /Ben Okafor/ }));
++  await user.click(form.getByRole("button", { name: "Give it" }));
++  expect(await press("Take back")).toBeTruthy();
++  expect(sent("POST /api/equipment/a/give")[0]?.body).toEqual({ userId: "p2" });
++});
++
++it("REQ-4.a takes an item back", async () => {
++  const user = open("/equipment/a", [item("a", "EQ-1", "ThinkPad 14", TEAM[1])]);
++  await user.click(await press("Take back"));
++  expect(await press("Give out")).toBeTruthy();
++});
++
++it("REQ-5.a shows everybody their own items", async () => {
++  me = TEAM[1]!;
++  open("/my-equipment", [item("a", "EQ-1", "ThinkPad 14", TEAM[1]), item("b", "EQ-2", "Pixel 9")]);
++  expect(await screen.findByText("EQ-1")).toBeTruthy();
++  expect(screen.queryByText("EQ-2")).toBeNull();
++  await waitFor(() => expect(sent("GET /api/me/equipment").length).toBeGreaterThan(0));
++});
++
++it("REQ-6 shows the overview", async () => {
++  open("/overview", []);
++  for (const number of ["43", "26", "17"]) {
++    expect(await screen.findByText(number)).toBeTruthy();
++  }
++  expect(screen.getByRole("heading", { name: "Given out each month" })).toBeTruthy();
++});
++
++it("REQ-7.a shows who had an item", async () => {
++  const user = open("/equipment/a", [item("a", "EQ-1", "ThinkPad 14")]);
++  await user.click(await screen.findByRole("link", { name: /Who had it/ }));
++  expect(await screen.findByText("Ben Okafor")).toBeTruthy();
++  expect(screen.getByText("Asha Rao", { selector: "main *" })).toBeTruthy();
++  expect(window.location.hash).toBe("#/equipment/a/history");
++});

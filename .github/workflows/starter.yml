@@ -3,10 +3,10 @@ name: Starter kit
 
 on:
   pull_request:
-    paths: ["starter/**", ".github/workflows/starter.yml"]
+    paths: ["starters/web/**", "tests/failures/**", ".github/workflows/starter.yml"]
   push:
     branches: [master]
-    paths: ["starter/**", ".github/workflows/starter.yml"]
+    paths: ["starters/web/**", "tests/failures/**", ".github/workflows/starter.yml"]
 
 permissions: { contents: read }
 
@@ -18,21 +18,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Test the server
-        run: JAVA_HOME="$JAVA_HOME_21_X64" mvn -q -B -f starter/backend/pom.xml verify
+        run: JAVA_HOME="$JAVA_HOME_21_X64" mvn -q -B -f starters/web/backend/pom.xml verify
       - name: Test and build the screens
-        working-directory: starter/frontend
+        working-directory: starters/web/frontend
         run: npm ci --no-audit --no-fund && npm test && npm run build
       - name: Photograph every screen, as the factory does
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
-          npm ci --prefix starter/e2e --no-audit --no-fund
+          npm ci --prefix starters/web/e2e --no-audit --no-fund
           export SCREENS_DIR="$RUNNER_TEMP/screens" CHROMIUM_PATH="$(which google-chrome)"
           mkdir "$SCREENS_DIR"
-          JAVA_HOME="$JAVA_HOME_21_X64" mvn -q -B -f starter/backend/pom.xml test -Dtest=com.wissen.product.tour.ScreenTour
+          JAVA_HOME="$JAVA_HOME_21_X64" mvn -q -B -f starters/web/backend/pom.xml test -Dtest=com.wissen.product.tour.ScreenTour
           test -f "$SCREENS_DIR/team-phone.png"
           grep -q "Add a person" "$SCREENS_DIR/walked.txt"
+          cat "$SCREENS_DIR/failed-on-purpose.txt"
+          grep -qE "^Failed on purpose [1-9][0-9]+ of" "$SCREENS_DIR/failed-on-purpose.txt"
+          # Below that line stands what was wrong meanwhile.
+          [ "$(grep -c . "$SCREENS_DIR/failed-on-purpose.txt")" = 1 ]
           ! grep . "$SCREENS_DIR/problems.txt"
+      - name: Find every fault that is put in on purpose
+        run: CHROMIUM_PATH="$(which google-chrome)" node tests/failures/faults.mjs
 
   # The whole product in a browser: the way through it, accessibility and load.
   journey:
@@ -42,7 +48,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Make throw-away settings for this run
-        working-directory: starter
+        working-directory: starters/web
         run: |
           {
             echo "DB_OWNER_PASSWORD=$(openssl rand -hex 16)"
@@ -52,26 +58,26 @@ jobs:
             echo "FIRST_ADMIN_PASSWORD=$(openssl rand -hex 16)"
           } > .env
       - name: Build and start the product
-        working-directory: starter
+        working-directory: starters/web
         run: |
           docker compose up --build -d
           for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && exit 0; sleep 3; done
           docker compose logs app; exit 1
       - name: Get the test tools
-        working-directory: starter/e2e
+        working-directory: starters/web/e2e
         run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Go through the product, and check accessibility
-        working-directory: starter/e2e
+        working-directory: starters/web/e2e
         run: |
           set -a; . ../.env; set +a
           E2E_EMAIL="$FIRST_ADMIN_EMAIL" E2E_PASSWORD="$FIRST_ADMIN_PASSWORD" npx playwright test
       - name: Load test
-        working-directory: starter/e2e
+        working-directory: starters/web/e2e
         run: node load.mjs
       # The same passive checks as on staging, but on what a signed-in person is sent. It
       # takes a new database, and the throw-away sign-in of this run.
       - name: Scan behind sign-in for weak points
-        working-directory: starter
+        working-directory: starters/web
         run: |
           docker compose down --volumes
           docker compose up -d
@@ -88,8 +94,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         # The report only: the plan holds the run's throw-away sign-in.
-        with: { name: scan-signed-in, path: starter/scan/signed-in.json, if-no-files-found: ignore }
+        with: { name: scan-signed-in, path: starters/web/scan/signed-in.json, if-no-files-found: ignore }
       - name: Show what the app said
         if: failure()
-        working-directory: starter
+        working-directory: starters/web
         run: docker compose logs app

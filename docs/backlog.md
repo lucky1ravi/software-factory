@@ -1,7 +1,7 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 30 December 2026.
+Last updated: 31 December 2026.
 
 ## Waiting for you
 
@@ -290,6 +290,27 @@ Known weak points:
 - Nobody has tried a prototype on a real phone, only at the size of one.
 - Request 254 itself has not been built again. That starts when you send it back at Gate 1.
 
+## The prototype's screens in finished apps (step 3): under way, not merged yet
+
+Built: the shared screen parts in the web and one-page starters with all their pages, sign-in
+included. All starters are in `starters/`, and the page **Starters** shows them. The
+Architect says for each page what happens when something goes otherwise, and the agents after
+it build, test and look for that.
+
+Checked with the real Claude: the Builder made three pages from a prototype that shows only
+the normal way (`tests/builder/screens.yaml`). It passed all 17 hidden tests in each of three
+runs, for US$0.64 to 0.76. The Architect and the Verifier passed their cases too.
+
+Still to do:
+
+- A program in the factory that makes an app fail on purpose and looks at what it shows.
+- Pictures of the real screens beside the prototype's, also for apps that exist already.
+- "Get starter fixes" tried on local copies of the five apps. Their old folder names still work.
+- One key for each action, so that a repeated call to a server does nothing twice.
+- The Test Designer and the Task Planner with the real Claude since the change.
+- "Forgot password" in the web starter needs a mail server, so nobody has tried it.
+- The Builder was tried only on the one-page starter, not yet on one with a server.
+
 ## A gate is reviewed one thing at a time: built on 29 December
 
 A real Gate 1 (request 254) listed 9 targets, 55 assumptions and 6 faults. Nobody can review that.
@@ -468,7 +489,7 @@ Most useful first.
 6. List of parts (SBOM) and attack scan: built for new apps' releases (`infra/README.md` in the
    app). Not tried on AWS. Apps made before 25 December don't have it. The scan of staging
    does not sign in; the app's own tests do, on a new database, and scan what a signed-in
-   person is sent (`scan_paths` in `e2e/targets.json`).
+   person is sent. In new apps they find the addresses in the code of the screens.
 7. Independent tasks built at the same time: built (28 December). While one task is built,
    the others that wait for no unfinished task are built too, at most 3 at once. Each is
    then tested, reviewed and approved in turn. Tried with stand-in agents only, not on
