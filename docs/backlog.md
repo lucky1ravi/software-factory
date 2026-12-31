@@ -15,6 +15,7 @@ Last updated: 31 December 2026.
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
 | Read the 11 points that came from your review of the product standard: S-61 to S-71 | They are written from your notes of 31 December: roles made from permissions, groups, a history service, connectors, the payment provider, a tour, help pages and a chat bot. Say if one doesn't say what you meant |
+| Say whether the product standard gets a point about guessing a password | It has none. The full starter kit already makes people wait after too many wrong tries, and the analyst added such a rule by itself in a test |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
 
@@ -403,7 +404,7 @@ small tasks, each pushed on its own:
 | --- | --- |
 | 1. The list itself | You reviewed it on 31 December, and your review is in it |
 | 2. A program that reads the list | Done |
-| 3. The Product Analyst settles every point, and a program refuses gaps | Built. The real Claude is trying it |
+| 3. The Product Analyst settles every point, and a program refuses gaps | Done. The real Claude tried it on ten requests |
 | 4. The Spec Critic checks the reasons | Not started |
 | 5. The other agents and the Product Planner get the settled list | Not started |
 | 6. Gate 1 shows one sentence and the points that need you | Not started |
@@ -451,6 +452,14 @@ How a new product settles the list (task 3):
 - **A program sends the work back** when a point is passed over, when "Later" stands beside
   something that every product has, when a reason is missing, when an offer is built that nobody
   chose, or when the words that are named aren't in the file.
+- **What you were asked and didn't say is "Assumed".** If your answer to a question is about
+  something else, the analyst's suggestion counts. The requirements then say "Assumed" where your
+  words would stand, and the gate lists each one for you to check. Nothing is assumed before you
+  were asked.
+- **Each point has a check of its own.** One requirement may meet points that belong together,
+  such as the five about roles. A program counts the checks, so that none of them gets lost.
+- **Beside a point, the analyst adds nothing of its own.** A rule that the point leaves open, such
+  as how long a link works, is marked for you. A further ability goes under "Later".
 - All of this stands in the brief and in the requirements themselves. The technical plan wanted a
   file of its own for it. Every later agent reads the requirements anyway, and so do you, so
   nothing has to be kept in step.
@@ -464,9 +473,36 @@ What happens to requests and apps that are there already:
 | A change to an existing app | Settles nothing. The analyst names a point only where the change touches it |
 | The factory itself | Doesn't start when the list can't be read, and says which point is wrong |
 
-Checked: 31 tests of the program that reads the list, 66 of the rules for the brief and the
-requirements, and 10 of which requests get the list and when. All of the factory's Python tests
-pass with them. The review page was tried in Chrome at computer and phone size: 36 of 36 checks.
+What the real Claude did with it (task 3). The analyst's test set has ten requests now: three new
+products and seven changes to existing apps. It ran three times on 31 December, and the analyst
+was corrected after the first and the second run. The last run:
+
+| New product | Points that count | Requirements | Of them from the list | Questions | Sessions |
+| --- | --- | --- | --- | --- | --- |
+| A page that splits a restaurant bill, without sign-in | 4 | 12 | 2 | 19 | 2 |
+| A to-do list for a team of 12 people | 46 | 34 | 20 | 18, then 16 and 2 after the answers | 4 |
+| A letting agency's website, with staff who sign in | 47 | 39 | 20 | 37 | 2 |
+
+- **All ten requests finished,** with 106 of 112 known points (95%; 90% is needed).
+  No request lost a try to a rule of the program. In the first run the three new products lost
+  five, most of them over the tables and the words of the list.
+- **A change to an existing app settles nothing,** as planned. Where it touches a point, such as
+  the history, the requirement names the point and still has your own words as its source.
+- **The first run cost each new product two sessions too many.** Four things were corrected:
+
+| What went wrong | What changed |
+| --- | --- |
+| A row of the first questions pointed to another table, where the program wants the number of a question | The program reads "Questions 7 to 9" and a number among other words, and says what it found in the row. The instructions show such a row |
+| The list said "several roles", and a requirement may not say "several" | Four points are worded so that they can be copied, and a test keeps it so |
+| When your answer missed the point of a question, the analyst could only quote a sentence of yours that proved nothing | "Assumed", as above |
+| One requirement met the five points about roles with three checks | A check for each point |
+
+Checked: 32 tests of the program that reads the list, 98 of the rules for the brief and the
+requirements, and 10 of which requests get the list and when. All 2,215 Python tests pass on
+Linux, and the 33 that need Chrome pass on GitHub. The requirements that the real Claude wrote for
+the three new products were held against the corrected rules. The review page was tried in Chrome
+at computer and phone size: 36 of 36 checks, and 34 of 34 for the short page with the points from
+your review.
 
 Open:
 
@@ -474,12 +510,23 @@ Open:
 - The starter kits don't have these parts yet: roles made from permissions, groups, a history
   service behind a queue, connectors, a tour and help pages. Until steps 8, 9a and 9b are done, a
   new product with sign-in gets requirements for them and builds them itself. That takes longer
-  and is less certain than a ready-made part.
+  and is less certain than a ready-made part. It also makes a small product large: the to-do list
+  for a team of 12 people has 34 requirements, and 20 of them come from the list.
 - The Architect's own file of standard tools still says that one application is the normal start.
   Your wish for a history service is in the list and in step 8 of the plan, and reaches the
   Architect through the requirements. Its own file changes in step 8, with a test of that agent.
 - Nobody checks a reason yet. "Doesn't apply: this is not needed" passes today. That is the Spec
-  Critic's part, task 4.
+  Critic's part, task 4. Until then the Spec Critic doesn't know the list at all, and would send
+  back what the list asks for as something that nobody wanted. So this can't be merged before
+  tasks 4 and 5.
+- The analyst still adds rules of its own: 9 in the last run of the ten requests. All of them
+  were marked for you to check, so the test set passed. In the run before, one was not marked, and
+  the set failed. Step 1 noted the same weakness.
+- The list has no point about guessing a password. The full starter kit already makes people
+  wait after too many wrong tries, and in a test the analyst added such a rule by itself. Whether
+  the list says it too waits for your yes.
+- The analyst asks a lot: 37 questions for the agency's website in the first round. The plan's
+  mark is for the to-do request: at most 30, and it had 18.
 - The other agents don't read the list yet (task 5), and Gate 1 shows these requirements like all
   others (task 6).
 - A change to an existing app isn't held to the list by any program.
