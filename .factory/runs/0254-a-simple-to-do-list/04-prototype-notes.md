@@ -1,40 +1,32 @@
 # Notes on the prototype
 
 ## What I chose
-- Name "To-do list", a blue main colour and a phone-first single column. The super admin area has a darker header.
-- Sample plans: Free (3 people per task, 50 tasks, 5 SMS and 5 WhatsApp), Pro ₹99, and a withdrawn Starter ₹49. Sample coupons include SAVE50, NEWYEAR20, FREE7 and WELCOME100.
-- "Money received this month" (₹198) includes a late ₹99 charge until its refund is reported.
-- Plans and coupons share one screen. Some states are reached by "Sample" buttons, to stay within 20 screens.
-- A long email address has its own line. On phones, boxes lose their side edges to give it room. Messages leave addresses out.
-- The privacy notice in English and Hindi is a short draft. A lawyer and a Hindi reader should check it.
-- The sample "now" is 29 Dec 2026, 10:00. All people and addresses are made up.
-- User sample password Monsoon-42, SMS code 482913. Super admin: owner@example.com, Harbour-77.
-- Dashed "Sample only" boxes stand in for email links, the payment service, lost internet and other people's actions.
-- A screen picked in the dark bar starts again with fresh sample data, but keeps what the super admin changed, until the page is loaded again. A blocked or deleted user then sees only the sign-in page.
+- Two kinds of user: a person with an account, and the super admin. "Task owner" and "Person a task is shared with" are the same person, in "My tasks" and "Shared with me".
+- Task lists open with "All", because a ticked task stays in its place. "To do", "Overdue" and "Done" are beside it.
+- People have a name and a photo in their profile, and you see both. A new name starts as the part before the "@".
+- Sample plans: Free, Pro ₹99 (recommended), Max ₹199, and three withdrawn ones. You can change which one is recommended.
+- A refund lowers the money of the month in which it is reported. Only a full refund of the current month's payment moves a user to Free; one of an earlier month doesn't.
+- A move to another paid plan can be undone until it starts. A coupon can be used with it; its price is charged on the start day.
+- Prices include 18% GST. The GST number, the rate and the lines on the invoice are samples: your accountant should confirm them.
+- Without internet you can add, tick, change and delete tasks. Everything else is refused, and says that nothing was changed.
+- GDPR duties shown: the ground for each use, copy, correction, erasure, limiting, objection, withdrawal of consent, an answer within a month, and complaints. People ask through the privacy contact. A lawyer should check them, and a Hindi reader the Hindi text.
+- Passwords (user Monsoon-42, super admin Harbour-77) and the SMS code 482913 are filled in. Other sample people can sign in with Monsoon-42 too, such as rahul.nair@example.com.
+- "Try what happens when" in the dark bar plays lost internet, a ringing reminder, email links and a refund.
 
 ## Not in the prototype
-- REQ-19: sending reminders happens in the background.
-- REQ-20: stopping reminders happens in the background.
-- REQ-46: receipts are sent by email.
-- REQ-50: earlier payers keeping their price happens in the background; the plan form says it.
-- Real emails, SMS, WhatsApp messages, device notifications and payments.
+- REQ-19, REQ-20: sending and stopping reminders happens in the background.
+- REQ-46: the invoice goes by email. It can be opened under the payments.
+- REQ-50: old prices for earlier payers are in the data; the page "Plans" says the rule.
+- Targets, such as at most 1 hour of downtime, can't be shown.
 
 ## Changes
-- First version.
-- On the list, the owner's email has its own full-width line.
-- Without internet, ticks, saves and deletes say that others get them when the connection returns.
-- The sign-out warning shows on every signed-in screen, and the offline sample buttons stay on the list.
-- Sign-in follows a new password, a new account, a changed email and a deleted account.
-- "Removed" and reconnect messages stay in view. Conflicts have their own sample button.
-- Added a task deleted by an owner who keeps the account, with its notice.
-- The sample password stands only in "Sample only" boxes.
-- Long email addresses (comment 1 and 4, review 1): own line in the people list and account page; left out of messages.
-- Offline "Remove reminder" no longer promises that nothing will be sent (comment 2, review 2).
-- Phone codes are also counted for each number (comment 3).
-- More space between a wrapped task name and its date (comment 5).
-- Super admin area with its own sign-in: totals, users, plans and coupons, messages, settings (comment 6, REQ-32 to REQ-52).
-- Users got a "Plan" page to buy, use coupons and cancel; plan limits and notices now apply.
-- "Privacy contact" moved to the super admin's settings. The notices page is now a sample box under the shared list.
-- The super admin's changes stay when the screen or role is switched (review 1).
-- A reminder way that isn't offered is left out of the account page and the "Allow notifications" box (review 1).
-- Email addresses in the user list and on "One user" are in normal weight, to fit a phone (review 2).
+- First version, then corrections from two reviews and the first comment.
+- Built anew with the screen standard (comment 2, point 11): dashboard, tables with search, filters, sorting and pages, a recommended plan, profile with photo, "My tasks" apart from "Shared with me", "Sign out" only in the account menu, paying and cancelling refused without internet.
+- A due reminder rings while the app is open, until it is stopped (point 1).
+- Privacy notice for DPDP and GDPR (point 3). GST invoice instead of the receipt (point 4).
+- A plan switch starts when the paid month ends, with the date shown first (point 5).
+- Deleting an account also removes its failed messages; the count of phone codes is named as an exception (point 6).
+- A way that isn't offered is gone from limits, number box, plans, profile and privacy notice (points 7 and 9).
+- Second look, tasks: messages lie in one slim block, so the list starts higher. "Shared with me" has the owner in a column. One task is one card. Clear messages when saving fails and when the plan is full.
+- Second look, super admin: monthly renewals on the overview, a chart of use for each user, readable form widths. Sample times lie by day, and more users have SMS and WhatsApp on.
+- Clear rule for refunds of earlier months (point 8). In a history, nothing happens between "Signed out" and "Signed in" (point 10).

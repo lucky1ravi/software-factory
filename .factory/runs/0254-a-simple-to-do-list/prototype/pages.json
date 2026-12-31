@@ -1,95 +1,489 @@
 {
  "screens": [
   {
-   "name": "list",
-   "title": "My tasks",
-   "role": "Person with an account",
-   "tags": [
-    "REQ-10",
-    "REQ-11",
-    "REQ-12",
-    "REQ-14",
-    "REQ-17",
-    "REQ-21",
-    "REQ-30",
-    "REQ-5",
-    "REQ-51",
-    "REQ-6",
-    "REQ-7"
-   ]
-  },
-  {
-   "name": "list-offline",
-   "title": "My tasks: no internet",
-   "role": "Person with an account",
-   "tags": [
-    "REQ-10",
-    "REQ-11",
-    "REQ-12",
-    "REQ-14",
-    "REQ-17",
-    "REQ-21",
-    "REQ-29",
-    "REQ-30",
-    "REQ-5",
-    "REQ-51",
-    "REQ-6",
-    "REQ-7"
-   ]
-  },
-  {
-   "name": "list-error",
-   "title": "My tasks: can't be read",
-   "role": "Person with an account",
-   "tags": [
-    "REQ-31"
-   ]
-  },
-  {
-   "name": "plans",
-   "title": "Plan and payments",
-   "role": "Person with an account",
-   "tags": [
-    "REQ-27",
-    "REQ-40",
-    "REQ-41",
-    "REQ-42",
-    "REQ-43",
-    "REQ-44",
-    "REQ-45",
-    "REQ-48"
-   ]
-  },
-  {
-   "name": "signin",
+   "name": "sign-in",
    "title": "Sign in",
    "role": "Person with an account",
    "tags": [
-    "REQ-1",
     "REQ-2",
-    "REQ-3",
-    "REQ-4"
-   ]
+    "REQ-3"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
   },
   {
-   "name": "signup",
+   "name": "sign-in-wait",
+   "title": "Sign in: 5 wrong passwords",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-2",
+    "REQ-3"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "sign-in-ended",
+   "title": "Sign in: the 30 days are over",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-2",
+    "REQ-3"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "sign-in-blocked",
+   "title": "Sign in: the account is blocked",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-2",
+    "REQ-3"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "sign-up",
    "title": "Create an account",
    "role": "Person with an account",
    "tags": [
-    "REQ-1",
-    "REQ-26"
-   ]
+    "REQ-1"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
   },
   {
-   "name": "reset",
+   "name": "sign-up-closed",
+   "title": "Create an account: not open yet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-25"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "check-email",
+   "title": "Check your email",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-1"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "email-confirmed",
+   "title": "The link in the email is opened",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-1"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "old-link",
+   "title": "The link is too old",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-1",
+    "REQ-4"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "forgot",
    "title": "Forgot password",
    "role": "Person with an account",
    "tags": [
     "REQ-4"
-   ]
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
   },
   {
-   "name": "settings",
+   "name": "new-password",
+   "title": "Choose a new password",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-4"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "privacy-notice",
+   "title": "Privacy notice, before signing in",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-26"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "tasks",
+   "title": "My tasks",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-11",
+    "REQ-21",
+    "REQ-41",
+    "REQ-5",
+    "REQ-51",
+    "REQ-6",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": true,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
+  },
+  {
+   "name": "tasks-none",
+   "title": "My tasks: nothing yet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-11",
+    "REQ-21",
+    "REQ-41",
+    "REQ-5",
+    "REQ-51",
+    "REQ-6",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "tasks-offline",
+   "title": "My tasks: no internet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-11",
+    "REQ-29",
+    "REQ-41",
+    "REQ-5",
+    "REQ-51",
+    "REQ-6",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
+  },
+  {
+   "name": "tasks-changed",
+   "title": "My tasks: changed elsewhere meanwhile",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-11",
+    "REQ-30",
+    "REQ-41",
+    "REQ-5",
+    "REQ-51",
+    "REQ-6",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
+  },
+  {
+   "name": "tasks-not-saved",
+   "title": "My tasks: saving fails",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-11",
+    "REQ-31",
+    "REQ-41",
+    "REQ-5",
+    "REQ-51",
+    "REQ-6",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
+  },
+  {
+   "name": "tasks-unread",
+   "title": "My tasks: can't be read",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-31"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "tasks-full",
+   "title": "My tasks: the plan is full",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-11",
+    "REQ-41",
+    "REQ-5",
+    "REQ-51",
+    "REQ-6",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
+  },
+  {
+   "name": "tasks-ringing",
+   "title": "My tasks: a reminder rings",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-11",
+    "REQ-21",
+    "REQ-41",
+    "REQ-5",
+    "REQ-51",
+    "REQ-6",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
+  },
+  {
+   "name": "task",
+   "title": "One task of my own",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-18",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "task-share",
+   "title": "One task: sharing it",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-18",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "task-edit",
+   "title": "One task: editing it",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-18",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "task-delete",
+   "title": "One task: deleting it",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-12",
+    "REQ-13",
+    "REQ-17",
+    "REQ-18",
+    "REQ-7",
+    "REQ-8",
+    "REQ-9"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "shared",
+   "title": "Shared with me",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-14",
+    "REQ-15",
+    "REQ-17",
+    "REQ-21",
+    "REQ-5",
+    "REQ-51"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 3,
+    "table": 1
+   }
+  },
+  {
+   "name": "shared-none",
+   "title": "Shared with me: nothing yet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-14",
+    "REQ-15",
+    "REQ-17",
+    "REQ-21",
+    "REQ-5",
+    "REQ-51"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "shared-task",
+   "title": "One shared task",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-18",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "shared-task-view",
+   "title": "One shared task: view only",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-13",
+    "REQ-14",
+    "REQ-16",
+    "REQ-18",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "shared-task-archived",
+   "title": "One shared task: archived",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-10",
+    "REQ-13",
+    "REQ-16",
+    "REQ-17",
+    "REQ-18",
+    "REQ-7"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "news",
+   "title": "Notifications",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-15",
+    "REQ-17",
+    "REQ-21"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "reminders",
    "title": "Reminder settings",
    "role": "Person with an account",
    "tags": [
@@ -97,18 +491,257 @@
     "REQ-22",
     "REQ-23",
     "REQ-24",
-    "REQ-41",
     "REQ-49"
-   ]
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
   },
   {
-   "name": "account",
-   "title": "My account",
+   "name": "reminders-no-number",
+   "title": "Reminder settings: no mobile number",
    "role": "Person with an account",
    "tags": [
-    "REQ-27",
+    "REQ-21",
+    "REQ-22",
+    "REQ-23",
+    "REQ-24",
+    "REQ-49"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "reminders-blocked",
+   "title": "Reminder settings: notifications blocked",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-21",
+    "REQ-22",
+    "REQ-23",
+    "REQ-24",
+    "REQ-49"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "reminders-no-texts",
+   "title": "Reminder settings: SMS and WhatsApp not offered",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-21",
+    "REQ-22",
+    "REQ-49"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "plan",
+   "title": "Plan and payments",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-40",
+    "REQ-41",
+    "REQ-43",
+    "REQ-45"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "plan-move",
+   "title": "Plan: moving to another plan",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-40",
+    "REQ-41",
+    "REQ-42",
+    "REQ-43",
+    "REQ-45",
+    "REQ-48"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "plan-offline",
+   "title": "Plan: no internet",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-29",
+    "REQ-40",
+    "REQ-41",
+    "REQ-43",
+    "REQ-45"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "plan-free",
+   "title": "Plan: on Free",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-40",
+    "REQ-41",
+    "REQ-42",
+    "REQ-43",
+    "REQ-45",
+    "REQ-48"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "plan-buy",
+   "title": "Plan: buying Pro",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-40",
+    "REQ-41",
+    "REQ-42",
+    "REQ-43",
+    "REQ-45",
+    "REQ-48"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "plan-waiting",
+   "title": "Plan: a payment is waiting",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-40",
+    "REQ-41",
+    "REQ-42",
+    "REQ-43",
+    "REQ-45"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "plan-missed",
+   "title": "Plan: the renewal wasn't paid",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-40",
+    "REQ-41",
+    "REQ-43",
+    "REQ-44",
+    "REQ-45"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "plan-no-texts",
+   "title": "Plan: SMS and WhatsApp not offered",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-40",
+    "REQ-41",
+    "REQ-43",
+    "REQ-45",
+    "REQ-49"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "profile",
+   "title": "Your profile",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-27"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "photo": 1
+   }
+  },
+  {
+   "name": "profile-data",
+   "title": "Your profile: your data",
+   "role": "Person with an account",
+   "tags": [
+    "REQ-26",
+    "REQ-27"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "profile-delete",
+   "title": "Your profile: delete account",
+   "role": "Person with an account",
+   "tags": [
     "REQ-28"
-   ]
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
   },
   {
    "name": "privacy",
@@ -116,121 +749,421 @@
    "role": "Person with an account",
    "tags": [
     "REQ-26"
-   ]
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
   },
   {
-   "name": "task",
-   "title": "A task: change, share, delete",
-   "role": "Task owner",
-   "tags": [
-    "REQ-10",
-    "REQ-12",
-    "REQ-13",
-    "REQ-14",
-    "REQ-16",
-    "REQ-18",
-    "REQ-7",
-    "REQ-8",
-    "REQ-9"
-   ]
-  },
-  {
-   "name": "shared-list",
-   "title": "Tasks shared with me",
-   "role": "Person a task is shared with",
-   "tags": [
-    "REQ-10",
-    "REQ-12",
-    "REQ-14",
-    "REQ-15",
-    "REQ-17",
-    "REQ-21",
-    "REQ-30",
-    "REQ-5",
-    "REQ-51",
-    "REQ-6",
-    "REQ-7"
-   ]
-  },
-  {
-   "name": "shared-task",
-   "title": "A shared task",
-   "role": "Person a task is shared with",
-   "tags": [
-    "REQ-10",
-    "REQ-12",
-    "REQ-13",
-    "REQ-14",
-    "REQ-16",
-    "REQ-18",
-    "REQ-7",
-    "REQ-8"
-   ]
-  },
-  {
-   "name": "a-signin",
-   "title": "Super admin sign in",
+   "name": "admin-sign-in",
+   "title": "Sign in",
    "role": "Super admin (you)",
    "tags": [
     "REQ-32"
-   ]
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
   },
   {
-   "name": "a-home",
-   "title": "Totals",
+   "name": "admin-forgot",
+   "title": "Forgot password",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-32"
+   ],
+   "door": true,
+   "home": false,
+   "parts": {}
+  },
+  {
+   "name": "overview",
+   "title": "Overview",
    "role": "Super admin (you)",
    "tags": [
     "REQ-33",
     "REQ-44"
-   ]
+   ],
+   "door": false,
+   "home": true,
+   "parts": {
+    "account": 1,
+    "chart": 2,
+    "stat": 4,
+    "table": 1
+   }
   },
   {
-   "name": "a-users",
+   "name": "overview-new",
+   "title": "Overview: the app is new",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-33",
+    "REQ-44"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "chart": 2,
+    "stat": 4,
+    "table": 1
+   }
+  },
+  {
+   "name": "users",
    "title": "Users",
    "role": "Super admin (you)",
    "tags": [
     "REQ-34"
-   ]
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 3,
+    "table": 1
+   }
   },
   {
-   "name": "a-user",
+   "name": "user",
    "title": "One user",
    "role": "Super admin (you)",
    "tags": [
     "REQ-34",
-    "REQ-35",
-    "REQ-36",
     "REQ-37",
     "REQ-38",
     "REQ-39"
-   ]
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "chart": 1,
+    "stat": 4,
+    "table": 1
+   }
   },
   {
-   "name": "a-plans",
-   "title": "Plans and coupons",
+   "name": "user-payments",
+   "title": "One user: payments",
    "role": "Super admin (you)",
    "tags": [
-    "REQ-40",
+    "REQ-34",
+    "REQ-37",
+    "REQ-38",
+    "REQ-39"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 3,
+    "table": 1
+   }
+  },
+  {
+   "name": "user-tasks",
+   "title": "One user: tasks",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-35",
+    "REQ-37",
+    "REQ-39"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "user-history",
+   "title": "One user: history",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-36",
+    "REQ-37",
+    "REQ-39"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
+  },
+  {
+   "name": "user-delete",
+   "title": "One user: deleting the account",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-37",
+    "REQ-38",
+    "REQ-39"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "chart": 1,
+    "stat": 4,
+    "table": 1
+   }
+  },
+  {
+   "name": "payments",
+   "title": "Payments",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-44",
+    "REQ-45"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 3,
+    "stat": 4,
+    "table": 1
+   }
+  },
+  {
+   "name": "payment",
+   "title": "One payment",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-44",
+    "REQ-45"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "plans",
+   "title": "Plans",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-40"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "plans-new",
+   "title": "Plans: adding one",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-40"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "coupons",
+   "title": "Coupons",
+   "role": "Super admin (you)",
+   "tags": [
     "REQ-47"
-   ]
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
   },
   {
-   "name": "a-messages",
-   "title": "Notices and failed messages",
+   "name": "coupons-new",
+   "title": "Coupons: making one",
    "role": "Super admin (you)",
    "tags": [
-    "REQ-51",
-    "REQ-52"
-   ]
+    "REQ-47"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 2,
+    "table": 1
+   }
   },
   {
-   "name": "a-settings",
+   "name": "coupon",
+   "title": "One coupon",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-47"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "stat": 3,
+    "table": 1
+   }
+  },
+  {
+   "name": "messages",
+   "title": "Messages: failed",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-52"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 3,
+    "table": 1
+   }
+  },
+  {
+   "name": "messages-none",
+   "title": "Messages: none failed",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-52"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "notices",
+   "title": "Messages: notices to all",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-51"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "notices-new",
+   "title": "Messages: writing a notice",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-51"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
+  },
+  {
+   "name": "settings",
    "title": "Settings",
    "role": "Super admin (you)",
    "tags": [
     "REQ-25",
     "REQ-49"
-   ]
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "settings-numbers",
+   "title": "Settings: daily messages",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-49"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "settings-privacy",
+   "title": "Settings: no privacy contact yet",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-25"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "settings-invoices",
+   "title": "Settings: invoices",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-25",
+    "REQ-49"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1
+   }
+  },
+  {
+   "name": "settings-profile",
+   "title": "Settings: your profile",
+   "role": "Super admin (you)",
+   "tags": [
+    "REQ-32"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "photo": 1
+   }
+  },
+  {
+   "name": "admin-news",
+   "title": "Notifications",
+   "role": "Super admin (you)",
+   "tags": [
+    "standard"
+   ],
+   "door": false,
+   "home": false,
+   "parts": {
+    "account": 1,
+    "filter": 1,
+    "table": 1
+   }
   }
  ],
  "tags": [
@@ -281,16 +1214,18 @@
   "REQ-6",
   "REQ-7",
   "REQ-8",
-  "REQ-9"
+  "REQ-9",
+  "standard"
  ],
  "paths": [
-  "Add a task and tick it off: type: New task = Water the plants; click: Add task; click: Tick Water the plants; see: Ticked.",
-  "Share a task: type: Email of the person = neha.kapoor@example.com; choose: Access = Update; click: Share; see: They get a notification and an email.",
-  "Buy a paid plan with a coupon: click: Buy Pro; type: Coupon code (optional) = SAVE50; click: Apply coupon; click: Pay ₹49; click: Sample: payment succeeds; see: You are on Pro.",
-  "Tick a task someone shared: click: Tick Book train tickets to Pune; see: Ticked for everyone.",
-  "Super admin: sign in and look up a user: type: Email = owner@example.com; type: Password = Harbour-77; click: Sign in; click: Users; click: Open priya.sharma@example.com; see: ₹99",
-  "Super admin: create a coupon: type: Coupon code = MARCH15; type: Percent, rupees or days = 15; click: Create coupon; see: Coupon MARCH15 saved.",
-  "Sign in: type: Email = asha.verma@example.com; type: Password = Monsoon-42; click: Sign in; see: Book train tickets to Pune"
+  "Add a task and tick it off: click: Sign in; type: New task = Pick up the new keys; click: Add task; see: Task added; click: Tick Pick up the new keys; see: Ticked",
+  "Tick a task that somebody shared: click: Sign in; click: Shared with me; click: Tick Bring the folding chairs to the terrace; see: Ticked for everyone",
+  "Share a task: click: Share; type: Email of the person = neha.kapoor@example.com; click: Share task; see: Shared with Neha Kapoor",
+  "Buy a plan with a coupon: click: Buy Pro; type: Coupon code (optional) = SAVE50; click: Pay ₹49; click: Pay ₹49 now; see: You are on Pro",
+  "Without internet, cancelling is refused: click: Cancel the plan; see: Nothing was changed",
+  "Super admin: look up a user: click: Sign in; see: Registered users; click: Users; type: Search by name or email = asha.verma; see: asha.verma",
+  "Super admin: make a coupon: click: New coupon; type: Code = MARCH15; type: Percent off = 15; click: Make coupon; see: MARCH15 is ready to use"
  ],
- "problems": []
+ "problems": [],
+ "untried": []
 }
