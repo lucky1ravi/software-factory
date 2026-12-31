@@ -22,7 +22,7 @@ tight limit on money, turns or time** (see "Limits on a run").
 | --- | --- | --- | --- | --- |
 | 1 | Ask before assuming | 2 | **Done** | |
 | 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
-| 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Built**, waits for your merge (pull request 257) | Without it a good prototype becomes a plain app |
+| 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Done**, merged on 31 December | |
 | 4 | The product standard | 2, 3 | Plan approved | Everything after it hangs on what a product must have |
 | 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
@@ -169,7 +169,7 @@ prototype the same day.
 
 # Step 3. The same screens in finished products
 
-Agents: 5, 7, 8, 9, 10. State: **built** in pull request 257, waits for your merge. What was checked,
+Agents: 5, 7, 8, 9, 10. State: **done**. Merged on 31 December (pull request 257). What was checked,
 and what is still weak, is in `backlog.md`.
 
 The prototype decides how a product looks and the normal way
@@ -701,6 +701,7 @@ attack test, and the final yes.
 | Question | Decision |
 | --- | --- |
 | Is step 2 done? | Yes, merged and accepted |
+| Is step 3 done? | Yes, merged |
 | Tight limits on money, turns and time for an agent? | Removed for every agent |
 | Step 9 in one piece? | No. 9a is what request 254 needs, 9b is the rest |
 | Products for several customer companies, each with its own login? | Yes, in every step |

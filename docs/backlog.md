@@ -289,7 +289,7 @@ Known weak points:
 - Nobody has tried a prototype on a real phone, only at the size of one.
 - Request 254 itself has not been built again. That starts when you send it back at Gate 1.
 
-## The prototype's screens in finished products (step 3): built on 31 December, waits for your merge
+## The prototype's screens in finished products (step 3): merged on 31 December
 
 A finished product now looks and works like its approved prototype, and it also handles what the
 prototype doesn't show.
@@ -365,7 +365,7 @@ Checked without Claude:
 
 Not checked, or known to be weak:
 
-- No change of a real app has gone the whole way with this yet. Runs use it only after the merge.
+- No change of a real app has gone the whole way with this yet.
 - The program signs in as the first admin. Pages that only other people see get no pictures there and
   aren't made to fail. It makes pages fail at computer size only.
 - Bench Tracker's older pages have such faults: about 15 show a technical text, 6 load for ever and 7
@@ -380,6 +380,10 @@ Not checked, or known to be weak:
 - Bench Tracker and Room Booking have a sign-in and team pages of their own, and most fixes need the
   starter's. So they get only 7 and 8 of about 110. I read how both sign people in: they count wrong
   tries at the same moment already.
+- Bench Tracker's first sign-in still has a fault that the starter had. Whoever looks into the
+  authenticator app and comes back gets a new key, so the code no longer fits. The recovery codes are
+  gone when somebody leaves the page before saving them. A test on a local copy showed both. Its
+  start page is its own, so "Get starter fixes" can't repair it: it needs a small request.
 - "Forgot password" needs a mail server, so nobody has tried it.
 - In a prototype, the keyboard loses its place after saving in a dialog. The finished product gives
   it back.
@@ -592,5 +596,5 @@ Most useful first.
   records branch on each look, which tens of thousands of runs would outgrow.
 - One search across everything. Each list has its own search only.
 - Enterprise products, gate by gate: `enterprise-delivery-plan.md`, rewritten and
-  approved on 30 December, with your changes of 31 December. Steps 1 and 2 are done, and step 3 waits
-  for your merge. Then comes step 4, the product standard.
+  approved on 30 December, with your changes of 31 December. Steps 1, 2 and 3 are done. Next comes
+  step 4, the product standard.
