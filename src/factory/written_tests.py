@@ -155,10 +155,10 @@ class Bench:
         if state.status == "done" and _is_graded(cases, case):
             sessions.append(self._grade(cases.grader, case, files))
             grade = sessions[-1].answer
-        elif state.status == "done" and case.judge:
+        elif state.status == "done" and case.judges:
             assert isinstance(self.workshop, NewApp)
             spec = self.factory.agents[cases.agent]
-            failed = self.workshop.failed(spec, case.judge, records.folder(run))
+            failed = self.workshop.failed(spec, case.judges, records.folder(run))
         elif state.status == "done" and self.workshop and case.bug and not cases.grader:
             spec = self.factory.agents[cases.agent]
             proof = self.workshop.judge(spec, case.bug, records.folder(run))

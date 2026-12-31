@@ -821,10 +821,11 @@ def open_new_app(
     kind = cases.starter or ""
     if kind not in KITS:
         raise ConfigError(f"There is no starter named {kind}.")
-    trial = trial_app(home, kind, TRIAL_NAME)
+    name = cases.new_name or TRIAL_NAME
+    trial = trial_app(home, kind, name)
     source = out / "new-app"
-    copy_kit(home / KITS[kind].folder, KITS[kind], TRIAL_NAME, source)
-    guides = {**trial.guides, "code-map.md": first_map(home, kind, TRIAL_NAME)}
+    copy_kit(home / KITS[kind].folder, KITS[kind], name, source)
+    guides = {**trial.guides, "code-map.md": first_map(home, kind, name)}
     played = tuple(
         replace(case, files={**guides, **case.files}) for case in cases.cases
     )

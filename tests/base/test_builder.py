@@ -10,7 +10,7 @@ import pytest
 import stand_in_claude as stand_in
 from conftest import RAVI, REPO, RUN, TINY, Bench
 
-from factory import cli
+from factory import cli, known_apps
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import TestResult, TestRun
@@ -391,8 +391,8 @@ def test_a_case_can_begin_with_an_app_right_after_its_starter(tmp_path: Path) ->
     wanted = load_cases(FACTORY, AGENT_9, "screens")
     cases, apps, shop = cli.open_new_app(REPO, wanted, (), tmp_path / "out")
     case = cases.cases[0]
-    assert case.judge is not None
-    assert case.judge.is_file() and len(case.right["known"]) == 17
+    assert [judge.is_file() for judge in case.judges] == [True]
+    assert len(case.right["known"]) == 17
     assert (cases.app, apps[-1].name) == ("Club things", "Club things")
     assert "Club things is new" in case.files["code-map.md"]
     assert {"coding-rules.md", "07-acceptance.patch"} <= set(case.files)
@@ -403,6 +403,28 @@ def test_a_case_can_begin_with_an_app_right_after_its_starter(tmp_path: Path) ->
     assert "<title>Club things</title>" in page
     with pytest.raises(ConfigError, match="no starter named boat"):
         cli.open_new_app(REPO, replace(wanted, starter="boat"), (), tmp_path)
+
+
+def test_a_case_with_a_server_is_judged_on_both_sides(tmp_path: Path) -> None:
+    wanted = load_cases(FACTORY, AGENT_9, "screens-web")
+    cases, _, _ = cli.open_new_app(REPO, wanted, (), tmp_path / "out")
+    [case] = cases.cases
+    points = case.right["known"]
+    assert cases.app == "Stockroom" and len(points) == len(set(points)) == 21
+    assert "ofTwoAtTheSameMomentOneGetsTheItem" in points
+    assert "saves once after a double click" in points
+    given = "\n".join(case.files.values())
+    assert not [point for point in points if point in given]
+    form = (REPO / "starters/web/FACTORY.yaml").read_text(encoding="utf-8")
+    locked = (
+        "backend/src/test/java/com/wissen/product/acceptance/**",
+        "frontend/src/acceptance/**",
+    )
+    assert all(name in form for name in locked)
+    assert [known_apps._place_of(judge, locked) for judge in case.judges] == [
+        "backend/src/test/java/com/wissen/product/acceptance/JudgeEquipmentTest.java",
+        "frontend/src/acceptance/judge-equipment.test.tsx",
+    ]
 
 
 @pytest.mark.parametrize(

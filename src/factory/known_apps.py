@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -166,7 +166,9 @@ class NewApp(Workshop):
     def __init__(self, app: App, source: Path) -> None:
         self.app, self.source = app, source.resolve()
 
-    def failed(self, spec: AgentSpec, judge: Path, folder: Path) -> dict[str, str]:
+    def failed(
+        self, spec: AgentSpec, judges: Sequence[Path], folder: Path
+    ) -> dict[str, str]:
         """What the tests say that no agent has seen: those that fail, and why.
 
         Empty when all of them pass. If they can't run, the only entry has no name.
@@ -178,14 +180,23 @@ class NewApp(Workshop):
             for name in (ACCEPTANCE, f"{spec.number:02}-change.patch"):
                 if (folder / name).is_file():
                     self.change(copy, folder / name)
-            tests = order.locked[0].removesuffix("/**")
-            # A name of its own, so that it replaces no test that the agent saw.
-            shutil.copyfile(judge, copy / tests / f"judge-{judge.name}")
+            for judge in judges:
+                shutil.copyfile(judge, copy / _place_of(judge, order.locked))
             set_up(copy, order, SET_UP_SECONDS)
             run = run_tests(copy, order, order.test, TEST_SECONDS)
         if not run.tests:
             return {"": f"No test ran. {run.log[-LOG_SHOWN:]}"}
         return {test.name: test.message for test in run.failed}
+
+
+def _place_of(judge: Path, locked: Sequence[str]) -> str:
+    """Where a hidden test runs: beside the acceptance tests in its language."""
+    java = judge.suffix == ".java"
+    folders = [name.removesuffix("/**") for name in locked if name.endswith("/**")]
+    folder = next(name for name in folders if ("/java/" in name) == java)
+    # A name of its own, so that it replaces no test that the agent saw. A Java file has
+    # to be named as its class, so there the class says it already.
+    return f"{folder}/{judge.name if java else f'judge-{judge.name}'}"
 
 
 def _what_failed(run: TestRun, undecided: Collection[str]) -> str:

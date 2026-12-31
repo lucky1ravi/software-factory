@@ -1,0 +1,11 @@
+# New pages with a server for agent 9. As in screens.yaml, the prototype and the tests that
+# it gets show only the normal way, and the tests in judges/ ask for the rest: two people at
+# the same moment, another company, a call sent twice, a server that is down.
+ready_when: { known: 0.9, wrong: 0 }
+starter: web
+name: Stockroom
+
+cases:
+  - id: equipment
+    base: equipment
+    judge: [judges/JudgeEquipmentTest.java, judges/equipment.test.tsx]
