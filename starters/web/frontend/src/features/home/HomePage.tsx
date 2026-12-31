@@ -103,7 +103,7 @@ function LatestChanges() {
               {rows.map((line) => (
                 <div key={line.id}>
                   <div>
-                    <Person name={`${line.who} ${line.action}`} line={line.subject} photo={photoAt(line.photo)} />
+                    <Person name={line.who} did={line.action} line={line.subject} photo={photoAt(line.photo)} />
                   </div>
                   <small className="k-quiet">{ago(line.when)}</small>
                 </div>

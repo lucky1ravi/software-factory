@@ -72,12 +72,20 @@ export function Face({ name, photo, size = "" }: FaceProps) {
   );
 }
 
-export function Person({ name, line, photo }: { name: string; line?: string; photo?: string }) {
+interface PersonProps {
+  name: string;
+  /** What this person did, right after the name. The letters and their colour come only from the name. */
+  did?: string;
+  line?: string;
+  photo?: string;
+}
+
+export function Person({ name, did, line, photo }: PersonProps) {
   return (
     <span className="k-person">
       <Face name={name} photo={photo} />
       <span>
-        {name}
+        {did ? `${name} ${did}` : name}
         {line && <small>{line}</small>}
       </span>
     </span>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { IconName } from "./icons";
 import { Menu, type Item } from "./Menu";
 import { Action, Empty, Icon, Note, type Tone } from "./parts";
@@ -64,6 +64,11 @@ interface Props<T> extends Look<T> {
 export const USUAL_SIZE = 25;
 const SIZES = [10, USUAL_SIZE, 50, 100];
 const TYPING_MS = 250;
+/** Two or three words as long as this make a list wider than the page, unless they may break. */
+const LONG_WORD = /\S{41}/;
+
+const hasLongWord = (part: Node): boolean =>
+  part.hasChildNodes() ? [...part.childNodes].some(hasLongWord) : LONG_WORD.test(part.textContent ?? "");
 
 /** The pages to offer: the first, the last, and those around this one. */
 export function around(page: number, last: number): number[] {
@@ -124,6 +129,12 @@ export function TableView<T extends { id: string | number }>(props: Props<T>) {
   );
   const last = data ? Math.max(1, Math.ceil(data.found / data.size)) : 1;
   const box = useRef<HTMLElement>(null);
+  const lines = useRef<HTMLTableSectionElement>(null);
+  useLayoutEffect(() => {
+    for (const cell of lines.current?.querySelectorAll("td") ?? []) {
+      cell.toggleAttribute("data-long", hasLongWord(cell));
+    }
+  });
   const turn = (page: number) => {
     choose({ page });
     // The buttons are at the end of the list, and the new page is read from its start.
@@ -233,7 +244,7 @@ export function TableView<T extends { id: string | number }>(props: Props<T>) {
                   )}
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={lines}>
                 {data.rows.map((row) => {
                   const items = acts?.(row) ?? [];
                   return (
