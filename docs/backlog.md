@@ -675,7 +675,7 @@ agent, the agent's instructions were corrected and the set ran again:
 | Architect, 6 designs | 25 of 25 known points. The new to-do list with the list settled: 5 of 5 and nothing wrong. Three faults in an older design, which a second run of that design did not show |
 | Security Reviewer, Test Designer, Task Planner | Pass: 6 of 6, 2 of 2 finished, 5 of 5, nothing wrong |
 | Design Reviewer, a prototype that a client refused and the kit's own sample | It found 8 of 8 known faults of the refused prototype. The set did not pass, and it doesn't pass on master either, with the same remarks. So this step didn't cause it. See "Open" |
-| Prototype Builder, the to-do list with the list settled | The first run did not finish. It showed a dead end, which is corrected: see "A person who keeps no photos" below. Its prototype had 76 screens, each for a requirement and none for what was left for later, and the Design Reviewer gave every screen 4 of 5. The second run was still going when this was written |
+| Prototype Builder, the to-do list with the list settled | The first run did not finish. It showed a dead end, which is corrected: see "A person who keeps no photos" below. Its prototype had 76 screens, each for a requirement and none for what was left for later, and the Design Reviewer gave every screen 4 of 5. The second run finished with nothing wrong, in 58 minutes: the builder passed the check at its first try, with the first letters in each profile. It left out the photo and the notification bell, as the requirements say. The Design Reviewer gave all 64 screens 4 of 5 and asked for neither, and the second look at the requirements found every screen in scope |
 
 The plan's "Done when" line, from the analyst's run:
 
