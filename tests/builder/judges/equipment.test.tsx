@@ -209,8 +209,11 @@ it("shows a member no list of the whole company, also at its address", async () 
   me = TEAM[1]!;
   instead["GET /api/equipment/page"] = [403, { detail: "Forbidden" }];
   open("/equipment", [laptop()]);
-  await screen.findByRole("link", { name: "My equipment" });
+  // Whoever has only one page may have no menu at all, as in the prototype.
+  await screen.findByRole("button", { name: /^Account of/ });
+  await waitFor(() => expect(screen.getByRole("main").textContent).not.toBe(""));
   expect(screen.queryByRole("link", { name: "Equipment" })).toBeNull();
+  expect(screen.queryByText("EQ-1")).toBeNull();
   expect(screen.queryByRole("button", { name: "Add an item" })).toBeNull();
 });
 
