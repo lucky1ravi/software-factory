@@ -1,2 +1,5 @@
 *.bat text eol=crlf
 src/factory/web/static/** -text linguist-generated=true
+# It runs on Windows too, in Git Bash, which reads no Windows line ends.
+scripts/tests.sh text eol=lf
+scripts/tests.Dockerfile text eol=lf
