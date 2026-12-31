@@ -124,6 +124,10 @@ second look" in your instructions: solve every problem in `prototype/pages.json`
 at each picture in `prototype/pictures/`, and make the weak pages really good. {inputs}
 Write only in `prototype/parts/` and your notes, then fill in the hand-over form for the
 whole work."""
+SECOND_READING = """\
+This is the second reading of your four design documents. They are in `documents/`, with
+`05-additions.md`. Follow "The second reader" in your instructions. {inputs} Change the
+documents in place, then fill in the hand-over form for the whole work."""
 BROKEN_TRIES = 2
 
 BUILDER = "builder"
@@ -543,7 +547,7 @@ class Engine:
                     self._correction(state, spec.name),
                 ),
                 code=code,
-                again=_second_look(sorted(inputs)) if spec.looks_again else "",
+                again=_second_look(spec, sorted(inputs)) if spec.looks_again else "",
             ),
             inputs,
             drafts,
@@ -1507,9 +1511,10 @@ def _spare(spec: AgentSpec, code: CodeOrder | None) -> int:
     return CODE_SECONDS if code else 0
 
 
-def _second_look(inputs: Sequence[str]) -> str:
+def _second_look(spec: AgentSpec, inputs: Sequence[str]) -> str:
     given = f"Your input files are still there: {', '.join(inputs)}."
-    return SECOND_LOOK.format(inputs=given)
+    wanted = SECOND_READING if DOCUMENTS in spec.hands_over else SECOND_LOOK
+    return wanted.format(inputs=given)
 
 
 def _prompt(

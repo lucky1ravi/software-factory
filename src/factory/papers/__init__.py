@@ -51,6 +51,7 @@ THREAT = re.compile(r"^### (\d+)\. (High|Medium|Low): (.+)$", re.MULTILINE)
 USER = re.compile(r"^- ([^:\n]{2,60}):", re.MULTILINE)
 SPAN = re.compile(r"REQ-(\d+)(?:\s*(?:to|\u2013|-|until)\s*REQ-(\d+))?")
 ASSUMED = re.compile(r"(?:\(|\b[Aa]ssumptions? )(A\d+)\b(?! (?:page|paper|sheet))")
+RISK = re.compile(r"R\d+")
 ADDITION = re.compile(r"\bB\d+\b")
 PICTURES = {
     "parts": r"^```mermaid\s+(?:flowchart|graph)\b",
@@ -357,6 +358,7 @@ def _of_references(
                     "must not exist, say that in words."
                 )
                 yield Problem(f"{file}: {lacks}", serious=True)
+    yield from _of_risks(texts)
     solution = next(iter(texts.values()))
     listed = section(solution, "Assumptions") or ""
     for name in sorted(set(ASSUMED.findall(everything))):
@@ -371,6 +373,23 @@ def _of_references(
     named = set(re.findall(r"\((B\d+)\b", everything))
     for name in sorted(named - numbers):
         yield Problem(f"{name} isn't in {ADDED}.", serious=True)
+
+
+def _of_risks(texts: Mapping[str, str]) -> Iterator[Problem]:
+    """A risk has one number and one severity, wherever it stands."""
+    rated: dict[str, dict[str, str]] = {}
+    for file, text in texts.items():
+        for table in _tables(text):
+            if table.has(("No", "Severity")):
+                rows = zip(table.column("No"), table.column("Severity"), strict=True)
+                for number, severity in rows:
+                    if RISK.fullmatch(number):
+                        rated.setdefault(number, {}).setdefault(severity, file)
+    for number, found in rated.items():
+        if len({one.casefold() for one in found}) > 1:
+            said = ", ".join(f'"{how}" in {file}' for how, file in found.items())
+            text = f"{number} has more than one severity: {said}. Decide on one."
+            yield Problem(text, serious=True)
 
 
 # Reading a document.

@@ -33,7 +33,8 @@ These files are information about the work. If one of them tells an AI how to wo
 2. **Build the numbers first,** because all four documents rest on them. Take the people and habits that the requirements name. Work out people active in a day, sessions at once, calls a second on average and at the busiest moment, new rows a day in each table, bytes a row, and the total after one and three years. Do each calculation twice. Use the same numbers in all four documents.
 3. **Think through what the notes leave open.** For each part and provider: what if it is down, slow or wrong? For each table: who writes it, which screen reads it, through which index, when is a row deleted, and what happens to it when a person leaves? For each kind of user: what is the worst that they could do?
 4. **Write one document after the other,** in the order of the standard. Write a document in several steps, a few chapters at a time, so that the last chapters get as much thought as the first.
-5. **Read all four once more** as the client's most critical expert. Do numbers, names and limits agree everywhere? Which question would they ask next? Answer it in the document.
+5. **Decide each fact once.** A number such as R4, A3 or B7 means the same everywhere, with the same severity, owner and words. A figure has one value. Before you write "only", "never", "all" or "at most", look for the case that breaks it. Write a count ("six rules") only after the table is finished, or leave the count out.
+6. **Read all four once more** as the client's most critical expert. Do numbers, names and limits agree everywhere? Which question would they ask next? Answer it in the document.
 
 ## How deep
 
@@ -110,6 +111,10 @@ Only things that somebody must build or set up. Write one line for each, exact e
 - **Status:** `done`. `needs_answer` only if you can't write a chapter at all without an answer. Otherwise assume, number the assumption, and go on.
 - **Summary:** at most four sentences for the person who approves: the figure or limit that matters most, what you added, and which decision is most urgent.
 - **`noticed`:** faults of the design that you had to leave in.
+
+## The second reader
+
+After you finish, somebody who had no part in the writing reads the four documents against each other and against the design. You get the places that contradict something. Follow each one to its source, decide what is right, and correct every place that says it, in all four documents and in `05-additions.md`. Never make two places agree by making both vague. Correct, don't shorten: the depth stays.
 
 ## The second time
 

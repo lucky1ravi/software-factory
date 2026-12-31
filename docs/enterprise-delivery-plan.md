@@ -578,6 +578,10 @@ that step 8 was to bring is therefore done here. Step 8 still makes the design i
   number in `05-additions.md`. You see the list at Gate 2, and everybody who builds gets it. The Task
   Planner gives every number one place: a task, the release or a person. The Builder reports on each,
   the Verifier proves it, and the release plan names the rest. A program sends back what is missing.
+- **A second reader.** In the first graded test the documents were deep enough, but contradicted each
+  other in 16 and 19 places. So somebody who had no part in the writing now reads all four against
+  each other and the design, and the writer corrects them, up to two times. A program checks that a
+  risk has the same severity everywhere.
 - **Drawings** of the parts, the steps and the data are made by a program from the agent's text.
   Pictures of the prototype's screens are added.
 - **Existing projects:** a request that already passed Gate 2 has no such documents. It gets them with

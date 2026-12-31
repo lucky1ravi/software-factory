@@ -11,7 +11,8 @@
 #             of the app's commands decides afterwards, on a clean machine. With `plans`,
 #             it is told which part another agent may change
 #   looks_again  true for an agent that is started a second time, when a browser has taken
-#             pictures of its page, to improve what it sees
+#             pictures of its page, or a second reader has read its documents, to improve
+#             what was found
 
 intake-router:
   number: 1
@@ -277,4 +278,5 @@ design-writer:
   needs: [document-standard.yaml, 02-prd.md, 05-architecture.md, 05-data-model.md]
   also: [00-request.md, 00-answers.md, 00-sources.md, sources/*, industry.md, product-plan.md, standards.md, prices.yaml, contract.md, code-map.md, starter.md, prototype/pages.json, 05-*.md, adr/*.md, 06-threat-model.md, documents/*.md, comments/*.md]
   hands_over: [documents/*.md, documents/pictures/*.png, 05-additions.md]
+  looks_again: true
   code: { changes: nothing, optional: true }

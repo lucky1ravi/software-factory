@@ -221,3 +221,14 @@ def test_a_chapter_is_skipped_only_with_a_reason_and_where_that_is_possible(
 def test_a_missing_document_is_named(folder: Path) -> None:
     (folder / SECURITY).unlink()
     assert _one(folder) == Problem(f"{SECURITY} is missing.", serious=True)
+
+
+def test_a_risk_has_one_severity(folder: Path) -> None:
+    row = "\n| No | Severity |\n| --- | --- |\n| R77 | {} |\n"
+    for document, severity in zip(standard(), ("Low", "low", "High"), strict=False):
+        path = folder / document.file
+        text = path.read_text(encoding="utf-8") + row.format(severity)
+        path.write_text(text, encoding="utf-8")
+    (one,) = (p for p in problems(folder) if "severity" in p.text)
+    assert one.serious
+    assert "R77" in one.text

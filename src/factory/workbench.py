@@ -38,10 +38,11 @@ from factory.packages import (
     read_bom,
     with_changes,
 )
-from factory.pages import was_changed
+from factory.pages import has_drawings, was_changed
 from factory.providers import Runner
 from factory.scan import Scan, Scans, ScanSettings, scan
 from factory.screens import ScreenLook, photograph, tour_browser
+from factory.second_reader import Reading, read
 from factory.stepfolder import APP, AgentResult, StepFolder, StepOrder
 
 log = logging.getLogger("factory")
@@ -52,6 +53,8 @@ TOUR_SECONDS = 1200
 HISTORY = "history"
 # An agent that sees its page and works on it once more gets this share the first time.
 FIRST_SHARE = 0.65
+# How often the design documents are read by somebody else, and corrected.
+READINGS = 2
 LOCK_NPM = (
     "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --silent"
 )
@@ -153,25 +156,56 @@ def _first_share(order: StepOrder) -> StepOrder:
 
 
 def looks_again(folder: StepFolder) -> bool:
-    """Whether the agent has made a page, and gets to see and improve it."""
+    """Whether the agent has made a page or documents, and gets to improve them."""
     result = folder.result()
-    return bool(folder.order().again and result and result.ok and was_changed(folder))
+    if not (folder.order().again and result and result.ok):
+        return False
+    return was_changed(folder) or has_drawings(folder)
 
 
 def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
     """Start the agent once more, now with pictures of its page.
 
+    The writer of documents gets what a second reader found in them, up to two times.
+    """
+    if not looks_again(folder):
+        return None
+    if was_changed(folder):
+        return _work_again(claude, folder, folder.order().again)
+    result = None
+    for _ in range(READINGS):
+        found = read(claude, folder.work, folder.order().model)
+        log.info("The second reader found %s places.", len(found.points))
+        so_far = folder.result()
+        assert so_far is not None
+        result = _both(so_far, so_far, found)
+        folder.write_result(result)
+        if not found.points:
+            break
+        prompt = folder.order().again + found.prompt
+        again = _work_again(claude, folder, prompt, 1 / READINGS)
+        if again is None:
+            break
+        result = again
+    return result
+
+
+def _work_again(
+    claude: Runner, folder: StepFolder, prompt: str, share: float = 1
+) -> AgentResult | None:
+    """One more session of the same agent, on what it has made.
+
     If this session fails, what the first one made counts, for that was finished.
     """
     first = folder.result()
-    if first is None or not looks_again(folder):
+    if first is None:
         return None
     order = folder.order()
     left = replace(
         order,
-        prompt=order.again,
+        prompt=prompt,
         usd=max(order.usd - first.usd, order.usd * (1 - FIRST_SHARE)),
-        seconds=round(order.seconds * (1 - FIRST_SHARE)),
+        seconds=round(order.seconds * (1 - FIRST_SHARE) * share),
     )
     with tempfile.TemporaryDirectory() as place:
         before = Path(place) / "work"
@@ -182,15 +216,24 @@ def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
             log.warning("The second look didn't work: %s", second.problem)
             shutil.rmtree(folder.work, ignore_errors=True)
             shutil.copytree(before, folder.work, symlinks=True)
-    result = replace(
-        second if second.ok else first,
-        usd=first.usd + second.usd,
-        turns=first.turns + second.turns,
-        models=tuple(sorted({*first.models, *second.models})),
-        denied=(*first.denied, *second.denied),
+    denied = (*first.denied, *second.denied)
+    result = _both(
+        replace(second if second.ok else first, denied=denied), first, second
     )
     folder.write_result(result)
     return result
+
+
+def _both(
+    result: AgentResult, first: AgentResult, second: AgentResult | Reading
+) -> AgentResult:
+    """A result that says what both sessions used."""
+    return replace(
+        result,
+        usd=first.usd + second.usd,
+        turns=first.turns + second.turns,
+        models=tuple(sorted({*first.models, *second.models})),
+    )
 
 
 def try_out(folder: StepFolder) -> None:
