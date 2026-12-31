@@ -393,6 +393,16 @@ describe("the menu", () => {
     expect(screen.queryByRole("button", { name: "All pages" })).toBeNull();
   });
 
+  it("isn't there for whoever has one page, who still sees the product's name", () => {
+    onA(false);
+    localStorage.setItem("menu-folded", "yes");
+    show(PLACES.slice(0, 1), "/");
+    expect(screen.queryByRole("navigation")).toBeNull();
+    screen.getByText("Stockroom");
+    // Somebody else on this computer folded their menu, which hides the name in it.
+    expect(document.querySelector(".slim")).toBeNull();
+  });
+
   it("shows the product's sign, or the first letter of its name", () => {
     onA(false);
     const mark = () => document.querySelector(".k-mark");
