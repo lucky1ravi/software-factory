@@ -239,8 +239,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -2577,15 +2577,17 @@
    "limit_usd": 10,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T05:28:05+00:00",
+   "usd": 11.1713548,
+   "turns": 278,
+   "session": "c42374f2-8e63-4669-b586-a250ad5a59b4",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "04-design-review.md": "9cbbbc27181d76de46a36aca64da7ca06dbe990b763a2caa5fa14ea68bc513bc"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -2594,10 +2596,13 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "product-analyst and spec-critic": 1
+  "product-analyst and spec-critic": 1,
+  "prototype-builder and design-reviewer": 1
  },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "profile-file: Problem: Under \"Your tasks\" in \"Your file is ready\", people stand as \"rahul.nair@example.com (Edit)\", with the address and what the person may do run together in small grey text. This breaks lesson L90. The line is also set never to break, so by the sizes in the code the longest sample address with \"(View only)\" is wider than the box on a 375 px phone. The pictures don't show that case, because only the first three tasks are listed. Fix: In prototype/parts/3-person.js (around line 306), give each address a line of its own, without brackets or other marks, and put \"Edit\", \"Update\" or \"View only\" on the next line in grey, as \"Tasks shared with you\" right below already does. Let one of the three tasks shown be shared with venkatanarasimha.subramanian@example.org as \"View only\", and look at it at 375 px: the address must stay whole and inside the box."
+ ],
  "open_points": [],
  "broke": [
   "L17",
