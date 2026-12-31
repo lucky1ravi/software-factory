@@ -675,7 +675,7 @@ agent, the agent's instructions were corrected and the set ran again:
 | Architect, 6 designs | 25 of 25 known points. The new to-do list with the list settled: 5 of 5 and nothing wrong. Three faults in an older design, which a second run of that design did not show |
 | Security Reviewer, Test Designer, Task Planner | Pass: 6 of 6, 2 of 2 finished, 5 of 5, nothing wrong |
 | Design Reviewer, a prototype that a client refused and the kit's own sample | It found 8 of 8 known faults of the refused prototype. The set did not pass, and it doesn't pass on master either, with the same remarks. So this step didn't cause it. See "Open" |
-| Prototype Builder, the to-do list with the list settled | Still running when this was written. Its instructions changed by one sentence |
+| Prototype Builder, the to-do list with the list settled | The first run did not finish. It showed a dead end, which is corrected: see "A person who keeps no photos" below. Its prototype had 76 screens, each for a requirement and none for what was left for later, and the Design Reviewer gave every screen 4 of 5. The second run was still going when this was written |
 
 The plan's "Done when" line, from the analyst's run:
 
@@ -701,6 +701,13 @@ The plan's "Done when" line, from the analyst's run:
   suggested to store the data "in the UK or the EU": the question now suggests the country of
   the users, and the next run said "In our own country". The planner wrote of an offered point
   that a module builds it: it now says that the module offers it.
+- **A person who keeps no photos of people stopped a run.** In the Prototype Builder's test the
+  person had answered "Nothing else about people", so the requirements left the profile photo
+  out. The program that checks a prototype asked for a photo in every profile. The builder added
+  one, the second look at the requirements had it taken out, the same failure came back, and the
+  run stopped. Now `kit.photo` with `none: true` shows the first letters of the name and no
+  buttons, and still counts as the profile. The kit's guide, the builder's instructions,
+  `screens.md` and the check's message say so.
 
 Checked for tasks 5 to 7: all Python tests on Linux in Docker once, 2,411 passed and 1 failed,
 which was a test that the last change had made out of date. It was corrected, and the seven
@@ -709,7 +716,8 @@ that the agents' files match their instructions. 149 tests of the screens. The s
 Chrome: 43 screens in 4 sizes, 0 faults, in both halves. The new steps were also clicked through
 at computer and phone size: no code on any of the 11 steps, no page too wide, every area opens
 and closes on the same spot, and a second click on a choice changes nothing. GitHub's nine checks
-pass.
+pass. After the last correction, 340 tests around the kit, the check of a prototype and the
+screen rules pass, with a new one that opens a profile without a photo in a browser.
 
 Checked for tasks 1 to 4: 32 tests of the program that reads the list, 98 of the rules for the brief and the
 requirements, 10 of which requests get the list and when, and 94 of the rules for a review. All
