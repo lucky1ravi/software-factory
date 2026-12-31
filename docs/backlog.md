@@ -14,7 +14,7 @@ Last updated: 31 December 2026.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
-| Review the draft of the product standard: 60 points, area by area | On the branch of step 4 the Product Analyst works with the draft already. In the factory itself no agent uses it before pull request 260 is merged, and that waits for your yes. You get a page for the review, which starts with the 8 points that need your judgement |
+| Read the 11 points that came from your review of the product standard: S-61 to S-71 | They are written from your notes of 31 December: roles made from permissions, groups, a history service, connectors, the payment provider, a tour, help pages and a chat bot. Say if one doesn't say what you meant |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
 
@@ -401,7 +401,7 @@ small tasks, each pushed on its own:
 
 | Task | State |
 | --- | --- |
-| 1. The list itself | A draft, **waits for your review** |
+| 1. The list itself | You reviewed it on 31 December, and your review is in it |
 | 2. A program that reads the list | Done |
 | 3. The Product Analyst settles every point, and a program refuses gaps | Built. The real Claude is trying it |
 | 4. The Spec Critic checks the reasons | Not started |
@@ -411,10 +411,10 @@ small tasks, each pushed on its own:
 
 What is there:
 
-- `.factory/product-standard.md` is a draft with 60 points in 12 areas. 33 go in by themselves, 14
-  are offered and 13 are asked. Its first line says that it is a draft.
+- `.factory/product-standard.md` has 71 points in 12 areas. 41 go in by themselves, 15 are offered
+  and 15 are asked. A number never changes, so a new point has a high number wherever it stands.
 - `src/factory/standard.py` reads it and says which points count for a product. A calculator gets
-  4, a to-do list with sign-in and messages 34, a product for customer companies that sells 58.
+  4, a to-do list with sign-in and messages 43, a product for customer companies that sells 69.
 - A product for customer companies, for one's own company or for everybody always has people who
   sign in. The list says so, and the program adds those points by itself, so nobody can forget
   them.
@@ -423,6 +423,17 @@ What is there:
   with a slip of the pen stops the program too. Without this, points would silently be gone.
 - Tests keep the list in order: no sentence of it stands in `screens.md`, `situations.md` or a
   pack too, every asked point is a question, and the pack that it points to has those numbers.
+
+Your review of 31 December, and what it changed:
+
+| Your note | In the list now | Where the part itself is built |
+| --- | --- | --- |
+| Each company sets its own logo, roles, languages and parts: always | S-11 goes in by itself | Step 9b |
+| Completely role based | S-21 and S-61 to S-64: features with their permissions, roles made by ticking them, groups, several roles for one person, no right outside a role, and a change counts at once | Step 9a, "Roles and groups". The kits have two fixed roles today |
+| History and monitoring as services of their own, behind a queue | S-65 | Steps 8 and 9a. The application writes the history itself today |
+| Each way of sending is a connector that the admin sets up | S-66 | Step 9a, "Messages" |
+| Ask which payment provider. A connector for each, changed without a release | S-67 is the question, S-68 the connector | Step 9a, "Plans and payments" |
+| Help for new users, a tour, later a chat bot | S-69 and S-70 are offered. S-71 is asked, because a chat bot costs money for each answer | Step 9b, "Help" |
 
 How a new product settles the list (task 3):
 
@@ -459,8 +470,14 @@ pass with them. The review page was tried in Chrome at computer and phone size: 
 
 Open:
 
-- You haven't reviewed the list. Kinds and wording may still change. Until pull request 260 is
-  merged, only tests work with it.
+- The 11 points from your review are in my words. You haven't read them yet.
+- The starter kits don't have these parts yet: roles made from permissions, groups, a history
+  service behind a queue, connectors, a tour and help pages. Until steps 8, 9a and 9b are done, a
+  new product with sign-in gets requirements for them and builds them itself. That takes longer
+  and is less certain than a ready-made part.
+- The Architect's own file of standard tools still says that one application is the normal start.
+  Your wish for a history service is in the list and in step 8 of the plan, and reaches the
+  Architect through the requirements. Its own file changes in step 8, with a test of that agent.
 - Nobody checks a reason yet. "Doesn't apply: this is not needed" passes today. That is the Spec
   Critic's part, task 4.
 - The other agents don't read the list yet (task 5), and Gate 1 shows these requirements like all

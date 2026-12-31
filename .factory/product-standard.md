@@ -1,12 +1,12 @@
 # What every product has
 
-Status: a draft of 31 December 2026. The factory's owner hasn't reviewed it yet. No lawyer or accountant has read the points about law and tax.
+Status: the factory's owner reviewed it on 31 December 2026. The points S-61 to S-71 were written from that review. No lawyer or accountant has read the points about law and tax.
 
 Nobody asks for these things, and everybody misses them when they aren't there. So they are settled for each product, before anything is built. `screens.md` says how screens are built, `situations.md` what happens when something goes otherwise, and the packs what the law or a trade asks for. What stands there isn't repeated here.
 
 ## How a point is settled
 
-Each point has a number, such as S-12. It is one of three kinds:
+Each point has a number, such as S-12. A number never changes and is never used again, so a new point has a high number wherever it stands. Each point is one of three kinds:
 
 - **Always:** it goes in by itself, because without it the product isn't safe or doesn't work properly.
 - **Offered:** many people expect it, but not everybody needs it. The person ticks what they want, in one question for each area. No answer means "Later".
@@ -46,7 +46,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | S-8 | asked | customers | May one person belong to several companies? | Clicked through |
 | S-9 | asked | customers | What does a company pay for: each person, what it uses, or a plan? What happens when it reaches a limit? | Tests at the limit, and one bill compared by hand |
 | S-10 | offered | customers | People come, change and go by themselves with the customer's own list of people | A test with a made-up list |
-| S-11 | offered | customers | Each company sets its own logo, roles, languages, and which parts it uses | Clicked through, and every call is tried with such a role |
+| S-11 | always | customers | Each company sets its own logo, roles, languages, and which parts it uses | Clicked through, and every call is tried with such a role |
 
 ## 2. Accounts
 
@@ -66,7 +66,11 @@ When things disagree: the law and safety are raised, and never decided without a
 
 | No. | Kind | Counts for | What is expected | How it is proved |
 | --- | --- | --- | --- | --- |
-| S-21 | always | accounts | One table says who may see, add, change, delete and approve what | Every call is tried as every kind of user |
+| S-21 | always | accounts | The product lists its features. Each one has its permissions: what can be done with it, such as see, add, change, delete and approve | The list is compared with the product: no action is missing from it |
+| S-61 | always | accounts | A role is made by ticking permissions in that list. Whoever is in charge makes, changes and removes roles in the product itself. It starts with the roles that it needs | A new role is ticked together and tried: it can do exactly that, and nothing else |
+| S-62 | always | accounts | People can be put into groups. A role is given to a person or to a group, and a person can have several roles, their own and those of their groups. All of them together say what the person may do | Tried with a person who has one role directly and another through a group |
+| S-63 | always | accounts | People get permissions through roles only: nobody gets one alone. The code asks for a permission, never for a person or for the name of a role | Every call is tried with a role that lacks its permission, and without any role: all are refused |
+| S-64 | always | accounts | A change to a role or a group counts at once for everybody who has it | A permission is taken from a role while somebody with it is signed in: their next click is refused |
 | S-22 | always | accounts | There is always somebody in charge. The last admin can't be removed, and can't lock themselves out | Tests |
 | S-23 | always | company, customers | When somebody leaves, their open work goes to somebody else | Clicked through |
 | S-24 | offered | company, customers | Somebody stands in for a person who is away, for approvals too | Clicked through |
@@ -85,6 +89,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | No. | Kind | Counts for | What is expected | How it is proved |
 | --- | --- | --- | --- | --- |
 | S-29 | always | accounts | Who did what and when, for everything that touches money, access or personal data. It has a search, and nobody can change it | Tests, one for each such action |
+| S-65 | always | accounts | The history and the monitoring are services of their own. The other parts hand them their entries through a queue and go on at once: nothing waits for them, and nothing is lost while they are down | The history service is stopped while people work: everything goes on, and each entry is there when it runs again |
 | S-30 | offered | accounts | The page of a thing shows what was changed on it, before and after | Clicked through |
 
 ## 6. Messages
@@ -96,6 +101,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | S-33 | always | messages | The sender is a name that people know, and an answer reaches somebody | Looked at in a real mailbox |
 | S-34 | always | messages | Advertising only after a yes. One click ends it | Tests without a yes, and after the click |
 | S-35 | asked | messages | Which ways besides email: SMS, WhatsApp, or on the phone's screen? Each costs money or needs a contract | A real message on a test number |
+| S-66 | always | messages | Each way of sending, such as email, SMS or WhatsApp, is a connector. Whoever is in charge sets it up in the product: the provider, its keys and the sender. A new way or another provider needs no new release | A second provider is set up in the product, and a test message goes out through it |
 | S-36 | offered | messages | Several news in one message a day, and no messages at night | Tests with a clock that is set |
 
 ## 7. Money
@@ -107,6 +113,8 @@ When things disagree: the law and safety are raised, and never decided without a
 | S-39 | always | sells | Card data stays with the payment provider | A look at everything that is sent and saved |
 | S-40 | always | sells | The product's sums are compared with the provider's every day. The owner sees each difference | A test with a difference made on purpose |
 | S-41 | always | sells | Ending is as easy as buying, and it says until when everything still works | Clicked through |
+| S-67 | asked | sells | Which payment provider at the start, such as PayPal or Razorpay? Each needs a contract, and not every one works in every country | A test payment with that provider |
+| S-68 | always | sells | Each payment provider is a connector. The owner sets up any of them in the product, and changes from one to another without a change to the code and without a new release. What was paid before stays with its provider | A second provider is switched on: the next payment goes through it, and an earlier one can still be paid back |
 | S-42 | asked | sells | Receipt or invoice? In whose name, with which tax? (An expert has to confirm this) | One of each kind, read by that expert |
 | S-43 | asked | sells | Who gets money back, until when, and who decides? | Clicked through |
 | S-44 | asked | sells | What happens when a payment fails: how often is it tried again, and when does access end? | Tests with a clock that is set |
@@ -143,6 +151,9 @@ The points stand in the pack `personal-data` (P1 to P10): what is collected and 
 | S-56 | always | accounts | Every page has a way to say that something is wrong. The page and the time go along | Clicked through |
 | S-57 | asked | accounts | Who answers people that need help, where, and how soon? | A test message arrives there |
 | S-58 | offered | accounts | People read what is new, and whether everything runs | Clicked through |
+| S-69 | offered | accounts | A tour shows a new user around, and can be started again later | Clicked through as a new user |
+| S-70 | offered | accounts | Help pages about the product, with a search. Each page of the product opens the help that belongs to it | Clicked through, and three things are looked up |
+| S-71 | asked | accounts | Should a chat bot answer questions about the product? It uses an AI service, which costs money for each answer and reads what people ask | Twenty usual questions are asked, and one that it must not answer |
 
 ## 12. Languages and places
 
