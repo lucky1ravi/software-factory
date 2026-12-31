@@ -32,7 +32,7 @@ Nothing yet.
    - `Finder` in the `find` of `Frame`, only if the prototype has a search over everything.
    - The menu comes from `places`. Pages that belong together have the same `group`, `count` says how many wait there, and `phone` marks the three to five main pages at the bottom of a phone. They are in `App.tsx`. `Site` is the frame of a website for visitors instead, with its menu at the top and a foot.
    - `useKept` for whatever stays in the browser. Show its `problem` on the page. Its `change` throws when the browser is full: `FormPanel`, `Confirm` and `Menu` tell the person, and any other button calls it inside `useKit().attempt`. Say "Saved" only after it.
-   - Never change `kit.css`. What only this product needs goes in `index.css`.
+   - Never change `kit.css`. What only this product needs goes in `index.css`, where its colours stand at the top. Its name and sign are in `src/product.tsx`. The factory took both from the approved prototype when it made the app.
 4. Every field has a label, and every error says what to do, in words and not by colour alone.
 
 Don't add packages. If the feature can't be built without one, say so.

@@ -120,7 +120,7 @@ index 0000000..1f26a1d
 +}
 diff --git a/frontend/src/acceptance/equipment.test.tsx b/frontend/src/acceptance/equipment.test.tsx
 new file mode 100644
-index 0000000..f00277c
+index 0000000..1a3e55c
 --- /dev/null
 +++ b/frontend/src/acceptance/equipment.test.tsx
 @@ -0,0 +1,170 @@
@@ -190,7 +190,7 @@ index 0000000..f00277c
 +    return answer(201, { id: `n${items.length - 1}` });
 +  }
 +  if (address === "/api/equipment/overview") {
-+    return answer(200, { all: 40, out: 25, months: GIVEN.map((given, n) => ({ month: `2026-${String(n + 1).padStart(2, "0")}`, given })) });
++    return answer(200, { all: 43, out: 26, months: GIVEN.map((given, n) => ({ month: `2026-${String(n + 1).padStart(2, "0")}`, given })) });
 +  }
 +  if (what === "history" && one) {
 +    return page(LOANS);
@@ -281,7 +281,7 @@ index 0000000..f00277c
 +
 +it("REQ-6 shows the overview", async () => {
 +  open("/overview", []);
-+  for (const number of ["40", "25", "15"]) {
++  for (const number of ["43", "26", "17"]) {
 +    expect(await screen.findByText(number)).toBeTruthy();
 +  }
 +  expect(screen.getByRole("heading", { name: "Given out each month" })).toBeTruthy();

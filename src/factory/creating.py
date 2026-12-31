@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from factory.errors import NotAllowedError
+from factory.look import look_in
 from factory.new_app import NAME, new_app, slug_of
 
 # The kinds a person can ask for on a run, and how the form says each.
@@ -81,13 +82,17 @@ def in_request(request: str) -> Wanted | None:
         return None
 
 
-def prepare(home: Path, app: Wanted, owner: str, request: str, target: Path) -> str:
+def prepare(home: Path, app: Wanted, owner: str, run_folder: Path, target: Path) -> str:
     """Make the app's first files in `target`, and add it to the settings.
 
-    Returns the repository that the workflow has to make.
+    It gets the look of the prototype that a person has approved in this run. Returns
+    the repository that the workflow has to make.
     """
     repo = f"{owner}/{slug_of(app.name)}"
-    new_app(home, app.name, repo, _about(request, app.name), target, kind=app.kind)
+    request = (run_folder / "00-request.md").read_text(encoding="utf-8")
+    about = _about(request, app.name)
+    look = look_in(run_folder)
+    new_app(home, app.name, repo, about, target, kind=app.kind, look=look)
     return repo
 
 

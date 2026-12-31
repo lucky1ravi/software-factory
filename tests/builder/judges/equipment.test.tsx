@@ -71,7 +71,7 @@ function server(path: string, init?: RequestInit): Promise<Response> {
     return answer(201, { id: `n${items.length - 1}` });
   }
   if (address === "/api/equipment/overview") {
-    return answer(200, { all: 40, out: 25, months: GIVEN.map((given, n) => ({ month: `2026-${String(n + 1).padStart(2, "0")}`, given })) });
+    return answer(200, { all: 43, out: 26, months: GIVEN.map((given, n) => ({ month: `2026-${String(n + 1).padStart(2, "0")}`, given })) });
   }
   if (what === "history" && one) {
     return page(LOANS);

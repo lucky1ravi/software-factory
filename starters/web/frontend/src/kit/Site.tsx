@@ -4,6 +4,8 @@ import { current, PhoneBar, PhoneMenu, usePhone, type Place } from "./places";
 
 interface Props {
   product: string;
+  /** The picture beside the name. Without one it's the name's first letter. */
+  sign?: ReactNode;
   places: Place[];
   /** The address after the # where the visitor is now. */
   now: string;
@@ -15,7 +17,7 @@ interface Props {
 }
 
 /** The frame around the pages of a website for visitors: the menu at the top and a foot. For daily work, take <Frame>. */
-export function Site({ product, places, now, top, foot, children }: Props) {
+export function Site({ product, sign, places, now, top, foot, children }: Props) {
   const phone = usePhone();
   return (
     <>
@@ -25,7 +27,7 @@ export function Site({ product, places, now, top, foot, children }: Props) {
             <header className="k-site">
               <div>
                 {phone && <PhoneMenu places={places} now={now} />}
-                <Logo product={product} />
+                <Logo product={product} sign={sign} />
                 {!phone && (
                   <nav aria-label="Main menu">
                     {places.map((place) => (

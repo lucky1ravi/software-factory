@@ -407,12 +407,16 @@ def test_a_case_can_begin_with_an_app_right_after_its_starter(tmp_path: Path) ->
 
 def test_a_case_with_a_server_is_judged_on_both_sides(tmp_path: Path) -> None:
     wanted = load_cases(FACTORY, AGENT_9, "screens-web")
-    cases, _, _ = cli.open_new_app(REPO, wanted, (), tmp_path / "out")
+    cases, _, shop = cli.open_new_app(REPO, wanted, (), tmp_path / "out")
     [case] = cases.cases
     points = case.right["known"]
-    assert cases.app == "Stockroom" and len(points) == len(set(points)) == 21
+    assert cases.app == "Stockroom" and len(points) == len(set(points)) == 29
     assert "ofTwoAtTheSameMomentOneGetsTheItem" in points
     assert "saves once after a double click" in points
+    # As in a real run, the app looks like the prototype before the agent starts.
+    shop.copy(None, tmp_path / "app")
+    look = (tmp_path / "app/frontend/src/index.css").read_text(encoding="utf-8")
+    assert "--color-brand: #0f766e;" in look
     given = "\n".join(case.files.values())
     assert not [point for point in points if point in given]
     form = (REPO / "starters/web/FACTORY.yaml").read_text(encoding="utf-8")

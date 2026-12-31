@@ -51,7 +51,7 @@ Follow what the team feature does (`account/` and `features/team/`).
    - `Finder` in the `find` of `Frame`, only if the prototype has a search over everything.
    - The menu comes from `places`. Pages that belong together have the same `group`, `count` says how many wait there, and `phone` marks the three to five main pages at the bottom of a phone. They are in `Layout.tsx`. `Site` is the frame of a website for visitors instead, with its menu at the top and a foot.
    - `components/Door.tsx` is the page before the sign-in. Its sentence says what this product does for people: write the product's own.
-   - Never change `kit.css`. What only this product needs goes in `index.css`.
+   - Never change `kit.css`. What only this product needs goes in `index.css`, where its colours stand at the top. Its name and sign are in `components/product.tsx`. The factory took both from the approved prototype when it made the app.
 7. **A test that another company can't see or change the new data,** like `CompanySeparationTest`.
 8. **A call that another app makes** goes under `/api/apps/`, in the package `apps` or the feature's own. The controller takes `@AuthenticationPrincipal CallingApp app`, works in `app.companyId()`, and writes to `History` with `app.actorId()`, naming the app in the subject. A person's sign-in doesn't reach these addresses, and a key reaches no others.
 9. **A call to another app** goes through `PartnerApps.client("name")`, never a key or an address in the code. Test it with a stand-in for the other app, using the agreed example.

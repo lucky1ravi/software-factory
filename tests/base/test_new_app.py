@@ -310,7 +310,11 @@ def test_the_kit_and_the_screen_offer_the_same_kinds() -> None:
 def test_the_design_is_told_what_a_new_app_starts_as(
     bench: Bench, kind: str, given: bool
 ) -> None:
-    shutil.copytree(REPO / "starters/page", bench.home / "starters/page")
+    shutil.copytree(
+        REPO / "starters/page",
+        bench.home / "starters/page",
+        ignore=shutil.ignore_patterns("node_modules", "dist", "reports"),
+    )
     request = "A bill splitter."
     if kind:
         request += (

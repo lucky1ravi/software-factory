@@ -6,6 +6,8 @@ export type { Place };
 
 interface Props {
   product: string;
+  /** The picture beside the name. Without one it's the name's first letter. */
+  sign?: ReactNode;
   /** Below the product's name, such as the name of the company. */
   line?: string;
   /** The items of the menu. With only one page there is no menu. */
@@ -42,11 +44,16 @@ function remember(folded: boolean) {
   }
 }
 
-/** The product's mark and name. */
-export function Logo({ product, line, mark = true }: { product: string; line?: string; mark?: boolean }) {
+interface LogoProps extends Pick<Props, "product" | "sign" | "line"> {
+  /** Without its sign, where that stands beside it already. */
+  bare?: boolean;
+}
+
+/** The product's sign and name. */
+export function Logo({ product, sign, line, bare }: LogoProps) {
   return (
     <div className="k-logo">
-      {mark && <span className="k-mark">{[...product][0]}</span>}
+      {!bare && <span className="k-mark">{sign ?? [...product][0]}</span>}
       <div>
         {product}
         {line && <small>{line}</small>}
@@ -56,7 +63,7 @@ export function Logo({ product, line, mark = true }: { product: string; line?: s
 }
 
 /** The frame around the pages of an app for daily work: the menu at the side, on a phone at the bottom, and the top. */
-export function Frame({ product, line, places, now, find, top, foot, dark, children }: Props) {
+export function Frame({ product, sign, line, places, now, find, top, foot, dark, children }: Props) {
   const phone = usePhone();
   const [folded, setFolded] = useState(remembered);
   const several = places.length > 1;
@@ -81,7 +88,7 @@ export function Frame({ product, line, places, now, find, top, foot, dark, child
       <div className={`k-frame ${folded ? "slim" : ""}`} style={several ? undefined : { gridTemplateColumns: "1fr" }}>
         {folds && (
           <nav className={`k-side ${dark ? "dark" : ""}`} aria-label="Main menu">
-            <Logo product={product} line={line} />
+            <Logo product={product} sign={sign} line={line} />
             <Links places={places} now={now} slim={folded} />
             {foot && <div className="k-foot">{foot}</div>}
           </nav>
@@ -103,7 +110,7 @@ export function Frame({ product, line, places, now, find, top, foot, dark, child
               <>
                 {several && <PhoneMenu places={places} now={now} />}
                 {/* A phone hasn't room for the name beside the search. */}
-                {!(phone && find) && <Logo product={product} mark={!several} />}
+                {!(phone && find) && <Logo product={product} sign={sign} bare={several} />}
               </>
             )}
             {find}

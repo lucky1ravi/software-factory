@@ -6,13 +6,12 @@ import { Menu } from "../kit/Menu";
 import { Face, Icon } from "../kit/parts";
 import { photoAt } from "../kit/photo";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { PRODUCT, SIGN } from "./product";
 
 interface Props {
   me: Me;
   onSignOut: () => void;
 }
-
-const PRODUCT = document.title || "Product";
 
 const places = (me: Me): Place[] => [
   { to: "/", title: "Home", icon: "home" },
@@ -62,7 +61,7 @@ export function Layout({ me, onSignOut }: Props) {
     </>
   );
   return (
-    <Frame product={PRODUCT} places={places(me)} now={pathname} top={top}>
+    <Frame product={PRODUCT} sign={SIGN} places={places(me)} now={pathname} top={top}>
       <ErrorBoundary key={pathname}>
         <Outlet />
       </ErrorBoundary>

@@ -53,6 +53,7 @@ from factory.lesson_tests import (
 )
 from factory.lessons import LessonBook
 from factory.limits import CODE_MINUTES, SPARE_MINUTES
+from factory.look import PARTS, dress, look_of
 from factory.messages import APP_TESTS
 from factory.new_app import KITS, copy_kit, first_map, new_app, trial_app
 from factory.notice import teams_message
@@ -443,15 +444,16 @@ def order_app(
     waits = state.waiting.kind if state.status == "waiting" and state.waiting else ""
     if waits != "code" or state.app is not None:
         return {}
-    request = (desk.records.folder(run_id) / "00-request.md").read_text("utf-8")
+    folder = desk.records.folder(run_id)
     if arrival.command.name == "new-app":
         app = creating.typed(arrival.command.rest)
     else:
+        request = (folder / "00-request.md").read_text(encoding="utf-8")
         asked = creating.in_request(request)
         if asked is None:
             return {}
         app = asked
-    repo = creating.prepare(options.home, app, options.owner, request, options.new_app)
+    repo = creating.prepare(options.home, app, options.owner, folder, options.new_app)
     # A client's work is never put where anyone can read it.
     visibility = creating.PRIVATE if state.client_work else creating.PUBLIC
     return {"create": repo, "create_name": app.name, "create_visibility": visibility}
@@ -821,7 +823,14 @@ def open_new_app(
     name = cases.new_name or TRIAL_NAME
     trial = trial_app(home, kind, name)
     source = out / "new-app"
-    copy_kit(home / KITS[kind].folder, KITS[kind], name, source)
+    kit = KITS[kind]
+    copy_kit(home / kit.folder, kit, name, source)
+    parts = (
+        (Path(file).name, text)
+        for file, text in cases.cases[0].files.items()
+        if file.startswith(PARTS)
+    )
+    dress(source, look_of(dict(parts)), kit.painted, kit.signed)
     guides = {**trial.guides, "code-map.md": first_map(home, kind, name)}
     played = tuple(
         replace(case, files={**guides, **case.files}) for case in cases.cases

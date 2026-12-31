@@ -61,6 +61,11 @@ class JudgeEquipmentTest extends ApiTest {
         return api.perform(get(path).with(as(who)));
     }
 
+    /** What somebody types goes on as it is: written into the address, a % would be changed. */
+    private ResultActions find(SignedInUser who, String path, String typed) throws Exception {
+        return api.perform(get(path).param("search", typed).with(as(who)));
+    }
+
     private static String text(ResultActions done) throws Exception {
         return done.andReturn().getResponse().getContentAsString();
     }
@@ -187,7 +192,8 @@ class JudgeEquipmentTest extends ApiTest {
         read(admin, LIST).andExpect(jsonPath("$.found").value(60)).andExpect(jsonPath("$.rows.length()").value(25));
         read(admin, LIST + "?page=99&size=25").andExpect(jsonPath("$.page").value(3))
                 .andExpect(jsonPath("$.rows.length()").value(10));
-        read(admin, LIST + "?search=%25").andExpect(jsonPath("$.found").value(0));
+        find(admin, LIST, "%").andExpect(jsonPath("$.found").value(0));
+        find(admin, LIST, "_").andExpect(jsonPath("$.found").value(0));
         int most = JsonPath.read(text(read(admin, LIST + "?size=100000")), "$.size");
         assertThat(most).isLessThanOrEqualTo(100);
     }
@@ -231,6 +237,26 @@ class JudgeEquipmentTest extends ApiTest {
         read(admin, "/api/equipment/" + item + "/history").andExpect(jsonPath("$.found").value(2))
                 .andExpect(jsonPath("$.rows[0].holder").value("MEMBER")).andExpect(jsonPath("$.rows[0].until").isEmpty())
                 .andExpect(jsonPath("$.rows[1].holder").value("ADMIN")).andExpect(jsonPath("$.rows[1].until").isNotEmpty());
+    }
+
+    @Test
+    void whoHadAnItemIsSearchedAndComesInPages() throws Exception {
+        SignedInUser admin = company("Long ago");
+        SignedInUser member = user(admin.companyId(), Role.MEMBER);
+        String item = add(admin, "EQ-1");
+        String had = "/api/equipment/" + item + "/history";
+        for (SignedInUser next : List.of(admin, member, admin)) {
+            give(admin, item, next).andExpect(status().isNoContent());
+            send(admin, "/api/equipment/" + item + "/take-back", "").andExpect(status().isNoContent());
+        }
+        find(admin, had, "memb").andExpect(jsonPath("$.found").value(1))
+                .andExpect(jsonPath("$.rows.length()").value(1)).andExpect(jsonPath("$.rows[0].holder").value("MEMBER"));
+        find(admin, had, "%").andExpect(jsonPath("$.found").value(0));
+        find(admin, had, "_").andExpect(jsonPath("$.found").value(0));
+        read(admin, had + "?size=2&page=2").andExpect(jsonPath("$.found").value(3))
+                .andExpect(jsonPath("$.rows.length()").value(1));
+        int most = JsonPath.read(text(read(admin, had + "?size=100000")), "$.size");
+        assertThat(most).isLessThanOrEqualTo(100);
     }
 
     @Test

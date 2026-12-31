@@ -16,6 +16,7 @@ import yaml
 
 from factory.config import App, app_from, load_apps, load_factory
 from factory.errors import ConfigError
+from factory.look import PLAIN, Look, dress
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,9 @@ class Kit:
     short_named: Mapping[str, str]
     # What describes the app to the factory: its folder there, and the kit's file.
     guides: tuple[tuple[str, str], ...]
+    # The files with the starter's colours, and the one with the sign beside its name.
+    painted: tuple[str, ...] = ()
+    signed: str = ""
 
 
 KITS = {
@@ -50,6 +54,8 @@ KITS = {
             "infra/example.tfvars": 'product           = "{}"',
         },
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
+        ("frontend/src/index.css", "frontend/public/favicon.svg"),
+        "frontend/src/components/product.tsx",
     ),
     "page": Kit(
         "starters/page",
@@ -64,6 +70,8 @@ KITS = {
             "infra/example.tfvars": 'product        = "{}"',
         },
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
+        ("frontend/src/index.css", "frontend/public/favicon.svg"),
+        "frontend/src/product.tsx",
     ),
     "android": Kit(
         "starters/android",
@@ -77,6 +85,7 @@ KITS = {
         },
         {},
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
+        ("app/src/main/java/com/example/product/AppTheme.kt",),
     ),
     # Only the frame's place. An agent writes the project in the first run.
     "any": Kit(
@@ -137,6 +146,7 @@ def new_app(
     target: Path,
     packs: Sequence[str] = (),
     kind: str = "web",
+    look: Look = PLAIN,
 ) -> None:
     """Copy a starter kit into `target`, and add the app to the factory's settings."""
     name, about = name.strip(), " ".join(about.split())
@@ -167,8 +177,10 @@ def new_app(
         )
     starter = home / kit.folder
     copy_kit(starter, kit, name, target)
+    dress(target, look, kit.painted, kit.signed)
     for folder, source in kit.guides:
         text = (starter / source).read_text(encoding="utf-8").replace("Product", name)
+        text = look.paint(text)
         (settings / folder).mkdir(exist_ok=True)
         (settings / folder / f"{slug}.md").write_text(text, encoding="utf-8")
     listed = settings / "apps.yaml"

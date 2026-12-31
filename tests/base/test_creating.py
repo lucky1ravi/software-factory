@@ -160,6 +160,18 @@ def test_a_person_has_the_app_made_and_the_run_goes_on(bench: Bench) -> None:
     assert "is ready" in factory.message()
 
 
+def test_the_new_app_looks_like_the_approved_prototype(bench: Bench) -> None:
+    factory = waits_for_code(bench)
+    parts = bench.records.folder(RUN) / "prototype/parts"
+    parts.mkdir(parents=True, exist_ok=True)
+    (parts / "9-start.js").write_text(
+        'kit.app({ name: "Sums", mark: kit.icon("coin", 19), colour: "#0f766e" });'
+    )
+    factory.comment("/new-app page Trial Sums")
+    css = factory.folder / "new-app/frontend/src/index.css"
+    assert "--color-brand: #0f766e;" in css.read_text(encoding="utf-8")
+
+
 def test_approving_the_design_makes_the_app_that_the_form_named(bench: Bench) -> None:
     to_gate_2(bench, NAMED)
     folder = bench.home.with_name("jobs")
