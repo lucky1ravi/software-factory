@@ -95,7 +95,8 @@ class NotificationsTest extends ApiTest {
         SignedInUser me = company("Past");
         scope.run(me.companyId(), () -> database.sql("""
                         INSERT INTO history (company_id, actor_id, action, subject, happened_at)
-                        SELECT :company, :me, CASE WHEN n % 3 = 0 THEN 'signed in' ELSE 'changed a thing' END,
+                        SELECT :company, :me, CASE WHEN n % 6 = 0 THEN 'signed in with the company login'
+                                                   WHEN n % 3 = 0 THEN 'signed in' ELSE 'changed a thing' END,
                                'Thing ' || n, now() - n * interval '1 day' FROM generate_series(1, 60) n
                         """).param("company", me.companyId()).param("me", me.id()).update());
         ask(me, "/api/history/page?size=10").andExpect(jsonPath("$.found").value(60))

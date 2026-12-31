@@ -49,6 +49,14 @@ public class AccountRepository {
                 .optional();
     }
 
+    /** The same, and whoever else wants to hold this account waits until this work is saved. */
+    public Optional<Account> hold(UUID id) {
+        return database.sql(COLUMNS + "WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(this::account)
+                .optional();
+    }
+
     /** How the list of people can be sorted. Only these words reach the database. */
     public enum Order {
         NAME("lower(name)"), EMAIL("email"), ROLE("role"), ADDED("created_at");

@@ -50,9 +50,10 @@ public class History {
 
     private static final int PAGE = 50;
     private static final String SIGN_IN = """
-            h.action IN ('signed in', 'used a recovery code', 'set up a second factor',
-                         'asked for a password link', 'set a new password from an email link',
-                         'changed their password', 'signed out their other devices')
+            h.action IN ('signed in', 'signed in with the company login', 'used a recovery code',
+                         'set up a second factor', 'asked for a password link',
+                         'set a new password from an email link', 'changed their password',
+                         'signed out their other devices')
             """;
     private static final String FITS = " FROM history h JOIN users u ON u.id = h.actor_id "
             + "WHERE (:like = '%%' OR lower(u.name) LIKE :like ESCAPE '\\' OR lower(h.subject) LIKE :like ESCAPE '\\' "

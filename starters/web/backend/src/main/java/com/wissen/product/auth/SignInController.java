@@ -30,10 +30,11 @@ public class SignInController {
 
     /**
      * Between the password and the code, a person isn't signed in yet. A new key waits
-     * here until it has given a right code.
+     * here until it has given a right code. `resets` is how often the account had been
+     * reset when the password was right: after another reset, the person starts again.
      */
-    record Pending(UUID companyId, UUID id, SignInService.Next next, Instant until, String newSecret)
-            implements Serializable {
+    record Pending(UUID companyId, UUID id, int resets, SignInService.Next next, Instant until,
+            String newSecret) implements Serializable {
     }
 
     record Credentials(@NotBlank @Size(max = 200) String email, @NotBlank @Size(max = 200) String password) {
@@ -105,8 +106,8 @@ public class SignInController {
         Account account = waiting(session, SignInService.Next.SET_UP_CODE);
         SignInService.Setup setup = signIn.newSecondFactor(account);
         Pending pending = (Pending) session.getAttribute(PENDING);
-        session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.next(),
-                pending.until(), setup.secret()));
+        session.setAttribute(PENDING, new Pending(pending.companyId(), pending.id(), pending.resets(),
+                pending.next(), pending.until(), setup.secret()));
         return setup;
     }
 
@@ -143,7 +144,8 @@ public class SignInController {
 
     static void keep(HttpSession session, Account account, SignInService.Next next) {
         Instant until = Instant.now().plusSeconds(MINUTES_TO_FINISH * 60);
-        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(), next, until, null));
+        session.setAttribute(PENDING, new Pending(account.companyId(), account.id(),
+                account.signInResets(), next, until, null));
     }
 
     private Account waiting(HttpSession session, SignInService.Next... allowed) {
@@ -152,6 +154,7 @@ public class SignInController {
                 && pending.until().isAfter(Instant.now())
                 && List.of(allowed).contains(pending.next())) {
             return signIn.current(pending.companyId(), pending.id())
+                    .filter(account -> account.signInResets() == pending.resets())
                     .orElseThrow(SignInController::startAgain);
         }
         throw startAgain();
