@@ -150,6 +150,37 @@ def test_a_wide_page_and_an_error_are_problems(tmp_path: Path) -> None:
     assert "On a desktop screen" not in found
 
 
+KEEPS = """<!doctype html><meta name="viewport" content="width=device-width">
+<nav><a href="#/past">Past bills</a></nav><h1>Bills</h1><p id="p"></p><script>
+const show = (text) => { document.getElementById("p").innerText = text; };
+%s</script>"""
+
+
+@browser
+def test_a_page_that_breaks_with_the_storage_is_told(tmp_path: Path) -> None:
+    script = "show(JSON.parse(localStorage.getItem('bills') ?? '[]').length)"
+    (tmp_path / "index.html").write_text(KEEPS % script, encoding="utf-8")
+
+    looked = photograph(tmp_path, storage=True)
+
+    assert not looked.problems
+    told = " ".join(looked.notes)
+    assert "Past bills, when the browser doesn't let the page save anything" in told
+    assert "when what was saved before can't be read any more" in told
+    assert 'shows the technical text "undefined"' in told
+    assert not photograph(tmp_path).notes
+
+
+@browser
+def test_a_page_that_copes_with_the_storage_is_fine(tmp_path: Path) -> None:
+    script = """let n;
+    try { n = JSON.parse(localStorage.getItem('bills') ?? '[]').length; } catch {}
+    show(n ?? "Your bills can't be read, so the list starts empty.");"""
+    (tmp_path / "index.html").write_text(KEEPS % script, encoding="utf-8")
+
+    assert not photograph(tmp_path, storage=True).notes
+
+
 def test_the_pictures_reach_the_person_and_a_fault_goes_to_the_builder(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -163,7 +194,7 @@ def test_the_pictures_reach_the_person_and_a_fault_goes_to_the_builder(
     bench.reload()
     looks = iter([ScreenLook(("The page is too wide.",), {"phone": GOOD})])
     last = ScreenLook((), {"desktop": GOOD, "phone": GOOD})
-    monkeypatch.setattr(workbench, "photograph", lambda _: next(looks, last))
+    monkeypatch.setattr(workbench, "photograph", lambda *_, **__: next(looks, last))
     bench.play({}, type="small_fix")
     bench.start()
 

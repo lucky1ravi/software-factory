@@ -1,11 +1,13 @@
 /**
  * Photographs the sign-in page and every screen in the menu, on a computer and on a phone, into SCREENS_DIR.
- * Then it goes through the walks in walks.mjs, as a person would.
+ * Then it goes through the walks in walks.mjs, as a person would, and makes the app fail
+ * on purpose (failures.mjs).
  * The screen test on the backend (ScreenTour) starts the app and runs this.
  */
 import { createHmac } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
+import { failOnPurpose } from "./failures.mjs";
 import { addRecords, moreScreens } from "./tour-data.mjs";
 
 const { BASE_URL, E2E_EMAIL, E2E_PASSWORD, SCREENS_DIR, CHROMIUM_PATH } = process.env;
@@ -77,18 +79,21 @@ const slug = (words) =>
 const inOneLine = (error) =>
   String(error.message ?? error).replace(/\u001b\[[0-9;]*m/g, "").split("\n").slice(0, 3).join(" ").slice(0, 250);
 
-/** Goes through each walk of walks.mjs as the signed-in person, and names the ones that worked. */
-async function walkThrough(context, problems) {
-  let walks = [];
+async function readWalks(problems) {
   try {
-    ({ walks = [] } = await import("./walks.mjs"));
+    const { walks = [] } = await import("./walks.mjs");
+    return walks.slice(0, MOST_WALKS);
   } catch (error) {
     const missing = error.code === "ERR_MODULE_NOT_FOUND" && String(error.url ?? "").endsWith("/walks.mjs");
     if (!missing) problems.push(`e2e/walks.mjs can't be read: ${inOneLine(error)}`);
     return [];
   }
+}
+
+/** Goes through each walk as the signed-in person, and names the ones that worked. */
+async function walkThrough(context, walks, problems) {
   const walked = [];
-  for (const { name, run } of walks.slice(0, MOST_WALKS)) {
+  for (const { name, run } of walks) {
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
     const errors = [];
@@ -137,7 +142,8 @@ try {
     .locator(MENU)
     .locator("a")
     .evaluateAll((links) => links.map((a) => [a.getAttribute("href"), a.innerText.trim()]));
-  for (const [href, words] of [...menu, ...moreScreens].slice(0, MOST_SCREENS)) {
+  const screens = [...menu, ...moreScreens].slice(0, MOST_SCREENS);
+  for (const [href, words] of screens) {
     for (const [size, viewport] of Object.entries(SIZES)) {
       errors.length = 0;
       await page.setViewportSize(viewport);
@@ -162,8 +168,11 @@ try {
       });
     }
   }
-  // After the pictures, so that what a walk adds is not in them.
-  const walked = await walkThrough(context, problems);
+  // After the pictures, so that what a walk adds is not in them. A walk may only work once
+  // on the same records, so the ones where nothing is saved come first.
+  const walks = await readWalks(problems);
+  problems.push(...(await failOnPurpose(context, BASE_URL, screens, walks)));
+  const walked = await walkThrough(context, walks, problems);
   writeFileSync(`${SCREENS_DIR}/walked.txt`, walked.join("\n"));
   writeFileSync(`${SCREENS_DIR}/problems.txt`, [...new Set(problems)].join("\n"));
 } finally {

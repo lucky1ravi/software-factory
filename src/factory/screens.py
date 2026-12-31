@@ -39,6 +39,27 @@ MENU = """() => [...document.querySelectorAll('nav a[href]')]
   .filter(([href]) => /^(#|\\/(?!\\/))/.test(href))
   .filter(([href]) => !['#', '#/', '/'].includes(href))"""
 
+# A page without a server keeps its things in the browser. What is there may be of an
+# older version or cut off, and some browsers allow no storage at all.
+STORAGE_FAILS = {
+    "the browser doesn't let the page save anything": (
+        "for (const name of ['getItem', 'setItem', 'removeItem'])"
+        " Storage.prototype[name] ="
+        " () => { throw new DOMException('no', 'SecurityError'); };"
+    ),
+    "what was saved before can't be read any more": (
+        "Storage.prototype.getItem = () => '{\"cut off';"
+    ),
+    "something else than expected was saved before": (
+        'Storage.prototype.getItem = () => \'{"version":0,"items":null}\';'
+    ),
+}
+# Words that only a programmer understands.
+TECHNICAL = re.compile(
+    r"\bundefined\b|\bNaN\b|\[object |\b(?:Type|Syntax|Reference|Security)Error\b"
+    r"|Unexpected token|is not valid JSON"
+)
+
 
 @dataclass(frozen=True)
 class ScreenLook:
@@ -147,8 +168,12 @@ def _picture(text: str) -> bytes | None:
     return data if data.startswith(PNG) else None
 
 
-def photograph(site: Path) -> ScreenLook:
-    """Open the built page in this folder at each size."""
+def photograph(site: Path, storage: bool = False) -> ScreenLook:
+    """Open the built page in this folder at each size.
+
+    With "storage", the browser's own storage also fails on purpose. What is wrong then
+    is in the notes, because an older app may never have been built for that.
+    """
     from factory.browser import _browser
 
     if not (site / "index.html").is_file():
@@ -179,7 +204,42 @@ def photograph(site: Path) -> ScreenLook:
                 found, pictures[name] = _look_at(page, errors, size, width)
                 problems += [f"{words or href}: {problem}" for problem in found]
             context.close()
-    return ScreenLook(tuple(dict.fromkeys(problems)), pictures)
+        notes = _without_storage(browser, site.resolve()) if storage else []
+    return ScreenLook(tuple(dict.fromkeys(problems)), pictures, tuple(notes))
+
+
+def _without_storage(browser: Any, site: Path) -> list[str]:
+    """What is wrong with each screen when the browser's storage fails."""
+    found = []
+    for what, script in STORAGE_FAILS.items():
+        context = browser.new_context(accept_downloads=False)
+        context.set_default_timeout(5000)
+        context.route("**/*", lambda route: _answer(route, site))
+        # The menu is read first, because a page that breaks shows none.
+        page = context.new_page()
+        page.goto(f"http://{HOST}/", wait_until="networkidle")
+        menu = page.evaluate(MENU)[: MOST_SCREENS - 1]
+        page.close()
+        context.add_init_script(script)
+        for href, words in [("/", "The first page"), *menu]:
+            page = context.new_page()
+            errors = _errors_of(page)
+            page.goto(f"http://{HOST}/{href.lstrip('/')}", wait_until="networkidle")
+            text = page.evaluate("document.body.innerText.trim()")
+            technical = TECHNICAL.search(text)
+            if errors:
+                wrong = f"the page stops with an error: {errors[0][:200]}"
+            elif not text:
+                wrong = "the page is empty"
+            elif technical:
+                wrong = f'it shows the technical text "{technical[0]}"'
+            else:
+                wrong = ""
+            if wrong:
+                found.append(f"{words or href}, when {what}: {wrong}.")
+            page.close()
+        context.close()
+    return found
 
 
 def _look_at(

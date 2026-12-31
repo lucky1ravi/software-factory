@@ -243,9 +243,20 @@ def _look(folder: StepFolder, order: CodeOrder, copy: Path) -> ScreenLook | None
     code, log = run_command(order.build, copy, environment(order), TEST_SECONDS)
     if code:
         return ScreenLook((f"The web page can't be built: {log[-600:]}",))
-    looked = photograph(copy / order.screens) if order.screens else ScreenLook()
+    looked = ScreenLook()
+    if order.screens:
+        # An app with a server is made to fail by its own tour.
+        looked = photograph(copy / order.screens, storage=not order.tour)
     if not order.tour:
-        return looked
+        # An app with the ready-made parts can deal with this, so the Builder has to.
+        # In an older one it is told, and nobody repairs it unasked.
+        ready = (copy / "frontend/src/kit").is_dir()
+        failed = looked.notes if ready else ()
+        return replace(
+            looked,
+            problems=(*looked.problems, *failed),
+            notes=() if ready else looked.notes,
+        )
     with tempfile.TemporaryDirectory() as pictures:
         offered = {
             **environment(order),
