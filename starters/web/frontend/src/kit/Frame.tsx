@@ -1,18 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
-import type { IconName } from "./icons";
 import { Icon } from "./parts";
+import { Links, PhoneBar, PhoneMenu, usePhone, type Place } from "./places";
 
-export interface Place {
-  /** The page's address after the #, such as /team. */
-  to: string;
-  title: string;
-  icon: IconName;
-  /** Addresses that start like this belong to the page too, such as /things for one thing. */
-  under?: string;
-}
+export type { Place };
 
 interface Props {
   product: string;
+  /** Below the product's name, such as the name of the company. */
+  line?: string;
   /** The items of the menu. With only one page there is no menu. */
   places: Place[];
   /** The address after the # where the person is now. */
@@ -21,23 +16,14 @@ interface Props {
   find?: ReactNode;
   /** At the top right, such as the bell and the account. */
   top?: ReactNode;
+  /** At the end of the menu, such as how much of a plan is used. A phone doesn't show it. */
+  foot?: ReactNode;
+  /** A dark menu. */
+  dark?: boolean;
   children: ReactNode;
 }
 
-const PHONE = "(max-width: 820px)";
 const FOLDED = "menu-folded";
-
-function usePhone(): boolean {
-  const ask = () => window.matchMedia?.(PHONE).matches ?? false;
-  const [phone, setPhone] = useState(ask);
-  useEffect(() => {
-    const list = window.matchMedia?.(PHONE);
-    const look = () => setPhone(ask());
-    list?.addEventListener("change", look);
-    return () => list?.removeEventListener("change", look);
-  }, []);
-  return phone;
-}
 
 /** A browser may refuse to keep anything. Then the menu is simply open the next time. */
 function remembered(): boolean {
@@ -56,13 +42,21 @@ function remember(folded: boolean) {
   }
 }
 
-const isHere = (place: Place, now: string) =>
-  now === place.to ||
-  (place.to !== "/" && now.startsWith(`${place.to}/`)) ||
-  (!!place.under && now.startsWith(`${place.under}/`));
+/** The product's mark and name. */
+export function Logo({ product, line, mark = true }: { product: string; line?: string; mark?: boolean }) {
+  return (
+    <div className="k-logo">
+      {mark && <span className="k-mark">{[...product][0]}</span>}
+      <div>
+        {product}
+        {line && <small>{line}</small>}
+      </div>
+    </div>
+  );
+}
 
-/** The frame around all pages: the menu at the side, on a phone at the bottom, and the top. */
-export function Frame({ product, places, now, find, top, children }: Props) {
+/** The frame around the pages of an app for daily work: the menu at the side, on a phone at the bottom, and the top. */
+export function Frame({ product, line, places, now, find, top, foot, dark, children }: Props) {
   const phone = usePhone();
   const [folded, setFolded] = useState(remembered);
   const several = places.length > 1;
@@ -82,28 +76,14 @@ export function Frame({ product, places, now, find, top, children }: Props) {
     return () => window.removeEventListener("keydown", press);
   });
   const words = `${folded ? "Show" : "Hide"} the menu`;
-  const links = places.map((place) => (
-    <a
-      key={place.to}
-      href={`#${place.to}`}
-      aria-current={isHere(place, now) ? "page" : undefined}
-      title={folded && !phone ? place.title : undefined}
-    >
-      <Icon name={place.icon} size={phone ? 21 : 19} />
-      {phone ? place.title : <span>{place.title}</span>}
-    </a>
-  ));
-  const mark = <span className="k-mark">{[...product][0]}</span>;
   return (
     <>
       <div className={`k-frame ${folded ? "slim" : ""}`} style={several ? undefined : { gridTemplateColumns: "1fr" }}>
         {folds && (
-          <nav className="k-side" aria-label="Main menu">
-            <div className="k-logo">
-              {mark}
-              <div>{product}</div>
-            </div>
-            {links}
+          <nav className={`k-side ${dark ? "dark" : ""}`} aria-label="Main menu">
+            <Logo product={product} line={line} />
+            <Links places={places} now={now} slim={folded} />
+            {foot && <div className="k-foot">{foot}</div>}
           </nav>
         )}
         <div className="k-column">
@@ -120,10 +100,11 @@ export function Frame({ product, places, now, find, top, children }: Props) {
                 <Icon name="panel" />
               </button>
             ) : (
-              <div className="k-logo" style={{ padding: 0 }}>
-                {!several && mark}
-                <div>{product}</div>
-              </div>
+              <>
+                {several && <PhoneMenu places={places} now={now} />}
+                {/* A phone hasn't room for the name beside the search. */}
+                {!(phone && find) && <Logo product={product} mark={!several} />}
+              </>
             )}
             {find}
             <span style={{ flex: 1 }} />
@@ -135,11 +116,7 @@ export function Frame({ product, places, now, find, top, children }: Props) {
           </div>
         </div>
       </div>
-      {several && phone && (
-        <nav className="k-tabs-phone" aria-label="Main menu">
-          {links}
-        </nav>
-      )}
+      {several && phone && <PhoneBar places={places} now={now} />}
     </>
   );
 }

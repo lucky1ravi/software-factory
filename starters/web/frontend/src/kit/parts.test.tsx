@@ -1,13 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Confirm } from "./Confirm";
 import { Chart, Meter, Split, Stat, steps } from "./figures";
 import { Finder, type Found } from "./Finder";
+import { Frame, type Place } from "./Frame";
 import { Kit } from "./Kit";
 import { Facts, Todo } from "./parts";
 import { Offer, Pick, Row, Rows, Sections, Tabs, Toggle } from "./sections";
+import { Site } from "./Site";
 
 const MONTHS = ["Oct", "Nov", "Dec"];
 const SALES = { title: "Sales", labels: MONTHS, series: [{ title: "This year", values: [1200, 0, 3400] }] };
@@ -286,5 +288,82 @@ describe("the search over everything", () => {
     const user = show(() => [], question);
     await user.keyboard("{Control>}k{/Control}");
     expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
+
+describe("the menu", () => {
+  const PLACES: Place[] = [
+    { to: "/", title: "Today", icon: "home" },
+    { to: "/tasks", title: "Tasks", icon: "list", group: "Work", count: 1200, hot: true },
+    { to: "/rooms", title: "Rooms", icon: "layers", group: "Work", count: 0 },
+    { to: "/people", title: "People", icon: "people", group: "Company" },
+    { to: "/money", title: "Money", icon: "coin", group: "Company" },
+    { to: "/history", title: "History", icon: "clock", group: "Company" },
+  ];
+  const onA = (phone: boolean) =>
+    vi.stubGlobal("matchMedia", () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const show = (places = PLACES, now = "/tasks/7") =>
+    render(
+      <Kit>
+        <Frame product="Stockroom" line="Acme" places={places} now={now} foot="Plan: Team">
+          Text
+        </Frame>
+      </Kit>,
+    );
+  const bar = () => texts(within(screen.getByRole("navigation", { name: "Main menu" })).getAllByRole("link"));
+  beforeEach(() => localStorage.clear());
+
+  it("has its pages in groups, with how many wait there", () => {
+    onA(false);
+    show();
+    const menu = within(screen.getByRole("navigation", { name: "Main menu" }));
+    expect(texts(menu.getAllByRole("heading"))).toEqual(["Work", "Company"]);
+    expect(texts(menu.getAllByRole("link"))).toEqual(["Today", "Tasks1,200", "Rooms", "People", "Money", "History"]);
+    expect(menu.getByRole("link", { name: /Tasks/ }).getAttribute("aria-current")).toBe("page");
+    menu.getByText("Acme");
+    menu.getByText("Plan: Team");
+    expect(screen.queryByRole("button", { name: "All pages" })).toBeNull();
+  });
+
+  it("has only the main pages at the bottom of a phone, and all behind a button", async () => {
+    onA(true);
+    show(PLACES.map((place) => ({ ...place, phone: ["/", "/tasks", "/money"].includes(place.to) })));
+    expect(bar()).toEqual(["Today", "Tasks", "Money"]);
+    const user = userEvent.setup();
+    const button = screen.getByRole("button", { name: "All pages" });
+    await user.click(button);
+    const all = () => screen.queryByRole("navigation", { name: "All pages" });
+    expect(within(all()!).getAllByRole("link")).toHaveLength(6);
+    expect(document.activeElement?.textContent).toContain("Tasks");
+    await user.keyboard("{Escape}");
+    expect(all()).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    await user.click(button);
+    await user.click(within(all()!).getByRole("link", { name: "History" }));
+    expect(all()).toBeNull();
+  });
+
+  it("puts the first five at the bottom when nobody chose, and needs no button for five", () => {
+    onA(true);
+    show().unmount();
+    show();
+    expect(bar()).toEqual(["Today", "Tasks", "Rooms", "People", "Money"]);
+    screen.getByRole("button", { name: "All pages" }).remove();
+    show(PLACES.slice(0, 5));
+    expect(screen.queryByRole("button", { name: "All pages" })).toBeNull();
+  });
+
+  it("is at the top of a website, and has a foot", () => {
+    onA(false);
+    render(
+      <Kit>
+        <Site product="Lakeside Flats" places={PLACES.slice(0, 3)} now="/rooms" top={<a href="#/in">Sign in</a>} foot="Lake Road 1">
+          Text
+        </Site>
+      </Kit>,
+    );
+    expect(bar()).toEqual(["Today", "Tasks", "Rooms"]);
+    expect(within(screen.getByRole("banner")).getByRole("link", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByRole("contentinfo").textContent).toBe("Lake Road 1");
   });
 });

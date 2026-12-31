@@ -69,7 +69,7 @@ svg { display: block; flex: none; }
 .k-side.dark a i:not(.hot) { color: #9aa6c4; }
 .k-side.dark :focus-visible { outline-color: #9db2ff; }
 .k-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.k-top { flex: none; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+.k-top .k-logo { padding: 0; } .k-top { flex: none; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 24px; background: var(--card); border-bottom: 1px solid var(--line); }
 .k-find { display: flex; align-items: center; gap: 9px; width: min(420px, 100%); height: 36px; padding: 0 10px 0 12px; color: var(--ink-3); background: var(--page); border: 1px solid var(--line); border-radius: 9px; text-align: left; }
 .k-find:hover { border-color: var(--line-2); }
 .k-find span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -79,7 +79,7 @@ svg { display: block; flex: none; }
 .k-round em { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 4px; color: #fff; background: var(--bad); border-radius: 9px; box-shadow: 0 0 0 2px var(--card); font: 650 10.5px/16px var(--font); text-align: center; }
 .k-me { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 8px 0 5px; background: none; border: 0; border-radius: 10px; text-align: left; }
 .k-me:hover { background: var(--hover); }
-.k-me span { display: grid; font-weight: 600; font-size: 13px; line-height: 1.25; }
+.k-me span { display: grid; font-weight: 600; font-size: 13px; line-height: 1.25; } .k-me > span:not(.k-face) { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .k-me small { color: var(--ink-3); font-size: 11.5px; font-weight: 400; }
 .k-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 .k-main { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-content: start; padding: 22px 26px 44px; animation: k-in .22s ease-out; }
