@@ -76,15 +76,17 @@ export function OnePage<T>({ kind, above, from, children }: OneProps<T>) {
     <>
       <Head title={kind} path={[above]} />
       {gone ? (
-        <Empty
-          icon="search"
-          title={`This ${kind.toLowerCase()} isn't there`}
-          text="It may have been deleted, or the address isn't right."
-        >
-          <a className="k-link" href={above[1]}>
-            Back to {above[0]}
-          </a>
-        </Empty>
+        <div role="alert">
+          <Empty
+            icon="search"
+            title={`This ${kind.toLowerCase()} isn't there`}
+            text="It may have been deleted, or the address isn't right."
+          >
+            <a className="k-link" href={above[1]}>
+              Back to {above[0]}
+            </a>
+          </Empty>
+        </div>
       ) : (
         <Loaded from={from}>{children}</Loaded>
       )}

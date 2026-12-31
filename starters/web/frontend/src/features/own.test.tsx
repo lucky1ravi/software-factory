@@ -6,7 +6,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { Me, NewsLine } from "../api/types";
 import { Kit } from "../kit/Kit";
 import { ago } from "../kit/time";
-import { HomePage } from "./home/HomePage";
 import { Bell } from "./notifications/Bell";
 import { ProfilePage } from "./profile/ProfilePage";
 
@@ -24,8 +23,7 @@ function server(path: string, init?: RequestInit) {
   if (call === "POST /api/notifications/seen") {
     rows = rows.map((row) => ({ ...row, seen: true }));
   }
-  const page = { rows: [], found: 3, total: 3, page: 1, size: 1, counts: { active: 12, off: 1 } };
-  const usual = path.includes("latest") ? { fresh: rows.filter((r) => !r.seen).length, rows } : page;
+  const usual = { fresh: rows.filter((r) => !r.seen).length, rows };
   const [status, body] = answers[call] ?? [200, usual];
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
 }
@@ -100,14 +98,6 @@ it("refuses a file that is no photo in plain words, and sends nothing", async ()
   await user.upload(screen.getByLabelText("Upload a photo"), new File(["x"], "x.png", { type: "image/png" }));
   expect(await screen.findByText(/isn't a photo that works here/)).toBeTruthy();
   expect(calls).toEqual([]);
-});
-
-it("one part of the first page that fails leaves the others", async () => {
-  answers["GET /api/history/page?size=5&view=changes"] = [500, {}];
-  show(<HomePage me={ME} />);
-  await screen.findByText("That didn't work. Try again.");
-  expect(await screen.findByText("12")).toBeTruthy();
-  expect(await screen.findByText("News 9")).toBeTruthy();
 });
 
 it("says how long ago something was, and never in the future", () => {

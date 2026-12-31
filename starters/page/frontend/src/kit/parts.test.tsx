@@ -7,15 +7,31 @@ import { Chart, Meter, Split, Stat, steps } from "./figures";
 import { Finder, type Found } from "./Finder";
 import { Frame, type Place } from "./Frame";
 import { Kit } from "./Kit";
-import { Facts, Todo } from "./parts";
+import { Facts, Icon, Person, Todo } from "./parts";
 import { Offer, Pick, Row, Rows, Sections, Tabs, Toggle } from "./sections";
 import { Site } from "./Site";
+import { TableView } from "./TableView";
 
 const MONTHS = ["Oct", "Nov", "Dec"];
 const SALES = { title: "Sales", labels: MONTHS, series: [{ title: "This year", values: [1200, 0, 3400] }] };
 const TWO = [...SALES.series, { title: "Last year", values: [900, 1100, 1300] }];
 const told = () => screen.getByRole("status").textContent;
 const texts = (all: HTMLElement[]) => all.map((one) => one.textContent);
+
+describe("a person", () => {
+  it("keeps the letters and their colour, whatever they did", () => {
+    const { container } = render(
+      <>
+        <Person name="Asha" line="Member" />
+        <Person name="Asha" did="added a user" line="ben@example.com" />
+      </>,
+    );
+    const faces = [...container.querySelectorAll<HTMLElement>(".k-face")];
+    expect(faces.map((face) => face.textContent)).toEqual(["A", "A"]);
+    expect(new Set(faces.map((face) => face.style.background)).size).toBe(1);
+    expect(container.textContent).toContain("Asha added a user");
+  });
+});
 
 describe("a chart", () => {
   it("counts in round steps, and never in halves of a thing", () => {
@@ -118,6 +134,30 @@ describe("a key figure", () => {
     screen.getByText("75%");
     screen.getByText("0%");
     expect(container.innerHTML).not.toContain("NaN");
+  });
+});
+
+describe("a list with very long words", () => {
+  it("lets only those break, and keeps ordinary words whole", () => {
+    const long = "Longnumber".repeat(10);
+    const rows = [{ id: 1, name: "Phone", note: long }];
+    render(
+      <TableView
+        label="Things"
+        find="Search things"
+        columns={[
+          { title: "Name", show: (row) => row.name },
+          { title: "Number", show: (row) => <b>{row.note}</b> },
+        ]}
+        name={(row) => row.name}
+        empty={{ title: "None" }}
+        chosen={{ search: "", filters: {}, sort: "", down: false, page: 1, size: 25 }}
+        choose={() => undefined}
+        data={{ rows, found: 1, total: 1, page: 1, size: 25, counts: {} }}
+      />,
+    );
+    const breaks = (text: string) => screen.getByText(text).closest("td")?.hasAttribute("data-long");
+    expect([breaks("Phone"), breaks(long)]).toEqual([false, true]);
   });
 });
 
@@ -351,6 +391,29 @@ describe("the menu", () => {
     screen.getByRole("button", { name: "All pages" }).remove();
     show(PLACES.slice(0, 5));
     expect(screen.queryByRole("button", { name: "All pages" })).toBeNull();
+  });
+
+  it("shows the product's sign, or the first letter of its name", () => {
+    onA(false);
+    const mark = () => document.querySelector(".k-mark");
+    const { unmount } = render(
+      <Kit>
+        <Frame product="Stockroom" places={PLACES} now="/">
+          Text
+        </Frame>
+      </Kit>,
+    );
+    expect(mark()?.textContent).toBe("S");
+    unmount();
+    render(
+      <Kit>
+        <Frame product="Stockroom" sign={<Icon name="layers" />} places={PLACES} now="/">
+          Text
+        </Frame>
+      </Kit>,
+    );
+    expect(mark()?.querySelector("svg")).toBeTruthy();
+    expect(mark()?.textContent).toBe("");
   });
 
   it("is at the top of a website, and has a foot", () => {

@@ -160,6 +160,8 @@ const kit = (() => {
 
   /* ---------- a table that also holds with thousands of rows ---------- */
   const cell = (c, r) => (c.show ? c.show(r) : esc(c.value(r)));
+  /* Two or three words as long as this make a table wider than the page, unless they may break. */
+  const long = (html) => (/\S{41}/.test(html.replace(/<[^>]*>/g, " ")) ? " data-long" : "");
   function table(t) {
     defs.tables[t.id] = t;
     const s = (ui.tables[t.id] ??= { text: "", page: 1, size: t.size || 25, filters: {}, picked: new Set(), sort: t.sort ? { ...t.sort } : null });
@@ -194,7 +196,7 @@ const kit = (() => {
     const lines = shown.map((r) => {
       if (t.row) return t.row(r);
       const to = t.to?.(r), id = key(r);
-      const cells = t.columns.map((c, n) => `<td class="${n ? "" : "first"} ${c.right ? "right k-num" : ""} ${c.off ? "off" : ""}" data-title="${esc(c.title)}">${n === 0 && to ? `<a class="name" href="${esc(href(to))}">${cell(c, r)}</a>` : cell(c, r)}</td>`);
+      const cells = t.columns.map((c, n) => { const text = String(cell(c, r)); return `<td class="${n ? "" : "first"} ${c.right ? "right k-num" : ""} ${c.off ? "off" : ""}" data-title="${esc(c.title)}"${long(text)}>${n === 0 && to ? `<a class="name" href="${esc(href(to))}">${text}</a>` : text}</td>`; });
       return `<tr data-key="${esc(id)}" class="${to || t.open ? "opens" : ""}"${at({ "data-to": to, "data-row": t.open ? `${t.open}|${id}` : undefined, "aria-selected": s.picked.has(id) ? "true" : undefined })}>${boxed ? `<td class="box"><input type="checkbox" class="k-check" data-kit="box" data-id="${t.id}" data-arg="${esc(id)}"${s.picked.has(id) ? " checked" : ""} aria-label="Select ${esc(t.name?.(r) ?? id)}"></td>` : ""}${cells.join("")}${t.acts ? `<td class="act">${menu({ id: `${t.id}#${id}`, label: `More for ${t.name?.(r) ?? id}`, items: () => t.acts(r) })}</td>` : ""}</tr>`;
     });
     const all = shown.length && shown.every((r) => s.picked.has(key(r)));

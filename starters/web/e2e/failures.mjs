@@ -20,13 +20,14 @@ const CHANGING = READING.slice(0, 3);
 // Words that only a programmer understands.
 const TECHNICAL =
   /\bundefined\b|\bNaN\b|\[object |\b(?:Type|Syntax|Reference|Network)Error\b|Failed to fetch|Load failed|Unexpected token|is not valid JSON|<html|\b(?:[Ee]rror|[Ss]tatus|[Cc]ode|HTTP)(?: code)?:? [45]\d\d\b|Bad Gateway|Internal Server Error/;
-const TELLS = /\bagain\b|connection|offline|available|allowed|reached|sign in|permission/i;
+const TELLS =
+  /\bagain\b|connection|offline|available|allowed|reached|sign in|permission|isn't there|no longer|not found|deleted|doesn't exist/i;
 const WAITS = /^(?:Loading|Please wait)\b.*$/m;
 // A screen asks again a few times by itself before it gives up.
 const GIVES_UP_MS = 12_000;
 const AT_ONCE = 4;
 // An app where much is wrong takes longest. What is found by then is enough to go on with.
-const ENOUGH_MS = 180_000;
+const ENOUGH_MS = 300_000;
 const MOST_PROBLEMS = 8;
 const MOST_CALLS = 6;
 
@@ -183,7 +184,10 @@ async function changing(context, base, run, how) {
   }
 }
 
-/** Fails every screen and every walk on purpose. Gives back what is wrong, one line each, and how often it tried. */
+/**
+ * Fails every screen and every walk on purpose. Gives back what is wrong, one line each, how
+ * often it tried, and for how many it had no time.
+ */
 export async function failOnPurpose(context, base, screens, walks) {
   const jobs = [];
   const end = Date.now() + ENOUGH_MS;
@@ -229,7 +233,8 @@ export async function failOnPurpose(context, base, screens, walks) {
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
-  const tried = `Failed on purpose ${all - jobs.length} of ${all} times.`;
+  const done = all - jobs.length;
+  const tried = `Failed on purpose ${done} of ${all} times.`;
   // The same fault on every screen is one fault, so the lines say it once.
   const together = new Map();
   for (const [problem, what] of found) together.set(problem, [...(together.get(problem) ?? []), what]);
@@ -239,5 +244,5 @@ export async function failOnPurpose(context, base, screens, walks) {
       const more = where.length > 2 ? ` and ${where.length - 2} more` : "";
       return `${where.slice(0, 2).join("; ")}${more}: ${problem}.`;
     });
-  return { problems, tried };
+  return { problems, tried, done, left: jobs.length };
 }

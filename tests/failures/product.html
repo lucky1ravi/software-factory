@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en">
   <!-- The least of a product: a list, one thing, a form and a bell. The first part of its
-       address names the fault that it has, and "good" has none. See faults.mjs. -->
+       address names the fault that it has. "good" has none, and "plain" says it only in words,
+       without the mark for screen readers. See faults.mjs. -->
   <meta charset="utf-8" />
   <title>Things</title>
   <body>
     <nav><a href="#/things">All things</a> <span id="bell"></span></nav>
     <main></main>
+    <footer><a href="#/help">Help</a></footer>
     <script type="module">
       const has = (fault) => location.pathname.split("/")[1] === fault;
       const main = document.querySelector("main");
@@ -16,6 +18,7 @@
         const answer = await fetch(path, init).catch(() => undefined);
         if (!answer) throw new Error("The app can't be reached. Try again.");
         const text = await answer.text();
+        if (answer.status === 404) throw new Error("This isn't there any more.");
         if (!answer.ok || text.startsWith("<")) throw new Error("That didn't work. Try again.");
         return JSON.parse(text || "null");
       }
@@ -26,6 +29,7 @@
         else if (has("silent")) box.textContent = "Nothing here yet";
         else if (has("whole-page")) document.body.innerHTML = `<p role="alert">${error.message}</p>`;
         else if (has("white")) document.body.textContent = "";
+        else if (has("plain")) box.innerHTML = `<p>${error.message}</p>`;
         else box.innerHTML = `<p role="alert">${error.message}</p>`;
       }
 
@@ -35,7 +39,7 @@
         const box = main.querySelector("section");
         try {
           const rows = await call("/api/things");
-          box.innerHTML = `<ul>${rows.map((row) => `<li>${row.name}<br>${row.added}</li>`).join("")}</ul>`;
+          box.innerHTML = `<ul>${rows.map((row, n) => `<li><a href="#/things/${n + 7}">${row.name}</a><br>${row.added}</li>`).join("")}</ul>`;
         } catch (error) {
           failed(box, error);
         }
@@ -46,7 +50,7 @@
         main.textContent = "Loading…";
         try {
           const thing = await call("/api/things/7");
-          main.innerHTML = `<h1>${thing.name}</h1><p>It's on the shelf.</p><p>Nobody has it now.</p><p>Bought in May.</p>`;
+          main.innerHTML = `<h1>${thing.name}</h1><p>It's on the shelf.</p><p>Nobody has it now.</p><p>Bought in May.</p><a href="#/things/7/notes">Notes 3</a>`;
         } catch (error) {
           failed(main, error);
         }
@@ -86,7 +90,7 @@
         }
       }
 
-      await Promise.all([location.hash === "#/things/7" ? one() : list(), bell()]);
+      await Promise.all([location.hash.startsWith("#/things/7") ? one() : list(), bell()]);
     </script>
   </body>
 </html>

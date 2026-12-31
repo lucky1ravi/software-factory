@@ -38,6 +38,9 @@ SIGN_IN_STEP = "/code-setup"
 # The starter's example walk, and the menu link that it clicks.
 WALKS = "e2e/walks.mjs"
 WALKED_LINK = "Team"
+# The tour of all screens, and what only it uses.
+TOUR = "e2e/tour.mjs"
+TOUR_HELPERS = ("e2e/failures.mjs", "e2e/pages.mjs")
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,13 @@ def merge(before: Path, now: Path, app: Path) -> Update:
         (app / SCAN_SIGN_IN).unlink()
         del taken[SCAN_SIGN_IN]
         left.append(SCAN_SIGN_IN)
+    tour = _read(app / TOUR) or b""
+    for name in TOUR_HELPERS:
+        # Beside a tour of the app's own, nobody would use them.
+        if taken.get(name, b"") is None and Path(name).name.encode() not in tour:
+            (app / name).unlink()
+            del taken[name]
+            left.append(name)
     if taken.get(WALKS, b"") is None and not _has_the_walked_link(app):
         _empty_the_walks(app / WALKS)
     return Update(tuple(taken), tuple(sorted(left)))

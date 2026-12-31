@@ -223,6 +223,7 @@ svg { display: block; flex: none; }
 .k-table th[aria-sort] { color: var(--ink); }
 .k-table .right { text-align: right; } .k-table th.right > * { justify-content: flex-end; }
 .k-table td { max-width: 380px; height: 50px; padding: 6px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: break-word; }
+/* Only a very long word may break. With a rule for all cells, a narrow table would cut "Phone" in two. */ .k-table td[data-long] { overflow-wrap: anywhere; }
 .k-table tbody tr:last-child td { border-bottom: 0; }
 .k-table tbody tr.opens { cursor: pointer; } .k-table tbody tr:hover td { background: #fafbfe; } .k-table tr[aria-selected=true] td { background: var(--main-soft); }
 .k-table td.box, .k-table th.box { width: 44px; padding-left: 16px; padding-right: 0; } .k-table td.act { width: 52px; text-align: right; }

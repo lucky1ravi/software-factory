@@ -124,6 +124,19 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(server));
 });
 
+it("starts an admin where the prototype starts, without the starter's Home", async () => {
+  open("/", [laptop()]);
+  expect(await screen.findByRole("heading", { level: 1, name: "Equipment" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Home" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Team" })).toBeTruthy();
+});
+
+it("starts a member at their own items", async () => {
+  me = TEAM[1]!;
+  open("/", [laptop()]);
+  expect(await screen.findByRole("heading", { level: 1, name: "My equipment" })).toBeTruthy();
+});
+
 it("keeps what was typed when the server is down, and doesn't say that it's added", async () => {
   const user = open("/equipment", [laptop()]);
   const form = await typeAnItem(user);
