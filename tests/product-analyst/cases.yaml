@@ -485,7 +485,8 @@ cases:
       - Everybody sees who of their own team is away on which days, but not the note.
       - On Monday mornings about 15 people use it at the same time. In two years we may be 60 people.
       - It keeps each person's name, work email address, manager and leave requests. Nothing else about people. When somebody leaves the company, their requests are deleted after 3 years.
-      - All of us work in India.
+      - All of us work in India, and our data has to stay in India.
+      - Last year's leave of everybody is in one Excel sheet, about 900 lines. It has to be in the tool on the first day, once. After that nobody brings in files. The office manager checks that everything arrived.
       - We use Chrome and Edge on laptops, and Chrome on Android phones.
       - Email goes out through the email service that our company already has.
       - No sick leave, no half days and no carrying days over to the next year for now.
@@ -504,6 +505,7 @@ cases:
         - A manager sees the requests of their own team, and the office manager sees everybody's
         - Everybody sees who of their own team is away on which days, but not the note
         - The leave requests of somebody who left the company are deleted after 3 years
+        - Last year's leave from the Excel sheet is brought over by a request of its own, a migration, and isn't built as a part of this tool
         - "Left out: sick leave, half days and carrying days over to the next year"
 
   # The payment provider is asked, and the client names one that the list doesn't.

@@ -81,7 +81,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | S-22 | always | accounts | There is always somebody in charge. The last admin can't be removed, and can't lock themselves out | Tests |
 | S-23 | always | company, customers | When somebody leaves, their open work goes to somebody else | Clicked through |
 | S-24 | offered | company, customers | Somebody stands in for a person who is away, for approvals too | Clicked through |
-| S-79 | offered | company, customers | What matters most, such as a payout, a new role or deleting a lot at once, needs two people. It goes through roles and nothing else: one permission prepares it and another approves it, so one role can prepare and another approve. Nobody approves what they prepared | Tried alone: it waits. Somebody whose role may approve says yes: it happens, and the history names both. The one who prepared it can't approve it |
+| S-79 | offered | company, customers | What matters most, such as a payout or deleting a lot at once, is done in two steps with a permission each: one prepares it, another approves it. Whoever is in charge makes a role for each, such as maker and checker, and so decides who needs a second person. Nothing else is built for it | Tried with a role that only prepares: it waits. Somebody whose role approves says yes: it happens, and the history names both |
 
 ## 4. For whoever is in charge
 
@@ -137,7 +137,7 @@ When things disagree: the law and safety are raised, and never decided without a
 | --- | --- | --- | --- | --- |
 | S-47 | asked | accounts | How many people use it, how many at the same moment, and how much is added in a year? | A load test with these numbers, three years ahead |
 | S-48 | asked | accounts | After a failure, how much data may be lost at most, and how soon must it run again? | A backup really restored, and the time taken |
-| S-81 | asked | accounts | Is there an older system or a file whose data must come along at the start? How much is it, and who checks that everything arrived? Bringing it over is a piece of work of its own, with its own request, and no part of building the product | That request is there. A copy of the old data is brought in, and counted on both sides |
+| S-81 | asked | accounts | Is there an older system or a file whose data must come along at the start? How much is it, and who checks that everything arrived? Bringing it over is a piece of work of its own, a migration with its own request, and no part of building the product | That request is named. A copy of the old data is brought in, and counted on both sides |
 | S-82 | asked | accounts | In which country must the data lie, and may any of it leave that country? | A look at where each store and each service of others runs |
 | S-49 | always | files, accounts | It says which files work and how large they may be. A harmful file is refused. Only those who may see a thing can open its files. A profile photo and the product's logo are such files too | Tests with a wrong, a harmful and somebody else's file, and with a wrong and a harmful photo and logo |
 | S-50 | offered | accounts | Bring in what one has from Excel: a look before it is saved, and a list of the lines that didn't work | Clicked through with a file full of mistakes |
