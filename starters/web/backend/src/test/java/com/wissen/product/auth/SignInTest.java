@@ -122,6 +122,11 @@ class SignInTest extends ApiTest {
                 .list());
         assertThat(stored).hasSize(10).doesNotContainAnyElementsOf(codes);
 
+        // Still signed in on the phone that is lost now.
+        SignedInUser lost = new SignedInUser(admin.id(), admin.companyId(), admin.role(), scope.call(
+                admin.companyId(), () -> accounts.byId(admin.id()).orElseThrow().signInResets()));
+        api.perform(get("/api/me").with(as(lost))).andExpect(status().isOk());
+
         MockHttpSession session = atTheCodeStep(address);
         recover(session, codes.getFirst().toLowerCase().replace("-", " "))
                 .andExpect(jsonPath("$.next").value("SET_UP_CODE"));
@@ -133,6 +138,7 @@ class SignInTest extends ApiTest {
                 "{\"code\":\"" + currentCode(JsonPath.read(setup, "$.secret")) + "\"}")
                 .andExpect(jsonPath("$.recoveryCodes.length()").value(10));
         api.perform(get("/api/me").session(session)).andExpect(status().isOk());
+        api.perform(get("/api/me").with(as(lost))).andExpect(status().isUnauthorized());
 
         // The used code and the other old ones are worth nothing now.
         recover(atTheCodeStep(address), codes.getFirst()).andExpect(status().isUnauthorized());
@@ -246,6 +252,18 @@ class SignInTest extends ApiTest {
                 .andExpect(status().isNoContent());
         send(begun, "/api/sign-in/new-password", "{\"password\":\"" + NEW_PASSWORD + "\"}")
                 .andExpect(status().isUnauthorized());
+    }
+
+    /** Somebody read the temporary password too, and began before its person did. */
+    @Test
+    void whoBeganEarlierCanNotTakeOverAFinishedSignIn() throws Exception {
+        String address = email(company("Two at once"));
+        MockHttpSession stranger = (MockHttpSession) password(new MockHttpSession(), address, PASSWORD)
+                .andReturn().getRequest().getSession(false);
+        setUpPhone(address);
+        send(stranger, "/api/sign-in/new-password", "{\"password\":\"words of a stranger\"}")
+                .andExpect(status().isUnauthorized());
+        atTheCodeStep(address);
     }
 
     @Test

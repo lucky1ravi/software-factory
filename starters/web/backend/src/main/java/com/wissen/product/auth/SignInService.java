@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -89,16 +90,18 @@ public class SignInService {
         return account;
     }
 
-    public void changePassword(Account account, String newPassword) {
+    /** Returns the account as it is afterwards. Whoever else began to sign in starts again. */
+    public Account changePassword(Account account, String newPassword) {
         PasswordRules.check(newPassword);
         if (passwords.matches(newPassword, account.passwordHash())) {
             throw new AppException(HttpStatus.BAD_REQUEST, "Choose a different password.");
         }
         String hash = passwords.encode(newPassword);
-        scope.run(account.companyId(), () -> {
+        return scope.call(account.companyId(), () -> {
             hold(account);
-            accounts.setPassword(account.id(), hash);
+            accounts.replacePassword(account.id(), hash);
             history.add(account.companyId(), account.id(), "changed their password", account.email());
+            return accounts.byId(account.id()).orElseThrow();
         });
     }
 
@@ -143,9 +146,12 @@ public class SignInService {
         return new Setup(secret, address);
     }
 
-    /** Saves the new key once it has given a right code, and returns new recovery codes. */
-    public List<String> confirmSecondFactor(Account account, String secret, String code) {
-        List<String> codes = RecoveryCodes.fresh();
+    /**
+     * Saves the new key once it has given a right code, together with new recovery codes.
+     * Returns the account as it is afterwards: whoever is signed in elsewhere is out.
+     */
+    public Account confirmSecondFactor(Account account, String secret, String code, List<String> newCodes) {
+        AtomicReference<Account> ready = new AtomicReference<>();
         refuseUnless(account, "a wrong code", held -> {
             // A new key has no used time step yet.
             OptionalLong step = Totp.accept(secret, code, clock.instant(), 0);
@@ -153,13 +159,14 @@ public class SignInService {
                 accounts.setSecondFactorSecret(held.id(), cipher.lock(secret));
                 accounts.acceptSecondFactor(held.id(), used);
                 recoveryCodes.replace(held.companyId(), held.id(),
-                        codes.stream().map(RecoveryCodes::hash).toList());
+                        newCodes.stream().map(RecoveryCodes::hash).toList());
                 history.add(held.companyId(), held.id(), "set up a second factor", held.email());
                 history.add(held.companyId(), held.id(), "signed in", held.email());
+                ready.set(accounts.byId(held.id()).orElseThrow());
             });
             return step.isPresent();
         });
-        return codes;
+        return ready.get();
     }
 
     public void checkCode(Account account, String code) {
@@ -224,7 +231,7 @@ public class SignInService {
         });
     }
 
-    /** What somebody began before a reset, or before a new password, ends here. */
+    /** What somebody began before a reset, a new password or a new phone ends here. */
     private Account hold(Account seen) {
         return accounts.hold(seen.id())
                 .filter(now -> now.active() && now.signInResets() == seen.signInResets())

@@ -30,8 +30,8 @@ public class SignInController {
 
     /**
      * Between the password and the code, a person isn't signed in yet. A new key waits
-     * here until it has given a right code. `resets` is how often the account had been
-     * reset when the password was right: after another reset, the person starts again.
+     * here until it has given a right code. Once the password, the phone or a reset has
+     * changed the account elsewhere, `resets` doesn't fit any more: the person starts again.
      */
     record Pending(UUID companyId, UUID id, int resets, SignInService.Next next, Instant until,
             String newSecret) implements Serializable {
@@ -94,8 +94,8 @@ public class SignInController {
 
     @PostMapping("/new-password")
     Step newPassword(@Valid @RequestBody NewPassword body, HttpSession session) {
-        Account account = waiting(session, SignInService.Next.NEW_PASSWORD);
-        signIn.changePassword(account, body.password());
+        Account account = signIn.changePassword(waiting(session, SignInService.Next.NEW_PASSWORD),
+                body.password());
         SignInService.Next next = codeStep(account);
         keep(session, account, next);
         return new Step(next);
@@ -121,7 +121,8 @@ public class SignInController {
         if (pending.next() == SignInService.Next.CODE) {
             signIn.checkCode(account, body.code());
         } else if (pending.newSecret() != null) {
-            recoveryCodes = signIn.confirmSecondFactor(account, pending.newSecret(), body.code());
+            recoveryCodes = RecoveryCodes.fresh();
+            account = signIn.confirmSecondFactor(account, pending.newSecret(), body.code(), recoveryCodes);
         } else {
             throw startAgain();
         }
