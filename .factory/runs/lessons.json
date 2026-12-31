@@ -3131,6 +3131,33 @@
    "case": "lesson-tests/L116",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L117",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-21; tasks, shared: A phone shows only the notice and \"1 more\", so a new user doesn't see \"Allow notifications\" at the first sign-in. Put that question before the notice on a phone, and show a notice only to people who had an account when it was sent.; REQ-37; users, user: Blocking stops the renewal, but \"Undo\" sets it back to renewing, although only the user may start it again. Leave out \"Undo\" there, or let it unblock only and keep the renewal stopped.; REQ-48, REQ-42; plan, plan-move: The coupon counts as used as soon as the move is planned, and stays used after \"Stay on Pro\" or \"Cancel ",
+   "said": "REQ-21; tasks, shared: A phone shows only the notice and \"1 more\", so a new user doesn't see \"Allow notifications\" at the first sign-in. Put that question before the notice on a phone, and show a notice only to people who had an account when it was sent.; REQ-37; users, user: Blocking stops the renewal, but \"Undo\" sets it back to renewing, although only the user may start it again. Leave out \"Undo\" there, or let it unblock only and keep the renewal stopped.; REQ-48, REQ-42; plan, plan-move: The coupon counts as used as soon as the move is planned, and stays used after \"Stay on Pro\" or \"Cancel the plan\", although nothing was paid. Give it back when the move is called off.; REQ-44, REQ-43; plan-missed, plan-free, plan-buy, plan-waiting: Pro is paid on 12 Dec and so runs until 12 Jan, yet the person is on Free on 31 Dec, once with a renewal that failed that day. Move the sample payments back so that the last paid month is over.; REQ-9, REQ-29; tasks-offline, task: The message \"The others see it when the internet is back\" also comes for a task that is shared with nobody. Say \"It is saved when the internet is back\" for such a task.",
+   "by": "spec-critic",
+   "at": "2026-12-31T03:51:51+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#; tasks, shared: a phone shows only the notice and \"# more\", so a new user doesn't see \"allow notifications\" at the first sign-in. put that question before the notice on a phone, and show a notic",
+   "never": "",
+   "always": "",
+   "like": "",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L117",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

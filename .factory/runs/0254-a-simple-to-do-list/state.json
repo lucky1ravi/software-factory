@@ -239,8 +239,8 @@
    "app": null
   }
  ],
- "position": 5,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1799,15 +1799,30 @@
    "limit_usd": 2,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T03:51:51+00:00",
+   "usd": 2.7599064,
+   "turns": 72,
+   "session": "44095c09-b428-4080-b291-73878b525627",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "Decision: {\"title\": \"Do your prices include GST?\", \"now\": \"You set each plan's price in whole rupees, and that is what the user pays. The prototype treats it as including 18% GST, so of \u20b999 about \u20b983.90 is left before other costs.\", \"why\": \"The requirements don't say whether GST is inside the price, so the builder chose. It decides what you earn on every payment. Your accountant should confirm the rate and what the invoice must show, also for buyers outside India.\", \"choices\": [{\"choice\": \"GST is inside the price\", \"means\": \"Users pay exactly the price they see, and you earn less than that\", \"change\": \"\"}, {\"choice\": \"GST is added on top\", \"means\": \"You keep the full price, and users pay more than the plan's price\", \"change\": \"REQ-40, REQ-42, REQ-46, REQ-48: the plan's price is without GST. GST is added at the rate given at setup, after any coupon. The plans, the buying page and the invoice show the price, the GST and the total before the user pays.\"}], \"about\": [\"REQ-40\", \"REQ-42\", \"REQ-46\"], \"screen\": \"plan-buy\"}",
+    "Decision: {\"title\": \"Do free users get SMS and WhatsApp?\", \"now\": \"You fill in the Free plan's limits yourself before sign-up opens. The prototype's sample gives each free user up to 5 SMS and 5 WhatsApp reminders a day.\", \"why\": \"You pay for each of these messages, and free users bring in nothing. The bill grows with every free user who adds a phone number.\", \"choices\": [{\"choice\": \"I fill in the limits before launch\", \"means\": \"Nothing is fixed now; the 5 and 5 are only a sample\", \"change\": \"\"}, {\"choice\": \"Free starts with none\", \"means\": \"Only paid plans get SMS and WhatsApp, until you change the Free plan\", \"change\": \"REQ-40: the Free plan starts with 0 SMS and 0 WhatsApp reminders a day, and the super admin can change it. Show these limits in the prototype's sample plans too.\"}], \"about\": [\"REQ-40\", \"REQ-24\"], \"screen\": \"plans\"}",
+    "Decision: {\"title\": \"What does refunding an older month do?\", \"now\": \"The requirements say that a full refund moves the user to Free. In the prototype, only a refund of the current month does; one for an earlier month leaves the plan. Each refund lowers the total of the month in which you make it.\", \"why\": \"You asked for a clear rule here, and the builder chose this one. The requirements still have the old wording, so the two must be brought in line.\", \"choices\": [{\"choice\": \"Keep it as the prototype shows it\", \"means\": \"Someone who paid for this month keeps their plan\", \"change\": \"\"}, {\"choice\": \"Any full refund ends the plan\", \"means\": \"The user goes to Free at once, even if this month is paid\", \"change\": \"REQ-45, REQ-33: a full refund of any month's payment, except a late charge, moves the user to Free at once and stops the renewal. A refund lowers the money total of the month in which it is reported. Change the texts on the payment page to match.\"}], \"about\": [\"REQ-45\", \"REQ-33\"], \"screen\": \"payment\"}",
+    "Decision: {\"title\": \"How do people get a copy of their data?\", \"now\": \"They see their data on their profile. For a copy, they write to the privacy contact, and the prototype promises an answer within one month.\", \"why\": \"You chose to follow Europe's GDPR too. Each request is then work by hand for you, with a deadline. A lawyer should confirm what you must offer.\", \"choices\": [{\"choice\": \"They write to the privacy contact\", \"means\": \"Nothing more to build, but you answer each request by hand\", \"change\": \"\"}, {\"choice\": \"A download button in the profile\", \"means\": \"People get their file themselves; other requests still come to you\", \"change\": \"REQ-27: add a button \\\"Download my data\\\" to the profile, after the current password is entered. The file is in a common format and holds the profile, own tasks, sharing, settings, plan, payments and history of actions, and nobody else's settings. It needs internet. Other requests still go to the privacy contact.\"}], \"about\": [\"REQ-26\", \"REQ-27\"], \"screen\": \"profile-data\"}",
+    "Theme: {\"title\": \"Signing in\", \"about\": \"Creating an account, passwords, waiting after wrong tries, and your own sign-in\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\", \"REQ-32\"]}",
+    "Theme: {\"title\": \"Tasks and working offline\", \"about\": \"Lists, due dates, overdue tasks, and what happens without internet\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\", \"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who can do what with a shared task, and what stays after it is deleted\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders\", \"about\": \"When and how reminders are sent, phone numbers and daily limits\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\", \"REQ-49\"]}",
+    "Theme: {\"title\": \"Privacy and own data\", \"about\": \"The privacy notice and contact, seeing one's data, and deleting an account\", \"requirements\": [\"REQ-25\", \"REQ-26\", \"REQ-27\", \"REQ-28\"]}",
+    "Theme: {\"title\": \"Plans and payments\", \"about\": \"Plan limits, buying, renewing, missed payments, refunds and invoices\", \"requirements\": [\"REQ-40\", \"REQ-41\", \"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Coupons\", \"about\": \"Making coupons, and what they do to the price\", \"requirements\": [\"REQ-47\", \"REQ-48\"]}",
+    "Theme: {\"title\": \"Running the app\", \"about\": \"Your totals, users and their history, blocking, notices and failed messages\", \"requirements\": [\"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-38\", \"REQ-39\", \"REQ-51\", \"REQ-52\"]}"
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "e4f017e7552e3bfb74d7519e86daa3858009a890ccb38687fceff5ede6a741f9"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -1816,10 +1831,18 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {
-  "prototype-builder and design-reviewer": 1
+  "prototype-builder and design-reviewer": 1,
+  "prototype-builder and spec-critic": 1
  },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-21; tasks, shared: A phone shows only the notice and \"1 more\", so a new user doesn't see \"Allow notifications\" at the first sign-in. Put that question before the notice on a phone, and show a notice only to people who had an account when it was sent.",
+  "REQ-37; users, user: Blocking stops the renewal, but \"Undo\" sets it back to renewing, although only the user may start it again. Leave out \"Undo\" there, or let it unblock only and keep the renewal stopped.",
+  "REQ-48, REQ-42; plan, plan-move: The coupon counts as used as soon as the move is planned, and stays used after \"Stay on Pro\" or \"Cancel the plan\", although nothing was paid. Give it back when the move is called off.",
+  "REQ-44, REQ-43; plan-missed, plan-free, plan-buy, plan-waiting: Pro is paid on 12 Dec and so runs until 12 Jan, yet the person is on Free on 31 Dec, once with a renewal that failed that day. Move the sample payments back so that the last paid month is over.",
+  "REQ-9, REQ-29; tasks-offline, task: The message \"The others see it when the internet is back\" also comes for a task that is shared with nobody. Say \"It is saved when the internet is back\" for such a task.",
+  "REQ-20, REQ-29; task, shared-task: The task says \"Not sent while the task is ticked\", but the reminder can still go out until the tick is saved online (lesson L32). While the tick waits, say that it may still be sent if the connection doesn't return in time."
+ ],
  "open_points": [],
  "broke": [
   "L17",
@@ -1832,7 +1855,9 @@
   "L18",
   "L37"
  ],
- "learning": [],
+ "learning": [
+  "L117"
+ ],
  "warned": [],
  "log": [
   {
