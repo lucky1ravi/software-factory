@@ -1222,7 +1222,8 @@
   "Tick a task that somebody shared: click: Sign in; click: Shared with me; click: Tick Bring the folding chairs to the terrace; see: Ticked for everyone",
   "Share a task: click: Share; type: Email of the person = neha.kapoor@example.com; click: Share task; see: Shared with Neha Kapoor",
   "Buy a plan with a coupon: click: Buy Pro; type: Coupon code (optional) = SAVE50; click: Pay ₹49; click: Pay ₹49 now; see: You are on Pro",
-  "Without internet, cancelling is refused: click: Cancel the plan; see: Nothing was changed",
+  "Without internet, the plan can't be changed: see: Needs internet; type: Search by plan or invoice = Pro; see: No internet",
+  "Delete several done tasks at once: click: See done tasks; click: Select; click: Select all on this page; click: Delete; see: They can't be brought back",
   "Super admin: look up a user: click: Sign in; see: Registered users; click: Users; type: Search by name or email = asha.verma; see: asha.verma",
   "Super admin: make a coupon: click: New coupon; type: Code = MARCH15; type: Percent off = 15; click: Make coupon; see: MARCH15 is ready to use"
  ],

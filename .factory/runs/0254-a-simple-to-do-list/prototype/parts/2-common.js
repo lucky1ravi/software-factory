@@ -17,6 +17,19 @@ const personCell = (u, email) => `<span class="k-person">${kit.face(u ? u.name :
 const mate = (u, extra = "") => `<li class="mate">${kit.face(u.name, "", u.photo)}<b>${esc(u.name)}</b><span class="mail">${mailHtml(u.email)}</span>${extra ? `<div class="mate-act">${extra}</div>` : ""}</li>`;
 const log = (u, what, kind, self = true) => { const at = new Date(); u.history.unshift({ id: `x${at.getTime()}${u.history.length}`, at, what, kind, self }); if (self) u.lastActive = at; };
 
+/* ---------- lists on a phone ---------- */
+/* True where the page is as narrow as a phone: the kit decides the number of rows in the same way. */
+const small = () => kit.ui.phone || innerWidth < 820;
+const whole = (text) => `<span class="nb">${esc(text)}</span>`;
+const dayTime = (d) => (Math.abs(kit.apart(d)) < 300 ? `${date(d).replace(/ \d{4}$/, "")}, ${time(d)}` : exact(d));
+/* A table on a laptop, and on a phone cards of their own, without the titles of the columns.
+   card(r) gives what stands at the left of the first line, at its right, and the lines below, all ready HTML. */
+const listOf = (t, card) => (small() ? kit.table({ ...t, above: t.short ? `<h2 class="list-title">${esc(t.label)}</h2>` : undefined, row: (r) => {
+  const [top, side, ...lines] = card(r), to = t.to?.(r), id = String(r.id), acts = t.acts && kit.menu({ id: `${t.id}#${id}`, label: `More for ${t.name?.(r) ?? id}`, items: () => t.acts(r) });
+  const inside = `<span class="entry-top">${top}${side ? `<span class="entry-side">${side}</span>` : ""}</span>${lines.filter(Boolean).map((l) => `<span class="entry-line">${l}</span>`).join("")}`;
+  return `<li class="entry ${acts ? "more" : ""}" data-key="${esc(id)}">${to ? `<a class="entry-in" href="${esc(kit.href(to))}">${inside}</a>` : t.open ? `<button type="button" class="entry-in" data-open="${t.open}" data-arg="${esc(id)}">${inside}</button>` : `<div class="entry-in">${inside}</div>`}${acts || ""}</li>`;
+} }) : kit.table(t));
+
 /* A message at the top of a page. On a phone its button has a line of its own. */
 const tell = (n) => `<div class="tell ${n.tone || ""}" role="status"${n.req ? ` data-req="${n.req}"` : ""}>${kit.icon(n.icon || "warning")}<p><b>${esc(n.title)}</b> ${esc(n.text)}</p>${n.acts ? `<div class="k-acts">${kit.buttons(n.acts)}</div>` : ""}</div>`;
 
@@ -64,6 +77,8 @@ function quote(plan, u, code) {
 /* ---------- payments and refunds ---------- */
 const PAY_TONE = { Paid: "good", Failed: "bad", Refunded: "", "Partly refunded": "", "To refund": "warn" };
 const payState = (p) => badge(p.state, PAY_TONE[p.state]);
+const payCard = (one) => (p) => { const side = `<b>${money(p.amount)}</b>${payState(p)}`, code = p.coupon ? `, ${whole(p.coupon)}` : "";
+  return one ? [`<b>${esc(p.plan)}, ${esc(p.kind.toLowerCase())}</b>`, side, `${whole(date(p.at))}, ${p.invoice ? whole(p.invoice) : "no invoice"}${code}`] : [`<b>${esc(p.user?.name || "Deleted account")}</b>`, side, `<span class="mail">${mailHtml(p.email)}</span>`, `${esc(p.plan)}, ${esc(p.kind.toLowerCase())}, ${whole(date(p.at))}${code}`]; };
 /* A refund lowers the total of the month in which it is reported, so that a past month never changes. */
 const received = (list, from, to) => list.reduce((n, p) => n + (p.state !== "Failed" && p.at >= from && p.at < to ? p.amount : 0) - (p.refundAt && p.refundAt >= from && p.refundAt < to ? p.refund : 0), 0);
 const latestPaid = (d, u) => d.payments.filter((p) => p.user === u && p.state !== "Failed" && p.kind !== "Late charge").sort((a, b) => b.at - a.at)[0];
@@ -109,7 +124,21 @@ function mayEnter(door, v, all) {
   const u = d.users.find((x) => sameMail(x.email, all.mail)), wrong = wrongPass("person", u && v === passOf(u));
   return wrong || (u.blocked ? `This account is blocked. Write to ${d.contact.email}.` : "");
 }
-const signForm = (door, links) => { const id = `in-${door}`, d = D(), mail = door === "admin" ? d.owner.email : d.mail; return kit.form({ id, values: { mail, pass: door === "admin" ? "Harbour-77" : mail ? passOf(d.users.find((u) => u.email === mail) || {}) : "" },
+/* The sample sign-in is filled in only until somebody signs out. From then on the fields stay empty, for both kinds of user. */
+let leftOnce = false;
+const signedOut = () => { leftOnce = true; for (const id of ["in-person", "in-admin", "forgot-person", "forgot-admin"]) delete kit.ui.forms[id]; };
+function sampleIn(door) {
+  const d = D(), u = door === "person" && d.users.find((x) => x.email === d.mail);
+  if (leftOnce) return { mail: "", pass: "" };
+  return door === "admin" ? { mail: d.owner.email, pass: "Harbour-77" } : u && !u.pass ? { mail: u.email, pass: passOf(u) } : { mail: "", pass: "" };
+}
+/* From the dark bar of the prototype: fills in the sample again, for people who try it out. */
+function fillSample(door) {
+  const d = D(), u = d.users.find((x) => !x.pass && !x.blocked), form = kit.ui.forms[`in-${door}`];
+  if (form) Object.assign(form, { values: door === "admin" ? { mail: d.owner.email, pass: "Harbour-77" } : { mail: u.email, pass: passOf(u) }, wrong: {} });
+  kit.toast("The sample email and password are filled in");
+}
+const signForm = (door, links) => { const id = `in-${door}`, d = D(); return kit.form({ id, values: sampleIn(door),
   fields: [{ name: "mail", title: "Email", type: "email", check: (v) => (isMail(v) ? "" : "This isn't a whole email address.") }, { name: "pass", title: "Password", type: "password", check: (v, all) => (isMail(all.mail) ? mayEnter(door, v, all) : "") }],
   after: () => `${button({ title: "Sign in", look: "main", wide: true, form: id })}<div class="k-or">${links.map(([title, to]) => link(to, title)).join("")}</div><p class="k-legal">This device stays signed in for 30 days, or until you sign out.</p>`,
   save: (v) => { if (door === "person") { d.me = d.users.find((u) => sameMail(u.email, v.mail)); d.mail = d.me.email; d.doorNote = null; log(d.me, "Signed in", "Signing in"); d.me.lastIn = new Date(); } kit.enter(door); } }); };
@@ -117,7 +146,7 @@ const art = '<div class="art" aria-hidden="true"><p class="off"><i></i><span></s
 const gate = (g) => kit.door({ promise: "Everything you have to do, on all your devices", more: "Add it, tick it off, and share it with the people who help you.", art, ...g });
 const adminGate = (g) => kit.door({ dark: true, place: "Super admin", promise: "Users, plans and payments at a glance", more: "One account, for the person who runs the app.", ...g });
 const newPass = { name: "pass", title: "New password", type: "password", hint: "At least 8 characters", check: (v) => (v.length < 8 ? `At least 8 characters. This has ${v.length}.` : "") };
-const askLink = (door, back, wrap) => wrap({ title: "Forgot your password?", text: "We send you a link. It works once, for 30 minutes.", body: kit.form({ id: `forgot-${door}`, values: { mail: door === "admin" ? D().owner.email : D().mail }, fields: [{ name: "mail", title: "Email", type: "email", check: (v) => (D().offline ? "No internet. Nothing was sent." : isMail(v) ? "" : "This isn't a whole email address.") }],
+const askLink = (door, back, wrap) => wrap({ title: "Forgot your password?", text: "We send you a link. It works once, for 30 minutes.", body: kit.form({ id: `forgot-${door}`, values: { mail: sampleIn(door).mail }, fields: [{ name: "mail", title: "Email", type: "email", check: (v) => (D().offline ? "No internet. Nothing was sent." : isMail(v) ? "" : "This isn't a whole email address.") }],
   after: () => button({ title: "Send the link", look: "main", wide: true, form: `forgot-${door}` }) + button({ title: "Back to sign in", look: "quiet", wide: true, to: back }), save: () => { kit.toast("If this email has an account, the link is on its way"); kit.go(back); } }) });
 
 /* ---------- without internet ---------- */

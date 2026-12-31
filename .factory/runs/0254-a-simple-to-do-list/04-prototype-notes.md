@@ -10,7 +10,7 @@
 - Prices include 18% GST. The GST number, the rate and the lines on the invoice are samples: your accountant should confirm them.
 - Without internet you can add, tick, change and delete tasks. Everything else is refused, and says that nothing was changed.
 - GDPR duties shown: the ground for each use, copy, correction, erasure, limiting, objection, withdrawal of consent, an answer within a month, and complaints. People ask through the privacy contact. A lawyer should check them, and a Hindi reader the Hindi text.
-- Passwords (user Monsoon-42, super admin Harbour-77) and the SMS code 482913 are filled in. Other sample people can sign in with Monsoon-42 too, such as rahul.nair@example.com.
+- Passwords (user Monsoon-42, super admin Harbour-77) are filled in until somebody signs out, then both sign-in pages stay empty. "Try", "I sign in again" fills them in. The SMS code 482913 is filled in too. Other sample people can sign in with Monsoon-42 too, such as rahul.nair@example.com.
 - "Try what happens when" in the dark bar plays lost internet, a ringing reminder, email links and a refund.
 
 ## Not in the prototype
@@ -29,4 +29,10 @@
 - A way that isn't offered is gone from limits, number box, plans, profile and privacy notice (points 7 and 9).
 - Second look, tasks: messages lie in one slim block, so the list starts higher. "Shared with me" has the owner in a column. One task is one card. Clear messages when saving fails and when the plan is full.
 - Second look, super admin: monthly renewals on the overview, a chart of use for each user, readable form widths. Sample times lie by day, and more users have SMS and WhatsApp on.
+- Review, phone: a new task is one line with "+", one message shows at a time with "1 more", and search, "Filter" and "Select" share one row. Order is in the filter sheet.
+- Review: "Select" ticks, unticks, deletes or leaves many tasks after one question. A full plan offers "See done tasks".
+- Review: lists of users, payments, messages, coupons and history have cards of their own on a phone; so do plans, notices and the tasks of one user.
+- Review: a long email address has a line of its own in shared tasks, notifications and the question before deleting.
+- Review: plan buttons are switched off while a payment waits, and without internet with "Needs internet".
+- Last look: users show a state only when blocked, and "Paid so far" instead. "Needs you" has more room. Some early users are on withdrawn plans. On a phone, the plan page without internet and the date on the invoice no longer break.
 - Clear rule for refunds of earlier months (point 8). In a history, nothing happens between "Signed out" and "Signed in" (point 10).

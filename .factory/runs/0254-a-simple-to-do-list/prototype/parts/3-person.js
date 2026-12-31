@@ -19,14 +19,64 @@ const fails = () => { const d = D(); if (!d.failSave) return false; d.failSave =
 const keep = (t, names) => { const was = Object.fromEntries([...names, "waiting"].map((n) => [n, t[n]])); return () => Object.assign(t, was); };
 
 /* ---------- what is told at the top of a page ---------- */
-/* All messages lie in one block, so that the list stays near. The question about this device waits while something needs an answer. */
-function tells(d, offlineText, first = "") {
+/* The most urgent comes first. On a laptop all messages lie in one block. On a phone only the first one shows, in two lines at most,
+   with "1 more" for the rest, so that the list stays in sight. The question about this device waits while something needs an answer. */
+let tellNow = [];
+function tells(d, offlineText, first) {
   const notice = d.notices.find((n) => !d.closed.includes(n.id)), askNow = !first && !d.offline && !d.refused.length && d.permit === "ask" && offered("Notification") && d.me.ways.Notification;
-  const all = first + (d.offline ? tell({ tone: "warn", req: "REQ-29", title: "No internet.", text: `${offlineText}${d.wait.length ? ` ${many(d.wait.length, "change waits", "changes wait")} to be sent.` : ""}` }) : "")
-    + d.refused.map((x, i) => tell({ tone: "warn", req: x.req || "REQ-30", title: x.title, text: x.text, acts: [{ title: "Got it", small: true, do: "gotIt", arg: String(i) }] })).join("")
-    + (notice ? tell({ tone: "slim", icon: "horn", req: "REQ-51", title: "Notice.", text: notice.text, acts: [{ title: "Close notice", icon: "close", bare: true, look: "quiet", small: true, do: "closeNotice", arg: notice.id }] }) : "")
-    + (askNow ? tell({ icon: "bell", req: "REQ-21", title: "Get reminders on this device.", text: "You hear its usual sound.", acts: [{ title: "Allow notifications", small: true, look: "main", open: "permit" }] }) : "");
-  return all && `<div class="tells">${all}</div>`;
+  const waits = d.wait.length ? ` ${many(d.wait.length, "change waits", "changes wait")} to be sent.` : "", shut = { icon: "close", bare: true, look: "quiet", small: true };
+  tellNow = [
+    ...d.refused.map((x, i) => { const act = { title: "Got it", do: "gotIt", arg: String(i) }; return { tone: "warn", req: x.req || "REQ-30", title: x.title, text: x.text, short: x.short || [x.title, ""], acts: [{ ...act, small: true }], quick: [{ ...act, ...shut }] }; }),
+    first,
+    d.offline && { tone: "warn", req: "REQ-29", title: "No internet.", text: offlineText + waits, short: ["No internet.", waits.trim() || "You can go on, but not share."] },
+    notice && { tone: "slim", icon: "horn", req: "REQ-51", title: "Notice.", text: notice.text, short: ["", cut(notice.text, 66)], cutOff: notice.text.length > 66, acts: [{ title: "Close notice", ...shut, do: "closeNotice", arg: notice.id }] },
+    askNow && { icon: "bell", req: "REQ-21", title: "Get reminders on this device.", text: "You hear its usual sound.", short: ["Get reminders on this device.", ""], acts: [{ title: "Allow notifications", small: true, look: "main", open: "permit" }] },
+  ].filter(Boolean);
+  if (!tellNow.length) return "";
+  return `<div class="tells">${small() ? tellShort(tellNow[0], tellNow.length - 1) : tellNow.map(tell).join("")}</div>`;
+}
+const tellShort = (n, rest) => `<div class="tell brief ${n.tone || ""} ${n.under ? "under" : ""}" role="status" data-req="${n.req}">${kit.icon(n.icon || "warning")}<p>${n.short[0] ? `<b>${esc(n.short[0])}</b> ` : ""}${esc(n.short[1])}${rest || n.cutOff ? ` <button type="button" class="k-link tell-more" data-open="tellAll">${rest ? `${rest} more` : "Read it all"}</button>` : ""}</p>${n.acts ? `<div class="k-acts">${kit.buttons(n.quick || n.acts)}</div>` : ""}</div>`;
+
+/* ---------- filters on a phone, and several tasks at once ---------- */
+const lists = {}, MARK = "<!--here-->";
+/* What a list shows with its view, search and filters: counted as the kit does it. */
+function foundIn(t) {
+  const s = kit.ui.tables[t.id], view = t.views.find((v) => v.title === s.view) || t.views[0], asked = s.text.trim().toLowerCase(), inView = view.of ? t.rows.filter(view.of) : t.rows;
+  return { inView, found: inView.filter((r) => (!asked || t.search.some((f) => String(typeof f === "function" ? f(r) : r[f]).toLowerCase().includes(asked))) && t.filters.every((f) => !s.filters[f.title]?.size || s.filters[f.title].has(f.of(r)))) };
+}
+function sheet(id) {
+  const { t } = lists[id], s = kit.ui.tables[id], { inView, found } = foundIn(t), order = s.order || t.orders[0].title;
+  const chip = (title, on, more, count) => `<button type="button" role="menuitemcheckbox" class="chip" aria-checked="${on}" ${more}>${on ? kit.icon("check", 15) : ""}${esc(title)}${count === undefined ? "" : `<i>${number(count)}</i>`}</button>`;
+  return t.filters.map((f) => `<h3>${esc(f.title)}</h3><div class="chips">${(f.options || [...new Set(t.rows.map(f.of))].sort()).map((o) => chip(o, !!s.filters[f.title]?.has(o), `data-kit="filter" data-id="${id}" data-arg="${esc(`${f.title}|${o}`)}"`, inView.filter((r) => f.of(r) === o).length)).join("")}</div>`).join("")
+    + `<h3>Order</h3><div class="chips">${t.orders.map((o) => chip(o.title, o.title === order, `data-do="orderBy" data-arg="${esc(`${id}|${o.title}`)}"`)).join("")}</div><footer><button type="button" class="k-btn" data-do="noFilter" data-arg="${id}">Clear all</button><button type="button" class="k-btn main" data-kit="unmenu">Show ${many(found.length, "task", "tasks")}</button></footer>`;
+}
+function filterButton(t) {
+  const s = kit.ui.tables[t.id], n = Object.values(s.filters).filter((f) => f.size).length + (s.order && s.order !== t.orders[0].title ? 1 : 0);
+  return kit.menu({ id: `${t.id}/all`, part: "filter", class: `k-filter all ${n ? "on" : ""}`, label: n ? `Filter, ${n} set` : "Filter", look: "sheet", html: `${kit.icon("sliders", 16)}Filter${n ? ` <b>${n}</b>` : ""}`, head: "<header><b>Filter and order</b></header>", items: [], body: () => sheet(t.id) });
+}
+const chosen = () => D().tasks.filter((t) => D().picks.has(t.id));
+const stopPicking = () => { const d = D(); d.picking = ""; d.picks.clear(); };
+/* The bar while tasks are being selected. It stays in sight on a long list. */
+function pickBar(id, shown) {
+  const d = D(), list = chosen(), n = list.length, can = list.filter((t) => rights(t).tick), all = shown.length > 0 && shown.every((x) => d.picks.has(x));
+  const pic = (name) => (small() ? "" : name), tick = { title: "Tick", icon: pic("check"), small: true, do: "tickMany", arg: "yes", off: !can.some((t) => !t.done) };
+  return `<div class="pick-bar"><button type="button" class="pick-all" role="checkbox" aria-checked="${all}" data-do="chooseAll" data-arg="${id}"><span class="dot">${all ? kit.icon("check", 14) : ""}</span>Select all on this page</button>${button({ title: "Cancel", small: true, look: "quiet", do: "stopPicking" })}<div class="pick-acts"><b role="status">${number(n)} selected</b>${kit.buttons(id === "mine"
+    ? [tick, { title: "Untick", small: true, do: "tickMany", arg: "no", off: !can.some((t) => t.done) }, { title: "Delete", icon: pic("trash"), small: true, open: "removeMany", off: !n }]
+    : [tick, { title: "Remove from my list", icon: pic("leave"), small: true, open: "leaveMany", off: !n }])}${can.length < n ? `<small>You can tick ${can.length ? `only ${number(can.length)} of them` : "none of them"}.</small>` : ""}</div></div>`;
+}
+/* The kit's list with "Select". On a phone, search, "Filter" and "Select" share one row. */
+function taskTable(t) {
+  const d = D(), picking = d.picking === t.id, shown = [], view = kit.ui.tables[t.id]?.view || "";
+  if (picking && d.pickView !== view) { d.pickView = view; d.picks.clear(); }
+  if (picking) for (const id of [...d.picks]) if (!t.rows.some((x) => x.id === id)) d.picks.delete(id);
+  const html = kit.table({ ...t, above: MARK, row: (x) => { shown.push(x.id); return taskRow(x, picking); } });
+  lists[t.id] = { t, shown };
+  const from = html.indexOf('<div class="k-tools">'), to = html.indexOf(`</div>${MARK}`);
+  if (from < 0 || to < 0) return html.replace(MARK, "");
+  let tools = html.slice(from, to);
+  if (small()) tools = tools.replace(/<button type="button" class="k-filter[^>]*>.*?<\/button>/gs, "").replace(/<button[^>]*data-kit="clear"[^>]*>.*?<\/button>/gs, "").replace("k-tools", "k-tools one-row") + filterButton(t);
+  if (!picking) tools += button({ title: "Select", look: "select", do: "startPicking", arg: t.id });
+  return `${html.slice(0, from)}${tools}</div>${picking ? pickBar(t.id, shown) : ""}${html.slice(to + 6 + MARK.length)}`;
 }
 
 /* ---------- the lists ---------- */
@@ -34,17 +84,20 @@ const tickBox = (t, big = "") => `<button type="button" class="tick ${big}" role
 const faces = (t) => `<span class="k-faces">${t.people.slice(0, 3).map((p) => kit.face(p.user.name, "s", p.user.photo)).join("")}</span>`;
 const ACCESS = { "View only": "eye", Update: "check", Edit: "edit" };
 const access = (mode) => `<span class="bit access">${kit.icon(ACCESS[mode], 15)}${mode}</span>`;
-function taskRow(t) {
+function taskRow(t, picking) {
   const own = t.owner === D().me, can = rights(t), owner = t.owner;
   const line = [
-    t.due && `<span class="bit">${kit.icon("calendar", 15)}${dueText(t)}</span>`, isLate(t) && badge("Overdue", "bad"), isToday(t) && badge("Today", "warn"),
+    picking && t.done && !t.archived && badge("Done", "good"), t.due && `<span class="bit">${kit.icon("calendar", 15)}${dueText(t)}</span>`, isLate(t) && badge("Overdue", "bad"), isToday(t) && badge("Today", "warn"),
     t.archived && badge("Archived"), !own && !t.archived && access(myShare(t).mode),
-    t.remind && t.remind > new Date() && !t.done && !t.archived && `<span class="bit">${kit.icon("bell", 15)}${exact(t.remind)}</span>`,
+    t.remind && t.remind > new Date() && !t.done && !t.archived && `<span class="bit">${kit.icon("bell", 15)}${small() ? dayTime(t.remind) : exact(t.remind)}</span>`,
     own && t.people.length && `<span class="bit">${faces(t)}Shared with ${t.people.length}</span>`, t.waiting && `<span class="bit">${kit.icon("clock", 15)}Waits to be sent</span>`,
   ].filter(Boolean).join("");
-  const from = own ? "" : `<span class="from">${kit.face(owner ? owner.name : "Deleted account", "s", owner?.photo)}<span class="from-in">${esc(owner ? owner.name : "Deleted account")}${owner ? `<span class="mail">${mailHtml(owner.email)}</span>` : ""}</span></span>`;
+  const from = own ? "" : `${kit.face(owner ? owner.name : "Deleted account", "s", owner?.photo)}<span class="from-name">${esc(owner ? owner.name : "Deleted account")}</span>${owner ? `<span class="mail">${mailHtml(owner.email)}</span>` : ""}`;
+  const what = `<span class="task-what"><b>${esc(t.text)}</b>${line ? `<span class="task-line">${line}</span>` : ""}</span>`, look = `task ${t.done ? "done" : ""} ${own ? "" : "theirs"}`;
+  // While selecting, the box for "done" is gone: the whole row selects, with a round mark.
+  if (picking) { const on = D().picks.has(t.id); return `<li class="${look} pick ${on ? "on" : ""}" data-key="${t.id}"><button type="button" class="choose" role="checkbox" aria-checked="${on}" aria-label="Select ${esc(t.text)}" data-do="choose" data-arg="${t.id}"><span class="dot">${on ? kit.icon("check", 14) : ""}</span><span class="task-in">${what}</span>${from ? `<span class="from">${from}</span>` : ""}</button></li>`; }
   const items = () => [{ title: "Open", icon: "right", to: taskPage(t) }, can.edit && { title: "Edit", icon: "edit", open: "edit", arg: t.id }, can.own && { title: "Share", icon: "addPerson", open: "share", arg: t.id }, "-", can.own ? { title: "Delete", icon: "trash", danger: true, open: "remove", arg: t.id } : { title: "Remove from my list", icon: "leave", danger: true, open: "leaveTask", arg: t.id }].filter(Boolean);
-  return `<li class="task ${t.done ? "done" : ""}" data-key="${t.id}">${tickBox(t)}<a class="task-in ${own ? "" : "theirs"}" href="${kit.href(taskPage(t))}"><span class="task-what"><b>${esc(t.text)}</b>${line ? `<span class="task-line">${line}</span>` : ""}</span>${from}</a>${kit.menu({ id: `task-${t.id}`, label: `More for ${t.text}`, items })}</li>`;
+  return `<li class="${look}" data-key="${t.id}">${tickBox(t)}<a class="task-in" href="${kit.href(taskPage(t))}">${what}</a>${from ? `<a class="from" href="${kit.href(taskPage(t))}">${from}</a>` : ""}${kit.menu({ id: `task-${t.id}`, label: `More for ${t.text}`, items })}</li>`;
 }
 const dueGroup = (t) => { if (!t.due) return "No date"; const n = kit.apart(t.due); return isLate(t) ? "Overdue" : n < 0 ? "Earlier" : n === 0 ? "Today" : n < 8 ? "Next 7 days" : "Later"; };
 const DUE = ["Overdue", "Today", "Next 7 days", "Later", "Earlier", "No date"];
@@ -54,10 +107,12 @@ const unread = (d, title) => kit.head({ title }) + kit.card({ req: "REQ-31", bod
 function addForm(d) {
   const full = () => { const most = limitsOf(d.me).tasks, have = mineOf(d).length; return most !== null && have >= most ? `Your plan ${planName(d.me)} holds ${most} tasks, and you have ${have}. Delete one, or choose a bigger plan.` : ""; };
   return `<section class="quick" data-req="REQ-6">${kit.form({ id: "add", values: { text: d.draft }, fields: [
-    { name: "text", title: "New task", like: "What do you have to do?", missing: "Type what you have to do first.", check: (v) => wording(v) || full() || (d.failSave ? ((d.failSave = false), "Not saved: the app didn't answer. Your text is still here. Press “Add task” again.") : "") }, { name: "due", title: "Due date", type: "date", free: true }],
-  after: () => button({ title: "Add task", icon: "plus", look: "main", form: "add" }),
+    { name: "text", title: "New task", like: small() ? "Add a new task" : "What do you have to do?", missing: "Type what you have to do first.", check: (v) => wording(v) || full() || (d.failSave ? ((d.failSave = false), "Not saved: the app didn't answer. Your text is still here. Try again.") : "") }, { name: "due", title: "Due date", type: "date", free: true, when: () => !small() || d.adding }],
+  // On a phone it is one line with "+". The due date comes only when the person is in the box, and stays until the task is added.
+  after: () => button({ title: "Add task", icon: "plus", bare: small(), look: "main", form: "add" }) + (small() && d.adding ? button({ title: "Cancel", look: "quiet", do: "addCancel" }) : ""),
   save: (v) => {
     const t = { id: `t${++d.last}x`, owner: d.me, text: v.text.trim(), made: new Date(), due: v.due ? new Date(`${v.due}T12:00`) : null, timed: false, remind: null, done: false, doneAt: null, people: [], archived: null, waiting: d.offline };
+    d.adding = document.activeElement?.id === "add-text"; stopPicking();
     d.tasks.unshift(t); d.draft = ""; d.refused = d.refused.filter((x) => x.req !== "REQ-31"); log(d.me, "Task added", "Tasks");
     if (kit.ui.tables.mine) Object.assign(kit.ui.tables.mine, { page: 1, text: "", filters: {}, view: "All", order: "Newest first" });
     changed("Task added", () => { d.tasks = d.tasks.filter((x) => x !== t); });
@@ -75,17 +130,19 @@ const OFF_TASKS = "You can go on adding, ticking, changing and deleting tasks. S
 function tasksPage([view], d) {
   if (d.broken) return unread(d, "My tasks");
   const rows = mineOf(d), open = rows.filter((t) => !t.done).length, late = rows.filter(isLate).length, most = limitsOf(d.me).tasks;
-  const full = most !== null && rows.length >= most ? tell({ tone: "warn", icon: "layers", req: "REQ-41", title: `Your plan is full: ${number(rows.length)} of ${number(most)} tasks.`, text: "All of them stay. To add one, delete another, or choose a bigger plan.", acts: [{ title: "See plans", small: true, look: "main", to: "plan" }] }) : "";
-  return kit.head({ title: "My tasks", text: rows.length ? `${many(open, "task", "tasks")} to do${late ? `, ${late} overdue` : ""}.` : "Only you see them, and the people you share them with." }) + tells(d, OFF_TASKS, full) + addForm(d)
-    + kit.grid(kit.table({ id: "mine", box: "w8", req: "REQ-5 REQ-7 REQ-11", label: "My tasks", rows, few: rows.length < 60 ? "This account has only a few tasks" : undefined, view, search: ["text"], find: "Search your tasks", row: taskRow, orders: ORDERS,
+  const seeDone = rows.length > open && kit.ui.tables.mine?.view !== "Done" && { title: "See done tasks", small: true, do: "seeDone" };
+  const full = most !== null && rows.length >= most && { tone: "warn", icon: "layers", req: "REQ-41", title: `Your plan is full: ${number(rows.length)} of ${number(most)} tasks.`, text: "All of them stay. To add one, delete another, or choose a bigger plan.", short: [`Plan full: ${number(rows.length)} of ${number(most)} tasks.`, "Delete one, or choose a bigger plan."], under: true, acts: [seeDone, { title: "See plans", small: true, look: "main", to: "plan" }] };
+  // On a phone the views right below have these numbers already.
+  return kit.head({ title: "My tasks", text: rows.length && small() ? "" : rows.length ? `${many(open, "task", "tasks")} to do${late ? `, ${late} overdue` : ""}.` : "Only you see them, and the people you share them with." }) + tells(d, OFF_TASKS, full) + addForm(d)
+    + kit.grid(taskTable({ id: "mine", box: "w8", req: "REQ-5 REQ-7 REQ-11", label: "My tasks", rows, few: rows.length < 60 ? "This account has only a few tasks" : undefined, view, search: ["text"], find: small() ? "Search" : "Search your tasks", orders: ORDERS,
       views: [{ title: "All" }, { title: "To do", of: (t) => !t.done }, { title: "Overdue", of: isLate, tone: "bad" }, { title: "Done", of: (t) => t.done }], filters: [{ title: "Due", of: dueGroup, options: DUE }, { title: "Shared", of: (t) => (t.people.length ? "Shared" : "Only me"), options: ["Shared", "Only me"] }],
-      empty: { icon: "list", title: "No tasks yet", text: "Type your first one above, and press “Add task”." } }), `<div class="w4 pile">${comingUp(d)}${planMeter(d)}</div>`);
+      empty: { icon: "list", title: "No tasks yet", text: "Type your first one in the box above." } }), `<div class="w4 pile">${comingUp(d)}${planMeter(d)}</div>`);
 }
 function sharedPage([view], d) {
   if (d.broken) return unread(d, "Shared with me");
   const rows = sharedWith(d), open = rows.filter((t) => !t.done && !t.archived).length;
-  return kit.head({ title: "Shared with me", text: rows.length ? `${many(open, "task", "tasks")} to do. A tick counts for everyone on the task.` : "Tasks that other people share with you." }) + tells(d, OFF_TASKS)
-    + kit.table({ id: "shared", req: "REQ-14 REQ-17", label: "Shared with me", rows, few: rows.length < 60 ? "Only a few people share with this account" : undefined, view, search: ["text", (t) => t.owner?.name || "Deleted account", (t) => t.owner?.email || ""], find: "Search by task, name or email", row: taskRow, orders: ORDERS,
+  return kit.head({ title: "Shared with me", text: rows.length ? `${small() ? "" : `${many(open, "task", "tasks")} to do. `}A tick counts for everyone on the task.` : "Tasks that other people share with you." }) + tells(d, OFF_TASKS)
+    + taskTable({ id: "shared", req: "REQ-14 REQ-17", label: "Shared with me", rows, few: rows.length < 60 ? "Only a few people share with this account" : undefined, view, search: ["text", (t) => t.owner?.name || "Deleted account", (t) => t.owner?.email || ""], find: small() ? "Search" : "Search by task, name or email", orders: ORDERS,
       views: [{ title: "All" }, { title: "To do", of: (t) => !t.done && !t.archived }, { title: "Overdue", of: isLate, tone: "bad" }, { title: "Done", of: (t) => t.done && !t.archived }, { title: "Archived", of: (t) => !!t.archived }],
       filters: [{ title: "Shared by", of: (t) => t.owner?.name || "Deleted account" }, { title: "You can", of: (t) => (t.archived ? "Nothing, it's archived" : myShare(t).mode), options: [...MODES, "Nothing, it's archived"] }, { title: "Due", of: dueGroup, options: DUE }],
       empty: { icon: "people", title: "No tasks yet", text: "When somebody shares a task with you, it appears here at once, and you get a notification and an email." } });
@@ -141,9 +198,9 @@ function newsOf(u) {
   if (u.news) return u.news;
   const d = D(), list = [], now = new Date();
   for (const t of d.tasks) {
-    const on = t.people.some((p) => p.user === u), what = `“${t.text}”${t.due ? `, due ${dueText(t)}` : ""}`, who = t.owner?.name || "Deleted account", from = t.owner ? `. ${mailSoft(t.owner.email)}` : "";
+    const on = t.people.some((p) => p.user === u), what = `“${t.text}”${t.due ? `, due ${dueText(t)}` : ""}`, who = t.owner?.name || "Deleted account", from = t.owner ? `\n${mailSoft(t.owner.email)}` : ""; // The address has a line of its own.
     if (on) list.push({ id: `s${t.id}`, title: `${who} shared a task with you`, text: what + from, about: "Shared tasks", icon: "people", at: new Date(+t.made + 5 * MIN), to: `shared-task/${t.id}` });
-    if (on && t.archived) list.push({ id: `a${t.id}`, title: `${who} deleted a shared task`, text: `${what}${from}. You can still read it.`, about: "Shared tasks", icon: "archive", at: t.archived, to: `shared-task/${t.id}` });
+    if (on && t.archived) list.push({ id: `a${t.id}`, title: `${who} deleted a shared task`, text: `${what}. You can still read it.${from}`, about: "Shared tasks", icon: "archive", at: t.archived, to: `shared-task/${t.id}` });
     if ((on || t.owner === u) && !t.archived && t.remind && t.remind < now && (!t.done || t.doneAt > t.remind)) list.push({ id: `r${t.id}`, title: "Reminder", text: what + from, about: "Reminders", icon: "bell", tone: "warn", at: t.remind, to: `${t.owner === u ? "task" : "shared-task"}/${t.id}` });
   }
   for (const n of d.notices) if (n.at > u.since) list.push({ id: `w${n.id}`, title: "Notice from the app", text: n.text, about: "Notices", icon: "horn", at: n.at, open: "readNotice", arg: n.id });
@@ -157,25 +214,28 @@ const mainState = (u) => (!u.sub ? "" : badge({ renews: "Renews monthly", ends: 
 function planPage(_, d) {
   const me = d.me, s = me.sub, most = limitsOf(me), own = d.payments.filter((p) => p.user === me).sort((a, b) => b.at - a.at), have = mineOf(d).length, moves = s && ["renews", "ends"].includes(s.state);
   const waiting = d.paying && new Date(+d.paying.at + 15 * MIN);
-  const act = (p) => { const now = s ? s.plan === p.id : p.id === "free"; if (now && !(s?.state === "ends" && p.id !== "free")) return { title: "Your plan now", off: true }; if (p.id === "free") return s?.state === "renews" ? { title: "Go to Free", open: "cancelPlan" } : { title: "Free comes next", off: true }; if (s?.to?.plan === p.id) return { title: `Starts on ${date(s.next)}`, off: true }; return { title: now ? `Renew ${p.name}` : moves ? `Move to ${p.name}` : `Buy ${p.name}`, look: p.star ? "main" : "", open: "buy", arg: p.id }; };
+  const offer = (p) => { const now = s ? s.plan === p.id : p.id === "free"; if (now && !(s?.state === "ends" && p.id !== "free")) return { title: "Your plan now", off: true }; if (p.id === "free") return s?.state === "renews" ? { title: "Go to Free", open: "cancelPlan" } : { title: "Free comes next", off: true }; if (s?.to?.plan === p.id) return { title: `Starts on ${date(s.next)}`, off: true }; return { title: now ? `Renew ${p.name}` : moves ? `Move to ${p.name}` : `Buy ${p.name}`, look: p.star ? "main" : "", open: "buy", arg: p.id }; };
+  // A button is ready to use only while it would work: not without internet, and not while a payment waits.
+  const act = (p) => { const b = offer(p); return b.off || !(d.offline || d.paying) ? b : !d.offline && d.paying.plan === p.id ? { title: "Payment is waiting", off: true } : { ...b, look: "", off: true }; };
+  const needs = '<small class="needs">Needs internet</small>', withNeeds = (html) => (d.offline ? html.replace(/(<button[^>]*>)([^<]*)(<\/button>)(?=<\/section>)/g, (m, _a, title) => m + (/^(Go to|Move to|Renew|Buy) /.test(title) ? needs : small() ? "" : '<small class="needs" aria-hidden="true">&nbsp;</small>')) : html);
   return kit.head({ title: "Plan and payments", text: "What you have now, what else there is, and what you paid." })
     + (d.offline ? tell({ tone: "warn", req: "REQ-29", title: "No internet.", text: "You can look at your plan. Paying, cancelling and moving to another plan need internet, and are refused until it's back." }) : "")
     + (d.planNote ? tell({ tone: d.planNote.tone, title: d.planNote.title, text: d.planNote.text, acts: [{ title: "Got it", small: true, do: "planRead" }] }) : "")
-    + (d.paying ? tell({ tone: "warn", req: "REQ-42", title: `A payment of ${money(d.paying.price)} for ${planOf(d.paying.plan).name} is waiting.`, text: `If it isn't confirmed by ${time(waiting)}, it is cancelled, and you can try again.`, acts: [{ title: "Go on paying", small: true, look: "main", open: "pay" }] }) : "")
-    + (s?.to ? tell({ icon: "calendar", req: "REQ-42", title: `${planOf(s.to.plan).name} starts on ${date(s.next)}.`, text: `${money(s.to.first)} is charged on that day. Until then you keep ${planName(me)}, and nothing is charged.`, acts: [{ title: `Stay on ${planName(me)}`, small: true, do: "stay" }] }) : "")
-    + kit.grid(kit.card({ size: "w7", title: `You are on ${planName(me)}`, req: "REQ-43", acts: s?.state === "renews" ? [{ title: "Cancel the plan", small: true, open: "cancelPlan" }] : [], body: `${kit.facts([s && ["State", mainState(me)], ["Price", s?.price ? `${money(s.price)} a month` : money(0)],[s ? (s.state === "renews" && !s.to ? "Next payment" : "Runs until") : "Next payment", s ? date(s.next) : "None"], ["People on one task", `Up to ${most.people}`], ...textWays().map((w) => [`${w} reminders a day`, `Up to ${w === "SMS" ? most.sms : most.wa}`])])}` }),
+    + (d.paying ? tell({ tone: "warn", req: "REQ-42", title: `A payment of ${money(d.paying.price)} for ${planOf(d.paying.plan).name} is waiting.`, text: `If it isn't confirmed by ${time(waiting)}, it is cancelled, and you can try again.`, acts: [{ title: "Go on paying", small: true, look: "main", open: "pay", off: d.offline }] }) : "")
+    + (s?.to ? tell({ icon: "calendar", req: "REQ-42", title: `${planOf(s.to.plan).name} starts on ${date(s.next)}.`, text: `${money(s.to.first)} is charged on that day. Until then you keep ${planName(me)}, and nothing is charged.`, acts: [{ title: `Stay on ${planName(me)}`, small: true, do: "stay", off: d.offline }] }) : "")
+    + kit.grid(kit.card({ size: "w7", title: `You are on ${planName(me)}`, req: "REQ-43", acts: s?.state === "renews" ? [d.offline && !small() && needs, { title: "Cancel the plan", small: true, open: "cancelPlan", off: d.offline }] : [], body: `${kit.facts([s && ["State", mainState(me)], ["Price", s?.price ? `${money(s.price)} a month` : money(0)],[s ? (s.state === "renews" && !s.to ? "Next payment" : "Runs until") : "Next payment", s ? date(s.next) : "None"], ["People on one task", `Up to ${most.people}`], ...textWays().map((w) => [`${w} reminders a day`, `Up to ${w === "SMS" ? most.sms : most.wa}`])])}${d.offline && small() && s?.state === "renews" ? '<p class="k-quiet gap">Cancelling needs internet.</p>' : ""}` }),
       kit.card({ size: "w5", title: "What you use", req: "REQ-41", body: `<div class="pile">${kit.meter({ title: "Tasks of your own", value: have, of: most.tasks || 0, show: most.tasks === null ? `${number(have)}, no limit` : undefined })}${textWays().map((w) => kit.meter({ title: `${w} reminders today`, value: me.sent[w], of: daily(me, w) })).join("")}</div>${most.tasks !== null && have >= most.tasks ? '<p class="k-soft gap">All your tasks stay, but you can\'t add more until you are under the limit.</p>' : ""}` }))
-    + `<div class="line"><h2>Plans</h2><p>Prices include GST. Have a coupon? You enter it before you pay.</p></div>${kit.offers(d.plans.filter((p) => p.on).map((p) => ({ title: p.name, star: p.star, price: money(p.price), per: p.price ? "a month" : "for as long as you like", gets: gets(p), req: "REQ-40", act: act(p) })))}`
-    + '<div class="line"><h2>Your payments</h2><p>Open one to see its GST invoice.</p></div>' + kit.table({ id: "my-payments", req: "REQ-45", label: "Your payments", rows: own, few: "One person pays once a month", search: ["plan", "invoice", "coupon"], find: "Search by plan or invoice", filters: [{ title: "State", of: (p) => p.state }], sort: { by: "Day", down: true }, name: (p) => p.invoice || "failed payment", open: "invoice",
+    + `<div class="line"><h2>Plans</h2><p>Prices include GST. Have a coupon? You enter it before you pay.</p></div>${withNeeds(kit.offers(d.plans.filter((p) => p.on).map((p) => ({ title: p.name, star: p.star, price: money(p.price), per: p.price ? "a month" : "for as long as you like", gets: gets(p), req: "REQ-40", act: act(p) }))))}`
+    + '<div class="line"><h2>Your payments</h2><p>Open one to see its GST invoice.</p></div>' + listOf({ id: "my-payments", req: "REQ-45", label: "Your payments", rows: own, few: "One person pays once a month", search: ["plan", "invoice", "coupon"], find: "Search by plan or invoice", filters: [{ title: "State", of: (p) => p.state }], sort: { by: "Day", down: true }, name: (p) => p.invoice || "failed payment", open: "invoice",
       columns: [{ title: "Plan", value: (p) => p.plan, show: (p) => `${esc(p.plan)}, ${p.kind.toLowerCase()}<small>${p.invoice || "No invoice"}</small>` }, { title: "Day", value: (p) => +p.at, show: (p) => date(p.at) }, { title: "Coupon", value: (p) => p.coupon, show: (p) => esc(p.coupon || "–") }, { title: "Amount", right: true, value: (p) => p.amount, show: (p) => money(p.amount) }, { title: "State", value: (p) => p.state, show: payState }],
-      acts: (p) => [{ title: p.invoice ? "GST invoice" : "Details", icon: "list", open: "invoice", arg: p.id }], empty: { icon: "card", title: "No payments yet", text: "When you buy a plan, each payment and its GST invoice are here." } });
+      acts: (p) => [{ title: p.invoice ? "GST invoice" : "Details", icon: "list", open: "invoice", arg: p.id }], empty: { icon: "card", title: "No payments yet", text: "When you buy a plan, each payment and its GST invoice are here." } }, payCard(true));
 }
 function buyPanel(id) {
   const d = D(), me = d.me, p = planOf(id), s = me.sub, later = s && ["renews", "ends"].includes(s.state), q = quote(p, me, kit.values("buy").coupon);
   if (d.paying) return { title: "A payment is already waiting", body: kit.says([`${money(d.paying.price)} for ${planOf(d.paying.plan).name} isn't confirmed yet.`, `You can try again after ${time(new Date(+d.paying.at + 15 * MIN))}.`]), acts: [{ title: "Close", kit: "hide" }, { title: "Go on paying", look: "main", open: "pay" }] };
   const same = later && s.plan === id, start = later ? date(s.next) : "", save = later ? `${same ? "Renew" : "Move"} on ${start}` : q.days ? `Start ${q.days} free days` : q.price ? `Pay ${money(q.price)}` : "Start for ₹0";
   return { panel: true, title: `${later ? (same ? "Renew" : "Move to") : "Buy"} ${p.name}`, text: later ? `You keep ${planName(me)} until ${start}. Nothing is charged today.` : "The plan starts as soon as the payment is confirmed.", form: "buy", save, req: "REQ-42 REQ-48", body: kit.form({ id: "buy", fields: [{ name: "coupon", title: "Coupon code", free: true, check: (v) => couponProblem(v, p, me), like: "Such as SAVE50" }],
-    after: (v) => { const now = quote(p, me, v.coupon); return `${now.c ? kit.note({ icon: "ticket", title: `${now.c.code}:`, text: couponGives(now.c) }) : ""}${kit.facts([[`${p.name}, one month`, money(p.price)], now.c && !now.days && ["Coupon", `− ${money(p.price - now.price)}`], [later ? `To pay on ${start}` : "To pay now", `<b class="sum">${money(now.price)}</b>`], ["GST", "Included. The invoice comes by email"]])}${kit.says(now.days ? [`₹0 for ${now.days} days, then Free, no renewal.`, "No payment details are needed."] : !now.price ? ["₹0 for one month, then Free, no renewal.", "No payment details are needed."] : later ? [`${p.name} starts on ${start}. ${money(now.price)} is charged on that day, and not before.`, same ? "The price and limits of today count for the new months." : `The renewal of ${planName(me)} is cancelled at the payment service.`, `After that it renews for ${money(p.price)} a month until you cancel.`] : [`It renews every month for ${money(p.price)} until you cancel.`])}`; },
+    after: (v) => { const now = quote(p, me, v.coupon); return `${now.c ? kit.note({ icon: "ticket", title: `${now.c.code}:`, text: couponGives(now.c) }) : ""}${kit.facts([[`${p.name}, one month`, money(p.price)], now.c && !now.days && ["Coupon", `− ${money(p.price - now.price)}`], [later ? `To pay on ${start}` : "To pay now", `<b class="sum">${money(now.price)}</b>`], ["GST", "Included, with an invoice"]])}${kit.says(now.days ? [`₹0 for ${now.days} days, then Free, no renewal.`, "No payment details are needed."] : !now.price ? ["₹0 for one month, then Free, no renewal.", "No payment details are needed."] : later ? [`${p.name} starts on ${start}. ${money(now.price)} is charged on that day, and not before.`, same ? "The price and limits of today count for the new months." : `The renewal of ${planName(me)} is cancelled at the payment service.`, `After that it renews for ${money(p.price)} a month until you cancel.`] : [`It renews every month for ${money(p.price)} until you cancel.`])}`; },
     save: (v) => {
       const now = quote(p, me, v.coupon), use = (got) => now.c?.usedBy.push({ user: me, email: me.email, at: new Date(), got });
       if (later) { Object.assign(s, { to: { plan: p.id, price: p.price, first: now.price } }); use(`₹${p.price - now.price} off`); log(me, `Move to ${p.name} planned`, "Plan and payments"); kit.toast(`${p.name} starts on ${start}. Nothing is charged until then`); return true; }

@@ -83,8 +83,10 @@ function makeData() {
   };
   users.forEach((u, i) => {
     if (i === 0 || u.age < 9 || !r.chance(0.46)) return;
-    const p = plan(u.age > 260 && r.chance(0.25) ? "starter" : r.pick(["pro", "pro", "pro", "max"])), startAge = Math.max(1, u.age - r.int(4, 40)), start = safeDay(kit.day(-startAge, r.int(11, 21), r.int(0, 59)));
-    const price = p.id === "pro" && startAge > 300 ? 79 : p.price, life = r.chance(0.36) ? r.int(1, 7) : 99;
+    // Some of the first users are still on plans that nobody can buy any more.
+    const early = u.age > 260 && i % 3 === 0 ? (i % 2 ? "starter" : "launch") : "", any = u.age > 260 && r.chance(0.25) ? "starter" : r.pick(["pro", "pro", "pro", "max"]);
+    const p = plan(early || any), startAge = Math.max(1, u.age - r.int(4, 40)), start = safeDay(kit.day(-startAge, r.int(11, 21), r.int(0, 59)));
+    const price = p.id === "pro" && startAge > 300 ? 79 : p.price, months = r.chance(0.36) ? r.int(1, 7) : 99, life = early ? 99 : months;
     let k = 0, missed = false;
     for (; ; k++) {
       const at = monthsOn(start, k);
@@ -191,8 +193,8 @@ function makeData() {
   const q = kit.random(71), textOn = (u, way) => { u.ways[way] = true; u.phone ||= `+91 90000 0${q.int(1000, 9999)}`; };
   for (const u of users.slice(1)) if (q.chance(0.32)) { const sms = q.chance(0.55); textOn(u, sms ? "SMS" : "WhatsApp"); if (q.chance(0.4)) textOn(u, sms ? "WhatsApp" : "SMS"); if (q.chance(0.3)) u.daily = { SMS: q.int(1, 4), WhatsApp: q.int(1, 4) }; }
   for (const m of failed) if (m.way === "SMS" || m.way === "WhatsApp") textOn(m.user, m.way);
-  const says = ["The app will be unavailable on DATE from 01:00 to 02:00.", "You can now see all your GST invoices under Plan and payments.", "Happy Diwali! With DIWALI25 you get 25% off your next plan.", "WhatsApp reminders were late this morning. It is solved.", "Overdue tasks are now marked in red.", "The app was unavailable for 20 minutes today. Nothing was lost.", "The new Max plan has 25 SMS and 25 WhatsApp reminders a day.", "Please check that your mobile number is still right.", "SMS reminders were late yesterday evening. It is solved.", "You can now share a task with up to 20 people on Pro.", "The privacy notice can now be read in Hindi too.", "Welcome to the app! Write to us if something doesn't work."];
-  const notices = says.map((text, i) => { const at = i ? kit.day(-14 - i * 27, 11, 5) : new Date(now - 45 * HOUR); return { id: `n${i + 1}`, at, text: text.replace("DATE", kit.date(kit.day(3))), sent: users.filter((u) => u.since <= at).length }; });
+  const says = ["The app will be unavailable on DATE from 01:00 to 02:00.", "You can now see all your GST invoices under Plan and payments.", "Happy Diwali! With DIWALI25 you get 25% off your next plan.", "WhatsApp reminders were late this morning. It is solved.", "Overdue tasks are now marked in red.", "The app was unavailable for 20 minutes today. Nothing was lost.", "Max now has 25 SMS and 25 WhatsApp reminders a day.", "Please check that your mobile number is still right.", "SMS reminders were late yesterday evening. It is solved.", "You can now share a task with up to 20 people on Pro.", "The privacy notice can now be read in Hindi too.", "Welcome to the app! Write to us if something doesn't work."];
+  const notices = says.map((text, i) => { const at = i ? kit.day(-6 - i * 34, 11, 5) : new Date(now - 45 * HOUR); return { id: `n${i + 1}`, at, text: text.replace("DATE", kit.date(kit.day(3))), sent: users.filter((u) => u.since <= at).length }; });
 
   const owner = { name: "Anand Rao", email: "owner@example.com", photo: kit.portrait("Anand Rao") };
   const late = payments.filter((p) => p.state === "To refund"), bad = payments.filter((p) => p.state === "Failed").slice(-6);
@@ -206,7 +208,7 @@ function makeData() {
   return {
     plans, users, me, coupons, payments: payments.reverse(), tasks, failed, notices, owner, ownerNews, last: tasks.length, invoice,
     offered: { Notification: true, Email: true, SMS: true, WhatsApp: true }, start: { SMS: 5, WhatsApp: 5 }, contact: { name: "Meera Iyer", email: "privacy@example.com" }, gst: { seller: "To-do list", number: "29ABCDE1234F1Z5", rate: 18 },
-    offline: false, wait: [], permit: "ask", broken: false, failSave: false, draft: "", refused: [], closed: [], paying: null, planNote: null,
+    offline: false, wait: [], permit: "ask", broken: false, failSave: false, draft: "", adding: false, picking: "", picks: new Set(), pickView: "", refused: [],closed: [], paying: null, planNote: null,
     doors: { person: { wrong: 0, until: 0 }, admin: { wrong: 0, until: 0 } }, doorNote: null, pending: null, sentTo: "asha.verma@example.com", mail: me.email, newMail: "", codes: { account: {}, number: { "+91 91234 56780": 5 } }, code: null,
   };
 }
