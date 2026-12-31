@@ -3185,6 +3185,33 @@
    "case": "lesson-tests/L118",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L119",
+   "agent": "product-analyst",
+   "app": null,
+   "kind": "avoid",
+   "text": "REQ-26, Targets, Assumptions, Out of scope: Targets, assumptions, the privacy notice and \"Out of scope\" still say India's DPDP law only. Name both laws everywhere, take GDPR out of \"Out of scope\", and add its extra duties as requirements with checks for a lawyer to confirm.; REQ-46, Out of scope: REQ-46 says that it is not a GST invoice, and \"Out of scope\" excludes one. Rewrite REQ-46 and its checks for a GST invoice with the number supplied at setup, drop the limit of 6 details, and correct \"Out of scope\".; REQ-42: Users would pay twice for the same days, against the person's decision. Start ",
+   "said": "REQ-26, Targets, Assumptions, Out of scope: Targets, assumptions, the privacy notice and \"Out of scope\" still say India's DPDP law only. Name both laws everywhere, take GDPR out of \"Out of scope\", and add its extra duties as requirements with checks for a lawyer to confirm.; REQ-46, Out of scope: REQ-46 says that it is not a GST invoice, and \"Out of scope\" excludes one. Rewrite REQ-46 and its checks for a GST invoice with the number supplied at setup, drop the limit of 6 details, and correct \"Out of scope\".; REQ-42: Users would pay twice for the same days, against the person's decision. Start the move, the new price and the end of the old renewal when the paid month ends, show the start date before confirming, and add a check.; REQ-21, Out of scope: REQ-21 has only a notification, and \"Out of scope\" excludes any ringing. Add ringing until the person stops it, with a check, and limit the exclusion to a closed app and an installed phone app.; Targets, Assumptions: The target and the assumption both still say 1 day. Change both to at most 1 hour at a time, with the comment as the source.; REQ-5: REQ-5 mixes shared tasks into the person's own list by date. Name \"My tasks\" and \"Shared with me\" as separate lists, each newest at the top, with a check.; REQ-29, REQ-42, REQ-43: A cancellation could wait on the device while the next month is charged. Say in REQ-29 that buying, changing and cancelling a plan are refused without internet and never sent later by themselves, with checks.; REQ-28, REQ-23, REQ-52, Targets: The day's code count keeps the phone number and the failed messages keep the email, but the check says that only payment records remain. Name the code count as an exception there and under \"Kept for\", and say that deleting an account removes its failed messages.; REQ-49, REQ-24, REQ-23, REQ-40: No rule or check covers the daily limits, the phone number box and the plan descriptions. Leave a way that isn't offered out of all of them, hide the limit and number boxes when neither is offered, and add checks.; REQ-27, REQ-12, REQ-28, REQ-53, Targets: Nothing says that a person has them, who sees them, or that they are erased, and the list of personal data leaves them out. Add them to the profile, the personal data, the erasure, the download and the sharing list.; REQ-33, REQ-34, REQ-40, REQ-47, REQ-52, REQ-2: Only four totals and a user list found by email are there, so the rest can't be tested. Add the dashboard, the table functions for the five lists, the recommended mark and the place of \"Sign out\", each with a check.; REQ-33: REQ-33.b would fail even when the app is right. Let Plans show each plan with 0 users, and let only Users and Payments say that there is nothing to show.",
+   "by": "spec-critic",
+   "at": "2026-12-31T04:37:11+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "req-#, targets, assumptions, out of scope: targets, assumptions, the privacy notice and \"out of scope\" still say india's dpdp law only. name both laws everywhere, take gdpr out of \"out of scope\", and ",
+   "never": "",
+   "always": "",
+   "like": "L112",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L119",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

@@ -239,8 +239,8 @@
    "app": null
   }
  ],
- "position": 2,
- "status": "working",
+ "position": 1,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -2150,15 +2150,32 @@
    "limit_usd": 2,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T04:37:11+00:00",
+   "usd": 0.8304067999999999,
+   "turns": 17,
+   "session": "39b45500-3d24-4835-9681-8815c8bd57aa",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "Decision: {\"title\": \"Can messages cost more than the plans bring in?\", \"now\": \"You type each paid plan's highest number of SMS and WhatsApp reminders a day. Nothing limits how high it is, or what all users together send in a month.\", \"why\": \"You pay for each message, and a shared task can remind up to 21 people. Someone who uses their full number every day may cost more than their plan brings in, and the bill grows with every user.\", \"choices\": [{\"choice\": \"No overall limit\", \"means\": \"Only each plan's daily number holds the bill down. You watch the cost yourself.\", \"change\": \"\"}, {\"choice\": \"A monthly limit for the whole app\", \"means\": \"You set it. When it's reached, SMS and WhatsApp reminders stop until next month, you get an email, and other ways still go.\", \"change\": \"REQ-49: the super admin sets a highest number of SMS and of WhatsApp reminders a month for the whole app (India time). When one is reached, that way sends no more reminders until the next month, notification and email still go, users see this in their reminder settings, and the super admin gets one email. Phone codes don't count toward it. Add checks.\"}, {\"choice\": \"Only a warning to you\", \"means\": \"You get an email at a monthly number that you set. Messages keep going out and keep costing.\", \"change\": \"REQ-49: the super admin sets a monthly number of SMS and of WhatsApp reminders for the whole app (India time). When one is reached, the super admin gets one email that month, and sending goes on. Add a check.\"}], \"about\": [\"REQ-24\", \"REQ-40\", \"REQ-49\"]}",
+    "Decision: {\"title\": \"Who can join?\", \"now\": \"Anyone who opens the app can create an account, after confirming their email and ticking that they are 18 or older. There is no limit on how many people join.\", \"why\": \"You spoke of 100 people, and the app is planned for up to 200 within two years. If the address spreads, strangers can join, which adds costs and personal data that you answer for.\", \"choices\": [{\"choice\": \"Anyone\", \"means\": \"Open to everybody, with no highest number of users.\", \"change\": \"\"}, {\"choice\": \"Only people you have added\", \"means\": \"You add each email first. Others are told that they can't join.\", \"change\": \"REQ-1: only an email that the super admin has added can create an account; any other is refused with a message. Add a requirement for adding and removing these emails in the super admin area, and checks for both. Adjust the suggested line about the same \\\"Check your email\\\" message to fit.\"}, {\"choice\": \"Anyone, up to a number you set\", \"means\": \"Sign-up closes when the number is reached, until you raise it.\", \"change\": \"REQ-1, REQ-25: the super admin sets the highest number of accounts, 200 at first. When it is reached, sign-up is closed and the page says so; existing users are not affected. Add checks, also for two people signing up for the last place at once.\"}], \"about\": [\"REQ-1\", \"REQ-25\", \"Growth\"]}",
+    "Decision: {\"title\": \"Can a stranger put a task in your list?\", \"now\": \"Anyone with an account who types your email can share a task with you. It appears at once, and you get a notification and an email with its wording. You can remove yourself from that task, but not stop the sender.\", \"why\": \"You accepted this when it was about 100 people. Anyone can join, so a stranger can send unwanted or abusive text to any user, again and again.\", \"choices\": [{\"choice\": \"It appears at once\", \"means\": \"Quick among people who know each other. An unwanted sender can't be stopped by the user.\", \"change\": \"\"}, {\"choice\": \"Accept the first time\", \"means\": \"A person's first share waits for your yes or no; you still get a message about it. Later ones appear at once.\", \"change\": \"REQ-12, REQ-15: the first task an owner shares with a person waits until that person accepts or declines the owner. The message about it names the owner's email but not the task's wording. After accepting, this owner's tasks appear at once; after declining, nothing more from them arrives. Add checks.\"}, {\"choice\": \"Block a sender\", \"means\": \"Tasks still appear at once. You can block a sender, and nothing more comes from them.\", \"change\": \"REQ-12, REQ-16: a person can block and unblock an owner who shared a task with them. While blocked, that owner's new shares are refused with a neutral message and send nothing; tasks shared before stay until the person removes them. Add checks.\"}], \"about\": [\"REQ-12\", \"REQ-15\", \"REQ-16\"]}",
+    "Decision: {\"title\": \"How long are unused accounts kept?\", \"now\": \"An account that nobody uses is kept without an end, with its tasks, history and other data.\", \"why\": \"You accepted this before you decided to follow Europe's privacy law too. Keeping personal data without an end may not fit that law; a lawyer should confirm it.\", \"choices\": [{\"choice\": \"Keep them without an end\", \"means\": \"Nobody loses an old account. Personal data piles up.\", \"change\": \"\"}, {\"choice\": \"Erase after 1 year unused\", \"means\": \"An email warns 30 days before. Accounts on a paid plan stay, and so do payment records.\", \"change\": \"REQ-28, \\\"Kept for\\\" and Assumptions: an account with no sign-in or use for 1 year is erased as in REQ-28, after an email 30 days before; signing in stops it. Accounts on a paid plan are not erased. Payment records stay, and shared tasks become archived for the others. Add checks.\"}, {\"choice\": \"Erase after 2 years unused\", \"means\": \"The same, with more time: an email 30 days before, paid plans and payment records stay.\", \"change\": \"REQ-28, \\\"Kept for\\\" and Assumptions: an account with no sign-in or use for 2 years is erased as in REQ-28, after an email 30 days before; signing in stops it. Accounts on a paid plan are not erased. Payment records stay, and shared tasks become archived for the others. Add checks.\"}], \"about\": [\"REQ-28\", \"Kept for\", \"Assumptions\"]}",
+    "Decision: {\"title\": \"Can Free users confirm a phone number?\", \"now\": \"Anyone with an account can add a phone number and get a code by SMS, up to 5 a day, also on Free, where SMS and WhatsApp reminders aren't included.\", \"why\": \"You decided that Free has no SMS or WhatsApp reminders. The codes still cost you money for people who can't use the number, and you hold a phone number without a need for it.\", \"choices\": [{\"choice\": \"Yes, on every plan\", \"means\": \"The number is ready when they buy a plan. You pay for the codes.\", \"change\": \"\"}, {\"choice\": \"Only on plans with SMS or WhatsApp\", \"means\": \"Free users see that a plan with messages is needed. A number confirmed earlier stays.\", \"change\": \"REQ-23: a code is sent only to a person whose plan includes SMS or WhatsApp reminders; on other plans the page says that such a plan is needed, and no code is sent. A number confirmed earlier stays after a move to Free and can be removed. Align REQ-22 and REQ-41.c, and add checks.\"}], \"about\": [\"REQ-23\", \"REQ-22\", \"REQ-41\"]}",
+    "Decision: {\"title\": \"Is it recorded when you read someone's tasks?\", \"now\": \"You can read the wording of any user's tasks. The privacy notice tells users that you can, but nothing records when you did.\", \"why\": \"You chose to see the wording. The consequence is that if a user complains, or someone gets into your account, nobody can tell whose tasks were read.\", \"choices\": [{\"choice\": \"No record\", \"means\": \"Users know that you can read their tasks, but not whether you did.\", \"change\": \"\"}, {\"choice\": \"Record each time\", \"means\": \"You see the date and time in that user's history, and it's in the file users download.\", \"change\": \"REQ-35, REQ-36, REQ-53: each time the super admin opens a user's tasks, that user's history gets an entry with date and time and no task wording. It can't be removed by the super admin, is in the user's downloaded file, and is erased with the account. Add a check.\"}], \"about\": [\"REQ-35\", \"REQ-36\", \"REQ-26\"]}",
+    "Theme: {\"title\": \"Signing up and signing in\", \"about\": \"Passwords, confirmation and reset links, staying signed in, and the wait after wrong tries.\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\"]}",
+    "Theme: {\"title\": \"Tasks and due dates\", \"about\": \"How tasks are listed and told apart, and how dates and \\\"Overdue\\\" work.\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who can be added, what they may do, what they are told, and what happens when it ends.\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders and messages\", \"about\": \"When reminders go out, by which ways, phone numbers, and the daily limits.\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\", \"REQ-49\"]}",
+    "Theme: {\"title\": \"Privacy and own data\", \"about\": \"The privacy notice and contact, seeing and downloading your data, and deleting an account.\", \"requirements\": [\"REQ-25\", \"REQ-26\", \"REQ-27\", \"REQ-28\", \"REQ-53\"]}",
+    "Theme: {\"title\": \"Offline and several devices\", \"about\": \"What works without internet, and what happens when two devices change the same task.\", \"requirements\": [\"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Plans, payments and coupons\", \"about\": \"Prices and limits, buying, renewing, missed payments, refunds, receipts and coupon rules.\", \"requirements\": [\"REQ-40\", \"REQ-41\", \"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-47\", \"REQ-48\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Running the platform\", \"about\": \"Your sign-in, overview, looking up and managing users, notices and failed messages.\", \"requirements\": [\"REQ-32\", \"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-38\", \"REQ-39\", \"REQ-51\", \"REQ-52\"]}"
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "03-spec-review.md": "03bf748316d72863129caca3a9805cddb5adf7e7e6bc171e7bfc0e3ac40abcd5"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -2166,9 +2183,24 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "product-analyst and spec-critic": 1
+ },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "REQ-26, Targets, Assumptions, Out of scope: Targets, assumptions, the privacy notice and \"Out of scope\" still say India's DPDP law only. Name both laws everywhere, take GDPR out of \"Out of scope\", and add its extra duties as requirements with checks for a lawyer to confirm.",
+  "REQ-46, Out of scope: REQ-46 says that it is not a GST invoice, and \"Out of scope\" excludes one. Rewrite REQ-46 and its checks for a GST invoice with the number supplied at setup, drop the limit of 6 details, and correct \"Out of scope\".",
+  "REQ-42: Users would pay twice for the same days, against the person's decision. Start the move, the new price and the end of the old renewal when the paid month ends, show the start date before confirming, and add a check.",
+  "REQ-21, Out of scope: REQ-21 has only a notification, and \"Out of scope\" excludes any ringing. Add ringing until the person stops it, with a check, and limit the exclusion to a closed app and an installed phone app.",
+  "Targets, Assumptions: The target and the assumption both still say 1 day. Change both to at most 1 hour at a time, with the comment as the source.",
+  "REQ-5: REQ-5 mixes shared tasks into the person's own list by date. Name \"My tasks\" and \"Shared with me\" as separate lists, each newest at the top, with a check.",
+  "REQ-29, REQ-42, REQ-43: A cancellation could wait on the device while the next month is charged. Say in REQ-29 that buying, changing and cancelling a plan are refused without internet and never sent later by themselves, with checks.",
+  "REQ-28, REQ-23, REQ-52, Targets: The day's code count keeps the phone number and the failed messages keep the email, but the check says that only payment records remain. Name the code count as an exception there and under \"Kept for\", and say that deleting an account removes its failed messages.",
+  "REQ-49, REQ-24, REQ-23, REQ-40: No rule or check covers the daily limits, the phone number box and the plan descriptions. Leave a way that isn't offered out of all of them, hide the limit and number boxes when neither is offered, and add checks.",
+  "REQ-27, REQ-12, REQ-28, REQ-53, Targets: Nothing says that a person has them, who sees them, or that they are erased, and the list of personal data leaves them out. Add them to the profile, the personal data, the erasure, the download and the sharing list.",
+  "REQ-33, REQ-34, REQ-40, REQ-47, REQ-52, REQ-2: Only four totals and a user list found by email are there, so the rest can't be tested. Add the dashboard, the table functions for the five lists, the recommended mark and the place of \"Sign out\", each with a check.",
+  "REQ-33: REQ-33.b would fail even when the app is right. Let Plans show each plan with 0 users, and let only Users and Payments say that there is nothing to show."
+ ],
  "open_points": [],
  "broke": [
   "L17",
@@ -2181,7 +2213,9 @@
   "L18",
   "L37"
  ],
- "learning": [],
+ "learning": [
+  "L119"
+ ],
  "warned": [],
  "log": [
   {
