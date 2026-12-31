@@ -183,9 +183,10 @@ def test_the_files_at_a_gate_are_links(bench: Bench) -> None:
 def test_a_silent_agent_is_reported_once(bench: Bench) -> None:
     bench.start()
     bench.plan()
-    bench.clock.forward(minutes=14)
+    # An agent may work as long as a job on GitHub can last.
+    bench.clock.forward(hours=6)
     assert bench.people.reminders() == []
-    bench.clock.forward(minutes=2)
+    bench.clock.forward(minutes=5)
     assert "No word from agent 1" in bench.people.reminders()[0].text
     assert bench.people.reminders() == []
 

@@ -36,7 +36,7 @@ PARTS = {
 }
 RECORD_PARTS = ("Context", "Decision", "Alternatives considered", "Consequences")
 RECORD_NAME = re.compile(r"(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*\.md")
-FEWEST_OPTIONS, MOST_QUESTIONS = 2, 3
+FEWEST_OPTIONS = 2
 ID = re.compile(r"REQ-\d+")
 AMOUNT = re.compile(r"([\d,.]+) = ([\d,.]+)")
 # "No order gets lost" and "not slower than today" are as exact as a number.
@@ -51,10 +51,6 @@ ESTIMATES = ("low", "expected", "high")
 def check(given: CheckInput) -> list[Finding]:
     """Find problems in what the Architect hands over."""
     match given.answer["status"]:
-        case "needs_answer":
-            if len(given.answer.get("questions") or []) > MOST_QUESTIONS:
-                problem = f"Ask at most {MOST_QUESTIONS} questions. Assume the rest."
-                return [Finding("fix", problem)]
         case "done":
             found = [*_problems(given), *_contract(given)]
             problems = [Finding("fix", text) for text in found]

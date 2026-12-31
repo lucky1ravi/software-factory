@@ -35,6 +35,24 @@ def test_the_limits_are_out_of_the_way_but_the_guards_stay() -> None:
     assert (limits_now.tries, limits_now.same_failure) == (3, 2)
 
 
+def test_no_agent_has_a_limit_of_its_own() -> None:
+    factory = load_factory(REPO)
+    for spec in factory.agents.values():
+        # Four hours at least. More, and GitHub would end the job before it's saved.
+        assert 4 * 60 <= limits.longest(spec) / 60 <= limits.JOB_MINUTES - 8
+        text = (REPO / "agents" / f"{spec.name}.md").read_text(encoding="utf-8")
+        assert "maxTurns" not in text
+
+
+def test_a_session_without_a_report_counts_at_a_usual_amount(bench: Bench) -> None:
+    bench.start()
+    order = bench.plan().folder.order()  # type: ignore[union-attr]
+    assert order.usd == 150
+    assert order.counts_usd == pytest.approx(0.25)
+    assert bench.state().attempts[-1].counted_usd == pytest.approx(0.25)
+    assert bench.state().seconds_worked == 0
+
+
 def to_the_builder(bench: Bench) -> None:
     """Play a small fix up to the Builder."""
     bench.start()
@@ -84,7 +102,7 @@ def test_all_runs_share_one_daily_limit(bench: Bench) -> None:
     assert bench.go("0002-two").status == "waiting"
 
 
-def test_a_step_under_way_counts_at_its_limit(bench: Bench) -> None:
+def test_a_step_under_way_counts_at_a_usual_amount(bench: Bench) -> None:
     bench.settings({"limits": {"day_usd": 0.3}})
     bench.start("0001-one")
     bench.start("0002-two")
@@ -133,7 +151,7 @@ def test_a_session_that_takes_too_long_is_ended(bench: Bench) -> None:
     result = bench.claude.run(planned.folder)
     assert not result.ok
     assert "still working" in (result.problem or "")
-    assert result.usd == order.usd
+    assert result.usd == order.counts_usd
 
 
 def test_three_rounds_with_the_verifier_are_the_most(bench: Bench) -> None:

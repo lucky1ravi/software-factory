@@ -119,7 +119,6 @@ class ClaudeCode:
             *_limits(
                 self.access.models.get(order.model, order.model),
                 order.tools,
-                order.turns,
                 order.usd,
                 form,
             ),
@@ -132,7 +131,7 @@ class ClaudeCode:
         Code refused to write files that the agent's permissions allow.
         """
         order = folder.order()
-        limits = (order.usd, order.seconds)
+        limits = (order.counts_usd, order.seconds)
         extra = {**environment(order.code), **COMMANDS} if order.code else {}
         with tempfile.TemporaryDirectory() as place:
             work = Path(place) / "work"
@@ -145,8 +144,9 @@ class ClaudeCode:
     def ask(self, question: Question) -> AgentResult:
         """Get one filled-in form from a model, which sees only the question."""
         model = self.access.models.get(question.model, question.model)
-        options = _limits(model, (), 4, question.usd, question.form)
-        command = [*self.program, "-p", "Do what the input says.", *options]
+        options = _limits(model, (), question.usd, question.form)
+        command = [*self.program, "-p", "Do what the input says.", "--max-turns", "4"]
+        command += options
         limits = (question.usd, question.seconds)
         with tempfile.TemporaryDirectory() as empty:
             return self._session(command, Path(empty), question.text, *limits)
@@ -156,7 +156,7 @@ class ClaudeCode:
         command: Sequence[str],
         folder: Path,
         text: str,
-        usd: float,
+        counts_usd: float,
         seconds: int,
         extra: Mapping[str, str] | None = None,
     ) -> AgentResult:
@@ -176,15 +176,15 @@ class ClaudeCode:
                 check=False,
             )
         except subprocess.TimeoutExpired:
-            # What it spent isn't known, so the whole limit counts.
+            # What it spent isn't known, so a usual amount counts.
             return AgentResult(
                 ok=False,
-                usd=usd,
+                usd=counts_usd,
                 problem=f"It was still working after {seconds // 60} minutes.",
             )
         except OSError as error:
             return AgentResult(ok=False, problem=f"Claude Code didn't start: {error}")
-        return read_output(done.stdout, done.stderr, usd, self.access)
+        return read_output(done.stdout, done.stderr, counts_usd, self.access)
 
     def _session_environment(self) -> dict[str, str]:
         # GitHub passes a missing secret as empty text, which isn't a login.
@@ -236,7 +236,7 @@ def closed_box(
 
 
 def _limits(
-    model: str, tools: Sequence[str], turns: int, usd: float, form: Mapping[str, Any]
+    model: str, tools: Sequence[str], usd: float, form: Mapping[str, Any]
 ) -> list[str]:
     """The options that hold every session to its limits."""
     return [
@@ -250,8 +250,6 @@ def _limits(
         "dontAsk",
         "--permission-prompts",
         "none",
-        "--max-turns",
-        str(turns),
         "--max-budget-usd",
         f"{usd:.2f}",
         "--json-schema",
@@ -262,16 +260,16 @@ def _limits(
 
 
 def read_output(
-    stdout: str, stderr: str, limit_usd: float, access: Access = ANTHROPIC_ACCESS
+    stdout: str, stderr: str, counts_usd: float, access: Access = ANTHROPIC_ACCESS
 ) -> AgentResult:
-    """Read Claude Code's report. An unreadable one counts at the limit."""
+    """Read Claude Code's report. An unreadable one counts at a usual amount."""
     try:
         report: Any = json.loads(stdout)
         usd, turns = float(report["total_cost_usd"]), int(report["num_turns"])
     except (ValueError, KeyError, TypeError):
         last = (stderr.strip().splitlines() or ["no message"])[-1]
         return AgentResult(
-            ok=False, usd=limit_usd, problem=f"It ended without a report: {last[:300]}"
+            ok=False, usd=counts_usd, problem=f"It ended without a report: {last[:300]}"
         )
     problem = _problem(report, access)
     status = report.get("api_error_status") or 0

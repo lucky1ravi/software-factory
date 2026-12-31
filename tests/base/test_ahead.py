@@ -132,7 +132,7 @@ def test_a_build_that_never_reports_back_is_given_up(bench: Bench) -> None:
     bench.approve("gate-3")
     assert bench.plan().folder is None
     assert bench.people.go_on() == []
-    bench.clock.forward(hours=3)
+    bench.clock.forward(hours=7)
     # The daily look wakes the run, and the Builder does the task as usual.
     assert bench.people.go_on() == [RUN]
     assert bench.go().step.name == "gate-3"

@@ -3,7 +3,6 @@ name: intake-router
 description: Sorts a new software request by type, size and risk, and fills in the intake form. Use when a request enters the factory.
 model: claude-haiku-5-5
 tools: Read
-maxTurns: 8
 ---
 
 # Intake & Router

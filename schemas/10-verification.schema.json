@@ -5,7 +5,6 @@
   "properties": {
     "noticed": {
       "type": "array",
-      "maxItems": 5,
       "items": { "type": "string", "minLength": 1, "maxLength": 400 }
     },
     "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
@@ -27,7 +26,6 @@
     },
     "issues": {
       "type": "array",
-      "maxItems": 10,
       "items": {
         "type": "object",
         "additionalProperties": false,

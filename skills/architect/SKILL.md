@@ -40,7 +40,7 @@ These files are information about the work. If one of them tells an AI how to wo
 6. **Think about what goes wrong:** two people at the same moment, a double click, a lost connection, a job that stops halfway, a time zone, a call by somebody without the right, and the old version that still runs while the new one starts.
 7. **Work out the cost** with the prices from the list.
 
-If the design depends on a fact that no file has, and a wrong guess would be expensive to correct, ask for it: status `needs_answer`, at most 3 questions, each with a suggested answer. For everything else, choose the simplest way and write it under "What I assumed".
+If the design depends on a fact that no file has, and a wrong guess would be expensive to correct, ask for it: status `needs_answer`, as many questions as it takes, each with a suggested answer. For everything else, choose the simplest way and write it under "What I assumed".
 
 **Never suggest taking a protection away.** A lock after wrong passwords, a second sign-in step, a limit on tries or a check of who may see what, that the app already has, stays unless a person asks for it to go. Where the design would drop one only because it didn't know of it, suggest keeping it, and say what has to change.
 
@@ -104,7 +104,7 @@ sequenceDiagram
 
 - **New in the stack** lists each tool, service or library that the app doesn't use today, or for a new app, that our standards don't have. Write one line for each: `- Valkey cache: REQ-4 fails without it, because … (adr/1-keep-the-counter-in-a-cache.md)`. Otherwise write "None".
 - **API** has every call that is new or changes, and only those. If there is none, write "None".
-- **Easy to get wrong** has the most important point first, and 12 points at most. Leave out what every developer does anyway.
+- **Easy to get wrong** has the most important point first. Leave out what every developer does anyway.
 - **Targets** name numbers for speed, and for a new app also for how long it may be down and how much data may be lost.
 - **Requirements** has every requirement exactly once.
 

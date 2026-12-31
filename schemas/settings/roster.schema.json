@@ -3,19 +3,17 @@
   "additionalProperties": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["number", "title", "model", "turns", "usd", "minutes", "tools", "needs", "also", "hands_over"],
+    "required": ["number", "title", "model", "usd", "tools", "needs", "also", "hands_over"],
     "properties": {
       "number": { "type": "integer", "minimum": 1 },
       "title": { "type": "string" },
       "model": { "type": "string" },
-      "turns": { "type": "integer", "minimum": 1 },
       "usd": {
         "type": "object",
         "additionalProperties": false,
         "required": ["S", "M", "L"],
         "patternProperties": { "^[SML]$": { "type": "number", "exclusiveMinimum": 0 } }
       },
-      "minutes": { "type": "integer", "minimum": 1 },
       "tools": { "type": "array", "items": { "type": "string" } },
       "needs": { "type": "array", "items": { "type": "string" } },
       "also": { "type": "array", "items": { "type": "string" } },

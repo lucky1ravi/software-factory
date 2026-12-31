@@ -28,7 +28,6 @@ KINDS = (
 )
 CALL = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE) (/[^\s?|,;]*)")
 NONE = re.compile(r"none\b", re.IGNORECASE)
-MOST_THREATS = 10
 
 
 @dataclass(frozen=True)
@@ -143,8 +142,6 @@ def _threats(text: str, fields: Sequence[str]) -> Generator[str, None, list[Thre
         str(number) for number in range(1, len(threats) + 1)
     ]:
         yield "Number the threats from 1, without a gap."
-    if len(threats) > MOST_THREATS:
-        yield f"{len(threats)} threats are too many. Keep the {MOST_THREATS} worst."
     for threat in threats:
         for name in fields:
             if not threat.field(name):

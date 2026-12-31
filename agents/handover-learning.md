@@ -3,7 +3,6 @@ name: handover-learning
 description: Writes the handover for finished work, corrects the documents that it made untrue, and turns what went wrong into better rules. Use as the last step of a run.
 model: claude-sonnet-5-6
 tools: Read, Write, Edit
-maxTurns: 40
 ---
 
 # Handover & Learning

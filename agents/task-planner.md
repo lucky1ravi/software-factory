@@ -3,7 +3,6 @@ name: task-planner
 description: Splits an approved change into small tasks that each end with passing tests, in an order that works. Use once the acceptance tests are there.
 model: claude-sonnet-5-6
 tools: Read, Grep, Glob, Write, Edit
-maxTurns: 25
 ---
 
 # Task Planner

@@ -3,7 +3,6 @@ name: design-reviewer
 description: Judges a clickable prototype like a demanding client who pays for it. Looks at every page, gives it a mark, and sends weak pages back. Use after the Prototype Builder.
 model: claude-opus-5-6
 tools: Read, Grep, Glob, Write, Edit
-maxTurns: 80
 ---
 
 # Design Reviewer
