@@ -28,7 +28,7 @@ jobs:
       - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - run: python3 -m venv ../scan && ../scan/bin/pip install --quiet --require-hashes -r requirements-scan.txt
       # By size, so that each part gets some of the large files.
-      - run: pytest --quiet $(ls -S tests/base/test_*.py | awk -v part="$PART" 'NR % 4 == part')
+      - run: pytest --quiet --durations=12 $(ls -S tests/base/test_*.py | awk -v part="$PART" 'NR % 4 == part')
         env: { PART: "${{ matrix.part }}" }
 
   checks:

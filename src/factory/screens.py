@@ -160,16 +160,16 @@ class ScreenLook:
             )
         # What the tour had no time for.
         notes += [line[:300] for line in _lines(folder / "notes.txt")[:MOST_NOTES]]
+        end = " ".join(log.split())[-200:]
         # A tour that got to its end has said what is wrong, even if that is nothing.
         if pictures and (code or not (folder / "problems.txt").is_file()):
             notes.append(
                 "The browser that takes the pictures stopped early, so nobody has "
-                f"looked at the rest. The end of its log: {' '.join(log.split())[-200:]}"
+                f"looked at the rest. The end of its log: {end}"
             )
         elif code:
             notes.append(
-                "The app couldn't be started to photograph all its screens: "
-                f"{' '.join(log.split())[-200:]}"
+                f"The app couldn't be started to photograph all its screens: {end}"
             )
         return ScreenLook(
             (*self.problems, *problems),
