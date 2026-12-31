@@ -667,6 +667,11 @@ Still weak:
 Agent tests use Claude, so they run when a set of changes is finished, not after each change.
 Code tests use no Claude and run with every change.
 
+Faster since 31 December: a test set that writes documents plays six requests side by side, where
+it played three, and the next one starts as soon as one ends, where it waited for the whole group.
+So one long request no longer holds up the others. Prototypes stay at three, because a browser
+opens every screen, and work on code stays at two.
+
 Run on 28 and 29 December, all 47 test sets:
 
 - 45 passed in the end. Builder and project starter first failed their hidden-order tests
