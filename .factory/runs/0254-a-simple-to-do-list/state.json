@@ -239,8 +239,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 5,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1932,15 +1932,20 @@
    "limit_usd": 10,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T04:21:10+00:00",
+   "usd": 13.979967999999998,
+   "turns": 347,
+   "session": "d6707911-e44b-4083-bd06-6c0249313df2",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
-   "left": [],
-   "files": {},
+   "left": [
+    "Without internet, \"Share\" and \"Add a person\" on a task look ready to press, although sharing needs internet. On a phone, the message at the top doesn't say so.",
+    "In the pictures, the button for Hindi in the privacy notice shows empty boxes instead of letters. The page names fonts that have Hindi letters, so it is probably only the computer that made the pictures, but nobody has seen it right here."
+   ],
+   "files": {
+    "04-design-review.md": "6f2d9d4ee7df27dbb755a5baafbb0cb2bdfff4ceb4281494aaa5792841113922"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
