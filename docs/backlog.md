@@ -299,7 +299,7 @@ prototype doesn't show.
 - `.factory/situations.md` says what people see when something goes otherwise. The Architect goes
   through it for each page, and the agents after it build it, test it and look for it.
 - After a change, a program opens every page of the app on a computer and a phone. Then it makes
-  each page fail in 8 ways, such as no connection, a server that restarts or a sign-in that ended.
+  each page fail in 9 ways, such as no connection, a server that restarts or a sign-in that ended.
   What it finds goes back to the Builder.
 - An app that exists keeps its look. The agents get the pictures of its real screens that its last
   finished run took.
@@ -311,6 +311,13 @@ prototype doesn't show.
   the lock after five tries could be passed by. One code could sign in several times. Whoever had
   read a temporary password too could still change it after its person had finished. And a lost phone
   stayed signed in after a new one was set up.
+- Three reviewers who had no part in the work read it before the merge and found real faults. What
+  people type stays now: with the Back button, a closed form, no internet, or a session that ends.
+  Going from the sign-in page to the authenticator app and back no longer starts it again.
+- **"Get starter fixes" holds a fix back only for a reason.** An older app that nobody had changed
+  got 31 of 103 fixes, and some apps would not have started afterwards. Now it looks at what belongs
+  together: a page and the address it asks, a class and its library, a test and what it tests.
+- A new app notes which starter it came from. So an update leaves its approved colours alone.
 
 Checked with the real Claude, on a made-up product whose prototype shows only the normal way:
 
@@ -329,13 +336,16 @@ Checked without Claude:
 
 - 31 faults that I put in on purpose. The failure program found its 14 and the Builder's hidden
   tests their 17, and neither reported anything on the good version.
-- The starter failing on purpose in Chrome, Firefox and Safari's engine, and in Chrome also at phone
-  size: 52 of 52 tries were fine each time. The two products that the Builder made: 105 of 105 and
-  102 of 102 on a computer, and the first one also at phone size.
+- The starter failing on purpose in Chrome: 57 of 57 tries were fine. In Firefox and Safari's
+  engine, and at phone size, it was 52 of 52, before "no internet" was added. The two products that
+  the Builder made: 105 of 105 and 102 of 102 on a computer, and the first one also at phone size.
 - Its list with 100,000 entries, beside another company with just as many: the server answers in 0.4
   seconds or less. The result of a search is on the screen 0.8 seconds after the last letter. Nothing
   of the other company shows up.
-- "Get starter fixes" on local copies of the five apps: all their page tests and server tests pass.
+- "Get starter fixes" on the real older starters: they get every fix. On 94 copies, each changed in
+  another place: all of them still compile, no address is answered twice and none is missing. GitHub
+  now also tries it on the five real apps with each change of the starters, and runs their tests.
+- The same on local copies of the five apps: all their page tests and server tests pass.
   What they give to a browser stays the same, except that the style sheets of the one-page apps get
   rules that no page uses.
 
@@ -350,6 +360,12 @@ Not checked, or known to be weak:
 - PropertyOS and smart-queue have no program that takes pictures or makes pages fail. Agents see
   their screens only if you attach pictures to the request.
 - "Renew the screens", a new look for a whole app that exists, was never tried.
+- "Get starter fixes" reads the code without a compiler, so it can be wrong. The app's own tests
+  decide. An app with pages of its own usually keeps the old look as a whole, and the new parts lie
+  ready. For Android apps there are no such rules: each file is only merged by itself.
+- Smaller things that the reviewers found are repaired next, each in a small change of its own: a
+  colour in a prototype that names a file, a picture tour that stops early without a word, pictures
+  that are older than the last small fix, and three of our own checks that miss something.
 - "Forgot password" needs a mail server, so nobody has tried it.
 - There is no part yet to choose one of very many, such as one of 2,000 people. Planned for step 9a.
 - On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the
