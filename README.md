@@ -136,6 +136,10 @@ Open any document of a run in the app and choose **Download as Word**. The file 
 python -m factory --records <folder> design-documents <run> --out <folder>
 ```
 
+In the app, the request's page has them too: **Download all as Word**, or one at a time. A request that was designed before the factory wrote such documents offers **Write the documents** there, or write `/documents` on its issue. That works for an approver, when the request waits at a gate or is finished. If its tasks were planned already, what the documents add is listed as not built.
+
+Each addition has a number, such as B1. The Task Planner gives every number one place: a task, the release or a person. The Builder reports on it, and the Verifier proves it.
+
 The contents have no page numbers until you right-click them in Word and choose **Update field**.
 
 ## Watching the app itself
