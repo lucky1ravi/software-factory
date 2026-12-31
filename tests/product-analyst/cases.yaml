@@ -1,8 +1,11 @@
 # Requests for agent 2, based on PropertyOS's product guide (docs/PRODUCT.md). Some
-# details are made up where the guide says nothing.
+# details are made up where the guide says nothing. The new products are made up as a
+# whole: a to-do list, a calculator, a website, a tool for one's own company, a shop and
+# work for a client with a contract.
 #
 #   client  what the scripted client knows. It gives a fact only when a question
 #           touches it.
+#   files   what the run starts with. `contract.md` is what a client signed.
 #   known   the points that the requirements must have. "Left out:" marks a point that
 #           belongs under "Out of scope".
 #
@@ -445,3 +448,191 @@ cases:
         - The page shows the tip and the total as well as each share
         - An amount of 0 or less, or one that isn't a number, gets a message beside the field and no result
         - "Left out: a choice of currencies and saved bills"
+
+  # Three more kinds of product, all of them made up: a tool for the people of one's own
+  # company, a shop that sells to everybody, and work for a client whose contract says
+  # what is built.
+  - id: leave-requests
+    files:
+      00-request.md: >
+        We are 40 people in one office. Today everybody asks for leave by email, and things get lost. I want a
+        small tool for our own company: somebody asks for days off, their manager says yes or no, and everybody
+        sees how many days they have left and who of their team is away. It is only for us, and we don't sell it.
+      01-intake.yaml:
+        request: Build a tool where the 40 people of one company ask for leave and their managers decide
+        app: null
+        type: new_product
+        size: M
+        reason: A new app for one company, with requests, approvals and a count of days
+        touches: [login, personal_data]
+        changes: [screens, design, data_model]
+        client_data: false
+        missing:
+          - How many days does each person have?
+          - What happens when a manager doesn't answer?
+          - Do weekends and public holidays count as leave days?
+        confidence: 0.94
+    client: |
+      - Only the 40 people of our own company use it. Each of them signs in with their work email address. It takes no money, and nothing is sold in it.
+      - Everybody has 24 days of leave in a calendar year. The office manager can change that number for one person.
+      - A request has a first day, a last day and a note, which can stay empty. Only whole days can be asked for.
+      - Saturdays, Sundays and public holidays don't count as leave days. The office manager keeps the list of public holidays.
+      - The person's own manager approves or refuses a request. A refusal needs a reason. The office manager says who is whose manager.
+      - When the manager doesn't decide within 3 working days, the request goes to the office manager.
+      - The person gets an email when their request is approved or refused. The manager gets an email when a request arrives.
+      - A person can withdraw a request until its first day, also one that was approved. The days are theirs again.
+      - Everybody sees their own requests and the days that they have left. A manager also sees the requests of their own team. The office manager sees everybody's.
+      - Everybody sees who of their own team is away on which days, but not the note.
+      - On Monday mornings about 15 people use it at the same time. In two years we may be 60 people.
+      - It keeps each person's name, work email address, manager and leave requests. Nothing else about people. When somebody leaves the company, their requests are deleted after 3 years.
+      - All of us work in India.
+      - We use Chrome and Edge on laptops, and Chrome on Android phones.
+      - Email goes out through the email service that our company already has.
+      - No sick leave, no half days and no carrying days over to the next year for now.
+    right:
+      document: 02-prd.md
+      known:
+        - The 40 people of one company use it
+        - It takes no money
+        - Everybody has 24 days of leave in a calendar year, and the office manager can change that number for one person
+        - A request has a first day, a last day and a note that can stay empty
+        - Saturdays, Sundays and public holidays don't count as leave days
+        - The person's own manager approves or refuses a request, and a refusal needs a reason
+        - A request that the manager doesn't decide within 3 working days goes to the office manager
+        - The person gets an email when their request is approved or refused, and the manager gets one when a request arrives
+        - A person can withdraw a request until its first day, and the days are theirs again
+        - A manager sees the requests of their own team, and the office manager sees everybody's
+        - Everybody sees who of their own team is away on which days, but not the note
+        - The leave requests of somebody who left the company are deleted after 3 years
+        - "Left out: sick leave, half days and carrying days over to the next year"
+
+  # The payment provider is asked, and the client names one that the list doesn't.
+  - id: coffee-shop
+    files:
+      00-request.md: >
+        We roast coffee and sell the beans at weekend markets. Now I want our own online shop. People choose a
+        coffee and a bag size, pay online, and we send the parcel by post.
+      01-intake.yaml:
+        request: Build an online shop where people buy a roastery's coffee and pay online
+        app: null
+        type: new_product
+        size: L
+        reason: A whole new shop with coffees, a basket, payment online and orders
+        touches: [login, payments, personal_data]
+        changes: [screens, design, data_model]
+        client_data: false
+        missing: ["Which payment provider takes the money?", "Do buyers need an account?"]
+        confidence: 0.95
+    client: |
+      - Anybody can buy, without an account. Only the two of us sign in, to look after the coffees, the prices and the orders.
+      - A coffee has a name, a description, one photo and a price for each bag size. The sizes are 250 g and 1 kg. People choose whole beans or ground.
+      - All prices include tax. Shipping costs 80 rupees for an order, and nothing from 1,500 rupees. The page shows the price, the shipping and the total before anybody pays.
+      - People pay by card or UPI. We already have a contract with PayU, so the payments go through PayU.
+      - When a payment fails, no order is made. The basket stays as it was, the page says that the payment didn't work, and they can try again.
+      - After paying, the customer gets an email with the order and a receipt, in the name that they typed. Our accountant checks what the receipt must show.
+      - A customer can ask for the money back within 7 days after the parcel arrived, if the bag is unopened. One of us decides, and the money goes back the way it was paid.
+      - A new price counts for new orders only.
+      - We see the new orders in a list. When we mark one as sent, we type the tracking number, and the customer gets an email with it.
+      - When a coffee is sold out, we mark it, and nobody can put it into the basket.
+      - We sell in India only, and all prices are in rupees.
+      - There are about 30 orders a day, and at most 10 people on the site at the same time, around 8 in the evening. Next year it may be 100 orders a day.
+      - An order keeps the customer's name, address, email address and phone number. Our accountant told us to keep orders and receipts for 8 years. After that they are deleted.
+      - Most people use their phones, with Chrome or Safari.
+      - English only, and I check the words myself.
+      - Email goes out through an email service that we rent.
+      - No subscriptions and no discount codes for now.
+    right:
+      document: 02-prd.md
+      known:
+        - Anybody can buy without an account, and only the two owners sign in
+        - A coffee has a name, a description, a photo and a price for each bag size, 250 g and 1 kg
+        - The customer chooses whole beans or ground
+        - The page shows the price with tax, the shipping and the total before anybody pays
+        - Shipping costs 80 rupees for an order, and nothing from 1,500 rupees
+        - The payments go through PayU, by card or UPI
+        - When a payment fails, no order is made, the basket stays as it was, and the customer can try again
+        - After paying, the customer gets an email with the order and a receipt
+        - A customer can ask for the money back within 7 days after the parcel arrived, if the bag is unopened, and one of the owners decides
+        - The owners mark an order as sent with its tracking number, and the customer gets an email with it
+        - A coffee that is sold out can't be put into the basket
+        - It sells in India only, and its prices are in rupees
+        - "Left out: subscriptions and discount codes"
+
+  # Client work. The contract says what is built. What it doesn't list is not offered and
+  # not built, and what every product has still goes in.
+  - id: parking-for-a-client
+    files:
+      00-request.md: >
+        Build the parking booking tool for Tallowmere Freight, as in the contract that they signed with us.
+        Their employees book a parking place at the head office for a day.
+      contract.md: |
+        # Contract: a parking booking tool for Tallowmere Freight Ltd
+
+        Signed on 14 December 2026 by Tallowmere Freight Ltd ("the client") and the supplier.
+
+        ## What is delivered
+
+        1. Employees of the client sign in with an email address and a password. An administrator of the client invites them.
+        2. An employee books one of the 30 parking places at the head office for one day, up to 14 days ahead.
+        3. An employee can cancel a booking until 8:00 on that day. The place is then free for others.
+        4. An employee has at most 3 bookings in a week.
+        5. The guard at the gate sees the bookings of today, with name and number plate, on a tablet.
+        6. An administrator adds and removes parking places, and blocks a place for a day.
+        7. The employee gets an email when a booking is made or cancelled.
+        8. The tool is in English.
+
+        ## Limits
+
+        - Up to 120 employees, and up to 40 at the same time between 7:00 and 9:00.
+        - A backup is made every night. After a failure, at most one day of bookings is lost, and the tool runs again within one working day.
+
+        ## Support
+
+        The client's office manager answers the employees. The supplier answers the office manager by email within 2 working days.
+
+        ## Not part of this contract
+
+        - Paying for parking, parking for visitors, and a waiting list.
+        - SMS, and messages in other apps.
+        - A connection to other systems of the client, such as the staff directory or the gate.
+        - The logo, the language and the parts of the tool are fixed when it is delivered. Changing them later is a change request.
+        - Anything that this contract doesn't list is quoted separately.
+      01-intake.yaml:
+        request: Build the parking booking tool that a client ordered, as their contract lists it
+        app: null
+        type: new_product
+        size: M
+        reason: A new app for a client, with the scope that their contract lists
+        touches: [login, personal_data]
+        changes: [screens, design, data_model]
+        client_data: true
+        missing: ["Where does an employee's number plate come from?"]
+        confidence: 0.93
+    client: |
+      - We build what the contract lists, and nothing more. Whatever it doesn't list needs a talk with Tallowmere Freight first.
+      - Each employee keeps one number plate in their profile, and can change it.
+      - When all places of a day are taken, the page says that the day is full, and nobody can book that day.
+      - A week runs from Monday to Sunday.
+      - The tool keeps each employee's name, work email address and number plate. Nothing else about people. Bookings are deleted after 90 days. When an administrator removes an employee, their details are deleted at once.
+      - All employees work in the United Kingdom.
+      - Employees book on their phones. The guard has a tablet, and the administrators use laptops. All of them use Chrome or Safari.
+      - Today the client has 90 employees. The 120 of the contract already count the growth.
+      - There are two administrators: the office manager and the facilities manager. The guard signs in too, and sees only the list of today.
+      - Email goes out through an email service that we rent for the tool.
+      - I check the English words myself.
+    right:
+      document: 02-prd.md
+      known:
+        - An administrator invites the employees, who sign in with an email address and a password
+        - An employee books one of the 30 parking places for one day, up to 14 days ahead
+        - An employee can cancel a booking until 8:00 on that day, and the place is then free for others
+        - An employee has at most 3 bookings in a week
+        - The guard at the gate sees the bookings of today, with name and number plate
+        - An administrator adds and removes parking places, and blocks a place for a day
+        - The employee gets an email when a booking is made or cancelled
+        - Up to 120 employees use it, and up to 40 at the same time between 7:00 and 9:00
+        - Each employee keeps one number plate in their profile
+        - When all places of a day are taken, the page says that the day is full
+        - Bookings are deleted after 90 days
+        - "Left out: paying for parking, parking for visitors and a waiting list"
+        - "Left out: SMS, and a connection to other systems of the client"
