@@ -2,15 +2,10 @@
 
 ## Issues
 
-### 1. Suggestion: On a phone, the list of failed messages doesn't show the email
-- Screen: messages
-- Problem: The cards on a phone show only the name. Two users can have the same name (there are two called Rohan Shetty), and for a failed email the address is what the owner wants to see. The table on a laptop shows it.
-- Fix: Put the email on a line of its own below the name, as the cards in Users and Payments do.
-
-### 2. Suggestion: The empty box at the bottom of a new Overview has no heading on a laptop
-- Screen: overview-new
-- Problem: Every other box has its heading, and on a phone this one says "Latest payments". On a laptop it is missing.
-- Fix: Show the heading "Latest payments" on a laptop too.
+### 1. Suggestion: On a phone, Settings doesn't show that there are more groups
+- Screen: settings
+- Problem: The row of groups ends exactly after "Daily messages", so nothing shows that "Privacy", "Invoices" and "Your profile" follow when you swipe.
+- Fix: On a phone, let the next group show halfway at the edge, or fade the edge out, so that people see that the row goes on.
 
 ## Marks
 
@@ -28,7 +23,7 @@
 | forgot | 4 | Simple and complete |
 | new-password | 4 | The rule stands at the field and the effect is said before |
 | privacy-notice | 4 | Easy to read; purposes, reasons and times are in a clear table |
-| tasks | 4 | Adding, views and search on top; "Coming up" helps to plan the day |
+| tasks | 4 | Adding, views and search on top; "Coming up" now says whose shared task it is |
 | tasks-none | 4 | Says how to begin, with the box right above |
 | tasks-offline | 4 | One short message says what works and what doesn't |
 | tasks-changed | 4 | Says for each change what was kept |
@@ -36,11 +31,11 @@
 | tasks-unread | 4 | Calm, says that nothing is lost, and offers to try again |
 | tasks-full | 4 | "See done tasks" and "See plans" are the two right ways out |
 | tasks-ringing | 4 | Impossible to miss, with the right two buttons |
-| task | 4 | State, dates and people at a glance, all changeable in place; "Also coming up" leads on to the next tasks |
+| task | 4 | State, dates and people at a glance, all changeable in place |
 | task-share | 4 | The three modes are explained where they are chosen |
 | task-edit | 4 | Short form in a sensible order |
 | task-delete | 4 | Says exactly what happens to the others |
-| task-offline | 4 | Sharing is now switched off and says "Needs internet"; the rest goes on |
+| task-offline | 4 | Sharing is switched off and says "Needs internet"; the rest goes on |
 | shared | 4 | Owner, state and what I may do are easy to scan |
 | shared-none | 4 | Says what will be here |
 | shared-task | 4 | What I may do is plain to see |
@@ -50,6 +45,7 @@
 | reminders | 4 | Ways, device, number and limits are well grouped |
 | reminders-no-number | 4 | Says at each way what is missing |
 | reminders-blocked | 4 | Says how to allow them again |
+| reminders-off | 4 | Says that nothing rings here and how to change that |
 | reminders-free | 4 | SMS and WhatsApp are off, with the reason and a way to the plans |
 | reminders-no-texts | 4 | Nothing is left that isn't offered |
 | plan | 4 | Own plan, use, comparison and payments in a good order |
@@ -70,7 +66,7 @@
 | admin-sign-in | 4 | A page of its own, clearly different from the users' page |
 | admin-forgot | 4 | Simple and complete |
 | overview | 5 | Key figures that lead to their pages, charts with periods, and what needs the owner |
-| overview-new | 4 | Each empty part says what will come |
+| overview-new | 4 | Each empty part has its heading and says what will come |
 | users | 4 | Views, search, filters, sorting and selection; real cards on a phone |
 | user | 4 | Most important facts first, then plan, actions and use |
 | user-payments | 4 | Easy to scan, with filters |
@@ -84,7 +80,7 @@
 | coupons | 4 | Good views; code, state, what it gives and its use are quick to read |
 | coupons-new | 4 | The choices explain themselves |
 | coupon | 4 | Use, end and money taken off first, then who used it |
-| messages | 4 | The reason in plain words, with filters by way and kind |
+| messages | 4 | The reason in plain words, with filters; a phone now shows the email too |
 | messages-none | 4 | Good news, said shortly |
 | notices | 4 | Text, day and number of people, with search |
 | notices-new | 4 | One field with the count, and the number of people it reaches |
