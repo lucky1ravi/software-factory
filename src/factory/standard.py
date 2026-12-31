@@ -8,6 +8,10 @@ say for which products it counts.
 The Product Analyst settles the list for each new product. The brief says what kind of
 product it is and which question asks what. In the requirements, every point that counts
 is built, waits for later, or doesn't apply, with the reason. A gap is refused here.
+
+The Product Planner settles it once for a product that is built in modules: its plan
+gives every point to one module, and a module's own run settles only that share. For an
+app that exists, the same table says what the app has and what it lacks.
 """
 
 from __future__ import annotations
@@ -16,6 +20,7 @@ import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from factory.documents import (
     ACCEPTS,
@@ -23,6 +28,7 @@ from factory.documents import (
     ATTACHED,
     POINT,
     PRD,
+    REQUEST,
     SPOKEN,
     STANDARD,
     WRITTEN,
@@ -229,18 +235,27 @@ def built_in(standard: Standard, prd: str) -> set[str]:
 
 
 def brief_problems(
-    standard: Standard, brief: str, questions: int, folder: Path, name: str
+    standard: Standard,
+    brief: str,
+    questions: int,
+    folder: Path,
+    name: str,
+    share: Collection[str] | None = None,
 ) -> list[str]:
     """What the first questions for a new product leave open.
 
     The kind of product is asked or was said. So is every point that counts for it and
-    that the person decides. What is "always" goes in without a question.
+    that the person decides. What is "always" goes in without a question. With a
+    `share`, the run builds one module of a planned product, and only these points
+    are its own.
     """
     words, problems = _kind(standard, brief, name, folder, questions)
     if words is None:
         return problems
     known = {point.number: point for point in standard.points}
     counting = {point.number for point in standard.for_product(words)}
+    must = counting if share is None else set(share)
+    counting |= must
     seen: set[str] = set()
     for row in table_rows(part(readable(brief), POINTS) or ""):
         numbers = POINT.findall(row[0]) if len(row) == 2 else []
@@ -262,22 +277,29 @@ def brief_problems(
     waiting = [
         point.number
         for point in standard.points
-        if point.number in counting - seen and point.kind != ALWAYS
+        if point.number in must - seen and point.kind != ALWAYS
     ]
     if waiting:
         problems.append(
-            f"{name}: the person decides these points of {IN_A_RUN}, and they count "
-            f"for this product: {_named(waiting)}. Ask each one, or name the file that "
-            f'settles it, in a row under "## {POINTS}", such as: | S-12 | Question 4 |'
+            f"{name}: the person decides these points of {IN_A_RUN}, and they "
+            f"{_why_these(share)}: {_named(waiting)}. Ask each one, or name the file "
+            f'that settles it, in a row under "## {POINTS}", such as: '
+            "| S-12 | Question 4 |"
         )
     return problems
 
 
-def prd_problems(standard: Standard, prd: str, folder: Path) -> list[str]:
+def prd_problems(
+    standard: Standard,
+    prd: str,
+    folder: Path,
+    share: Collection[str] | None = None,
+) -> list[str]:
     """What the requirements of a new product leave unsettled.
 
     Every point that counts is met by a requirement, or has a row that says why not:
-    it waits for later, doesn't apply, or the person took it out.
+    it waits for later, doesn't apply, or the person took it out. With a `share`, the
+    run builds one module of a planned product, and only these points must be settled.
     """
     words, problems = _kind(standard, prd, PRD, folder, None)
     known = {point.number: point for point in standard.points}
@@ -286,6 +308,10 @@ def prd_problems(standard: Standard, prd: str, folder: Path) -> list[str]:
         if words is None
         else {point.number for point in standard.for_product(words)}
     )
+    must: set[str] = set()
+    if counting is not None:
+        must = counting if share is None else set(share)
+        counting = counting | must
     built: dict[str, str] = {}
     for item in requirements(prd):
         if any(not POINT.search(line) for line in STANDARD.findall(item.body)):
@@ -333,10 +359,10 @@ def prd_problems(standard: Standard, prd: str, folder: Path) -> list[str]:
             settled.add(number)
     if counting is None:
         return problems
-    open_ = [number for number in known if number in counting - settled - set(built)]
+    open_ = [number for number in known if number in must - settled - set(built)]
     if open_:
         problems.append(
-            f"{PRD}: these points of {IN_A_RUN} count for this product and aren't "
+            f"{PRD}: these points of {IN_A_RUN} {_why_these(share)} and aren't "
             f"settled: {_named(open_)}. For each one, write a requirement with the "
             f'line "- Standard: {open_[0]}", or a row under "## {POINTS}" that says '
             "why not."
@@ -345,12 +371,20 @@ def prd_problems(standard: Standard, prd: str, folder: Path) -> list[str]:
 
 
 def _kind(
-    standard: Standard, text: str, name: str, folder: Path, questions: int | None
+    standard: Standard,
+    text: str,
+    name: str,
+    folder: Path,
+    questions: int | None,
+    *,
+    may_assume: bool = False,
 ) -> tuple[frozenset[str] | None, list[str]]:
     """The words that describe this product, and what is wrong with their table.
 
     In the brief a row may name the question that asks it. The requirements need the
     words of a person. Without the table nobody knows which points count: None.
+    The plan of a whole product `may_assume` what nobody said: its author asks only
+    what changes the cut, and the person reads these rows before they approve.
     """
     wanted = [word for word in standard.words if word != EVERY]
     rows = list(table_rows(part(readable(text), KIND) or ""))
@@ -378,7 +412,13 @@ def _kind(
             problems.append(f'{where} must start with "Yes" or "No".')
         else:
             answers[word] = said_so[1].casefold() == "yes"
-        if questions is None:
+        yes = said_so[1].casefold() == "yes" if said_so else None
+        planned = _as_planned(where, word, yes, row[2], folder)
+        if planned is not None:
+            problems += [planned] if planned else []
+        elif may_assume and _ASSUMED.fullmatch(row[2].strip()):
+            pass
+        elif questions is None:
             why = _unasked(where, folder, row[2])
             why = _proof(where, folder, row[2]) if why is None else why
             problems += [why] if why else []
@@ -449,6 +489,290 @@ def _row(
         return unasked
     missing = _proof(where, folder, source)
     return f"{missing} If nobody was asked, ask now." if missing else ""
+
+
+# The plan of a whole product. It settles the list once: every point that counts gets
+# one home. A module brings it, the app that exists has it already, or a reason says
+# why nothing does.
+_BRINGS = re.compile(r"(?:missing\b\W*)?(M\d+)\b", re.IGNORECASE)
+_MISSING = re.compile(r"missing\b", re.IGNORECASE)
+_HAS = re.compile(r"has it\b", re.IGNORECASE)
+_OWN_WAY = re.compile(r"its own way\b\W*(.*)", re.I | re.S)
+_CANT_TELL = re.compile(r"can(?:['\u2019]t|not| not) tell\b\W*(.*)", re.I | re.S)
+# What finished work on the app did. With the code map, it shows what an app has.
+_EARLIER_WORK = "earlier-work.md"
+_HOMES = (
+    'a module such as M2, "Has it", "Missing: M2", "Its own way:", "Can\'t tell:", '
+    '"Later", "Doesn\'t apply:" or "Taken out"'
+)
+
+
+def plan_rows(plan: str) -> list[list[str]] | None:
+    """The rows under "Standard" in the plan of a whole product. None without that part.
+
+    A report on an app has a small table for each area. So every table counts, and the
+    line before a line of dashes is a table's head.
+    """
+    text = part(readable(plan), POINTS)
+    if text is None:
+        return None
+    lines = [_cells(line) for line in text.splitlines() if line.strip().startswith("|")]
+    ruled = [not "".join(cells).strip("-: ") for cells in lines]
+    return [
+        cells
+        for at, cells in enumerate(lines)
+        if not ruled[at] and not (at + 1 < len(lines) and ruled[at + 1])
+    ]
+
+
+def homes(plan: str) -> dict[str, str] | None:
+    """The module that a plan gives each point to. Empty where no module brings it.
+
+    None when the plan settles no list, as every plan from before the list.
+    """
+    rows = plan_rows(plan)
+    if rows is None:
+        return None
+    found: dict[str, str] = {}
+    for cells in rows:
+        brings = _BRINGS.match(cells[1]) if len(cells) > 1 else None
+        for number in POINT.findall(cells[0]):
+            found.setdefault(number, brings[1].upper() if brings else "")
+    return found
+
+
+def module_of(request: str, apps: Collection[str] = ()) -> str:
+    """The module that a run builds, from the title of its request. Empty if none.
+
+    A module's request begins with the app's name and the module's number, such as
+    "Bench Tracker M3: candidates", or with the number alone. `milestones.py` and the
+    list of modules on the screen know a module's run by the same rule.
+    """
+    title = request.split("\n", 1)[0].lstrip("# ").strip()
+    for app in sorted(apps, key=len, reverse=True):
+        if found := re.match(rf"{re.escape(app)}\s+(M\d+)\b", title, re.IGNORECASE):
+            return found[1].upper()
+    found = re.match(r"(M\d+)\b", title, re.IGNORECASE)
+    return found[1].upper() if found else ""
+
+
+def share_of(folder: Path, apps: Collection[str] = ()) -> frozenset[str] | None:
+    """The points that count in this run because an approved plan says so.
+
+    The plan of a whole product gives every point to one module. A run that builds one
+    of its modules settles that module's share and nothing else, whether the app
+    exists or not. None for every other run: a new product settles the whole list, and
+    a change to an app nothing.
+    """
+    plan, request = folder / _PLAN, folder / REQUEST
+    if not plan.is_file() or not request.is_file():
+        return None
+    given = homes(plan.read_text(encoding="utf-8"))
+    module = module_of(request.read_text(encoding="utf-8"), apps)
+    if given is None or not module:
+        return None
+    return frozenset(number for number, home in given.items() if home == module)
+
+
+def plan_problems(
+    standard: Standard,
+    plan: str,
+    modules: Mapping[str, Mapping[str, Any]],
+    folder: Path,
+    name: str,
+    listed: str,
+) -> list[str]:
+    """What the plan of a whole product leaves unsettled about the list.
+
+    `name` is the plan's file, and `listed` the file with its `modules`. Every point
+    that counts has one home, and each module lists the points that it brings.
+    """
+    words, problems = _kind(standard, plan, name, folder, None, may_assume=True)
+    rows = plan_rows(plan)
+    if not rows:
+        problems.append(
+            f'{name} needs a table under "## {POINTS}": a row for every point of '
+            f"{IN_A_RUN} that counts for this product, with the module that brings it, "
+            "or why none does."
+        )
+    if words is None or not rows:
+        return problems
+    known = {point.number: point for point in standard.points}
+    counting = {point.number for point in standard.for_product(words)}
+    given: dict[str, set[str]] = {}
+    seen: set[str] = set()
+    for cells in rows:
+        numbers = POINT.findall(cells[0])
+        if not numbers or len(cells) < 2:
+            problems.append(
+                f'{name}: every row under "## {POINTS}" starts with a point, such as '
+                "S-13, and then says where it is settled."
+            )
+            continue
+        for number in numbers:
+            where = f'{name}: {number} under "## {POINTS}"'
+            if number in seen:
+                problems.append(f"{where} has two rows.")
+            elif why := _misplaced(number, known, counting):
+                problems.append(f'{name}: "## {POINTS}" names {why}')
+            else:
+                proof = cells[2] if len(cells) > 2 else ""
+                why, module = _home(known[number], where, cells[1], proof, folder)
+                if module and module not in modules:
+                    why = f"{where} names {module}, which isn't a module in {listed}."
+                elif module:
+                    given.setdefault(module, set()).add(number)
+                problems += [why] if why else []
+            seen.add(number)
+    if open_ := [number for number in known if number in counting - seen]:
+        problems.append(
+            f"{name}: these points of {IN_A_RUN} count for this product and have no "
+            f'row under "## {POINTS}": {_named(open_)}. Give each one to a module, or '
+            "say why no module brings it."
+        )
+    for module, entry in modules.items():
+        problems += _share(str(module), entry, given, known, name, listed)
+    return problems
+
+
+def _home(
+    point: Point, where: str, how: str, proof: str, folder: Path
+) -> tuple[str, str]:
+    """What is wrong with the home of a point, if anything, and the module named."""
+    if brings := _BRINGS.match(how):
+        return "", brings[1].upper()
+    wrong = ""
+    if _MISSING.match(how):
+        wrong = (
+            f'{where} says "Missing" and names no module. Name the module that adds '
+            'it, such as "Missing: M4", so that it can be sent as a request.'
+        )
+    elif _HAS.match(how):
+        wrong = _shown(where, folder, proof)
+    elif own := _OWN_WAY.match(how):
+        wrong = _shown(where, folder, proof)
+        if len(own[1].split()) < _FEWEST_WORDS:
+            wrong = (
+                f'{where}: "Its own way" needs what the app does instead, such as '
+                '"Its own way: people sign in with the account of their company".'
+            )
+    elif unknown := _CANT_TELL.match(how):
+        if len(unknown[1].split()) < _FEWEST_WORDS:
+            wrong = (
+                f'{where}: "Can\'t tell" needs what somebody would have to look at, '
+                "such as \"Can't tell: the map doesn't say how a session ends\"."
+            )
+    elif _NOT_NEEDED.match(how):
+        wrong = _no_reason(where, how)
+    elif _TAKEN_OUT.match(how):
+        # Only the person can take out what belongs to every product.
+        wrong = _proof(where, folder, proof, own=True)
+    elif not _LATER.match(how):
+        shown = " ".join(how.split())
+        shown = shown if len(shown) <= _MOST_SHOWN else f"{shown[:_MOST_SHOWN]}..."
+        wrong = f'{where} says "{shown}". It needs one of: {_HOMES}.'
+    elif point.kind == ALWAYS:
+        wrong = (
+            f"{where} can't wait for later: it belongs to every product like this "
+            'one. Give it to a module. Only the person can take it out: "Taken out", '
+            "with the file and their own words in the third cell."
+        )
+    return wrong, ""
+
+
+def _shown(where: str, folder: Path, cell: str) -> str:
+    """Why a cell such as `code-map.md, "exact words"` shows nothing, if so.
+
+    What an app has is shown by its map, by what finished work did, or by a person's
+    own words. A guess is no proof, so the words are looked up.
+    """
+    found = quotes("Source", f"- Source: {cell.strip()}")
+    if not found:
+        return (
+            f"{where} needs the file and the exact words that show it, in the third "
+            'cell, such as: code-map.md, "exact words". If nothing shows it, write '
+            '"Can\'t tell:" and what somebody would have to look at.'
+        )
+    name, words = found[0]
+    path = folder / name
+    attached = ATTACHED.fullmatch(name)
+    known = SPOKEN.fullmatch(name) or attached or name == _EARLIER_WORK
+    if not known or not path.is_file() or is_linked_page(path):
+        return f"{where} names {name}, which isn't a file that shows what the app has."
+    if attached and path.suffix not in WRITTEN:
+        return ""
+    if not said(words, path.read_text(encoding="utf-8")):
+        return f'{where}: "{words}" isn\'t in {name}. Copy the words exactly.'
+    return ""
+
+
+def _share(
+    module: str,
+    entry: Mapping[str, Any],
+    given: Mapping[str, Collection[str]],
+    known: Mapping[str, Point],
+    name: str,
+    listed: str,
+) -> list[str]:
+    """Where a module's own list of points and the plan's table say different things."""
+    named = entry.get("standard") or []
+    if not isinstance(named, list) or any(str(one) not in known for one in named):
+        return [
+            f"{listed}: {module} needs a list of points of {IN_A_RUN} under "
+            '"standard", such as [S-13, S-14], or no such line.'
+        ]
+    wanted, has = set(given.get(module, ())), {str(one) for one in named}
+    table = f'the table under "## {POINTS}" in {name}'
+    problems = []
+    if lacks := [number for number in known if number in wanted - has]:
+        problems.append(
+            f'{listed}: {module} must list {_named(lacks)} under "standard", because '
+            f"{table} gives them to it."
+        )
+    if extra := [number for number in known if number in has - wanted]:
+        problems.append(
+            f'{listed}: {module} lists {_named(extra)} under "standard", but {table} '
+            "doesn't give them to it."
+        )
+    return problems
+
+
+def _as_planned(
+    where: str, word: str, yes: bool | None, cell: str, folder: Path
+) -> str | None:
+    """For a cell that names only the approved plan: what is wrong with that, if so.
+
+    A module takes the kind of product from the plan of the whole product, which a
+    person approved. None for any other cell.
+    """
+    if cell.strip() != _PLAN:
+        return None
+    path = folder / _PLAN
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    planned = {
+        row[0].casefold(): found[1].casefold() == "yes"
+        for row in table_rows(part(readable(text), KIND) or "")
+        if len(row) > 1 and (found := _YES_OR_NO.match(row[1]))
+    }
+    if word not in planned:
+        return (
+            f'{where} names {_PLAN}, which has no row for "{word}" under "## {KIND}". '
+            "Name the file and the exact words that say it."
+        )
+    if yes is not None and planned[word] != yes:
+        return (
+            f"{where} says otherwise than the approved plan. The plan decides which "
+            "module brings what, so keep its word. If the person wants it otherwise "
+            "now, say in your summary that the plan needs another look."
+        )
+    return ""
+
+
+def _why_these(share: Collection[str] | None) -> str:
+    """Why a run has to settle the points that a message names."""
+    if share is None:
+        return "count for this product"
+    return f"are this module's share in {_PLAN}"
 
 
 def assumed(standard: Standard, prd: str) -> list[str]:

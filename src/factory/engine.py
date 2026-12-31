@@ -63,6 +63,8 @@ REQUEST_FILE = "00-request.md"
 # Where a run with several apps keeps each app's files.
 APPS_FOLDER = "apps"
 PRODUCT_PLAN = "product-plan.md"
+# The route of a request that says "Plan first".
+PLAN_DUTY = "plan"
 # Files that are about one app. A step for one app never sees the joined ones.
 OWN_GUIDES = (
     "code-map.md",
@@ -214,6 +216,17 @@ class Engine:
         if known and self.records.memory(known.name).is_file():
             plan = self.records.memory(known.name).read_text(encoding="utf-8")
             guides["product-plan.md"] = plan
+        if duty == PLAN_DUTY:
+            # A plan settles what every product has for the whole product. Like a
+            # request, it keeps the list that it started with.
+            guides |= {
+                path.name: path.read_text("utf-8")
+                for path in self.workflow.shared
+                if path.name == IN_A_RUN
+            }
+            # With the map, what finished work did shows what the app has today.
+            if known and (done := earlier.work(self.records, known.name)):
+                guides[EARLIER_WORK] = done
         route = list(self.workflow.routes[duty])
         state = self._open(run_id, route, {**guides, **files}, by, "a duty")
         state.type, state.app = duty, app

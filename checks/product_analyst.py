@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from pathlib import Path
 
 import yaml
 
+from factory import creating
 from factory.checks import CheckInput, Finding
 from factory.documents import (
     ACCEPTS,
     ANSWERS,
     ATTACHED,
     PRD,
+    REQUEST,
     SPOKEN,
     WRITTEN,
     Requirement,
@@ -42,6 +44,7 @@ from factory.standard import (
     built_in,
     prd_problems,
     read_standard,
+    share_of,
 )
 
 BRIEF = "02-brief.md"
@@ -84,6 +87,7 @@ VAGUE = re.compile(
 
 def check(given: CheckInput) -> list[Finding]:
     """Find problems in what the Product Analyst hands over."""
+    apps = _apps(given)
     match given.answer["status"]:
         case "needs_answer":
             questions = len(given.answer.get("questions") or [])
@@ -91,21 +95,33 @@ def check(given: CheckInput) -> list[Finding]:
                 [
                     *_brief(given.files, questions),
                     *_topics(given.files, questions),
-                    *_asked(given.files, questions),
+                    *_asked(given.files, questions, apps),
                 ]
             )
         case "done":
             problems = _fixes(
                 [
                     *_brief(given.files, 0),
-                    *_prd(given.files),
+                    *_prd(given.files, apps),
                     *_targets(given.files),
-                    *_settled(given.files),
+                    *_settled(given.files, apps),
                     *_every_source(given.files),
                 ]
             )
-            return problems or _notes(given.files)
+            return problems or _notes(given.files, apps)
     return []
+
+
+def _apps(given: CheckInput) -> tuple[str, ...]:
+    """The names that the title of a module's request can begin with.
+
+    The apps that the factory knows, and the new one that this request asks for.
+    """
+    request = given.files / REQUEST
+    text = request.read_text(encoding="utf-8") if request.is_file() else ""
+    wanted = creating.in_request(text)
+    names = [app.name for app in given.apps]
+    return (*names, *([wanted.name] if wanted else []))
 
 
 def _fixes(problems: Iterable[str]) -> list[Finding]:
@@ -129,7 +145,7 @@ def _every_source(folder: Path) -> Iterator[str]:
             )
 
 
-def _notes(folder: Path) -> list[Finding]:
+def _notes(folder: Path, apps: Collection[str] = ()) -> list[Finding]:
     """The targets, and everything that nobody said, for a person to check."""
     prd = (folder / PRD).read_text(encoding="utf-8")
     goals = [
@@ -137,7 +153,7 @@ def _notes(folder: Path) -> list[Finding]:
         + (" Assumed: nobody said this." if row.assumed else "")
         for row in targets(prd)
     ]
-    standard = _list(folder)
+    standard = _list(folder, apps)
     about_the_list = assumed(standard, prd) if standard else []
     open_rules = [f"{ASSUMPTION}{line}" for line in assumptions(prd) + about_the_list]
     open_rules += [
@@ -155,30 +171,35 @@ def _is_new(folder: Path) -> bool:
     return isinstance(form, dict) and form.get("type") == "new_product"
 
 
-def _list(folder: Path) -> Standard | None:
+def _list(folder: Path, apps: Collection[str] = ()) -> Standard | None:
     """What every product has, as this run got it at its start.
 
     Only a new product settles the whole list. An existing app gets nothing by itself.
+    A module of a planned product settles the share that the approved plan gives to
+    it, whether its app exists or not, and nothing if the plan gives it none.
     """
-    path = folder / IN_A_RUN
-    return read_standard(path) if path.is_file() and _is_new(folder) else None
+    path, share = folder / IN_A_RUN, share_of(folder, apps)
+    wanted = _is_new(folder) if share is None else bool(share)
+    return read_standard(path) if path.is_file() and wanted else None
 
 
-def _asked(folder: Path, questions: int) -> Iterator[str]:
+def _asked(folder: Path, questions: int, apps: Collection[str] = ()) -> Iterator[str]:
     """For a new product, the person decides its kind and what hangs on it."""
-    standard, path = _list(folder), folder / BRIEF
+    standard, path = _list(folder, apps), folder / BRIEF
     # Later questions are about the answers. What they leave open shows in the end.
     if standard is None or not path.is_file() or (folder / ANSWERS).is_file():
         return
     text = path.read_text(encoding="utf-8")
-    yield from brief_problems(standard, text, questions, folder, BRIEF)
+    share = share_of(folder, apps)
+    yield from brief_problems(standard, text, questions, folder, BRIEF, share)
 
 
-def _settled(folder: Path) -> Iterator[str]:
+def _settled(folder: Path, apps: Collection[str] = ()) -> Iterator[str]:
     """For a new product, no point of the list is passed over without a word."""
-    standard, path = _list(folder), folder / PRD
+    standard, path = _list(folder, apps), folder / PRD
     if standard is not None and path.is_file():
-        yield from prd_problems(standard, path.read_text(encoding="utf-8"), folder)
+        text = path.read_text(encoding="utf-8")
+        yield from prd_problems(standard, text, folder, share_of(folder, apps))
 
 
 def _topics(folder: Path, questions: int) -> Iterator[str]:
@@ -301,7 +322,7 @@ def _brief(folder: Path, questions: int) -> Iterator[str]:
         )
 
 
-def _prd(folder: Path) -> Iterator[str]:
+def _prd(folder: Path, apps: Collection[str] = ()) -> Iterator[str]:
     path = folder / PRD
     if not path.is_file():
         yield f"{PRD} is missing."
@@ -318,7 +339,7 @@ def _prd(folder: Path) -> Iterator[str]:
     for name, count in Counter(item.name for item in found).items():
         if count > 1:
             yield f"{name} is used {count} times. Every requirement needs its own ID."
-    standard = _list(folder)
+    standard = _list(folder, apps)
     # What every product has needs no person who asked for it.
     own = built_in(standard, text) if standard else set()
     for item in found:

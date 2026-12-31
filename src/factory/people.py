@@ -30,6 +30,7 @@ from factory.state import Approval, RunState, WaitKind
 
 ACCEPT_ALL = {"", "ok", "okay", "yes"}
 ANALYST = "product-analyst"
+PLANNER = "product-planner"
 APPROVER, BACKUP = "approver", "backup"
 
 # A job on GitHub lasts six hours at most. The five-hour limit always fits.
@@ -289,13 +290,14 @@ class People:
     def _give_the_list(self, state: RunState, agent: str) -> None:
         """Give a run from before the list of what every product has.
 
-        Only the analyst settles the list. So a run keeps what it started with, until
-        a person sends its requirements back.
+        The analyst settles the list for one request, and the planner for a whole
+        product. So a run keeps what it started with, until a person sends its
+        requirements or its plan back.
         """
         folder = self.records.folder(state.run_id)
         for path in self.workflow.shared:
             new = path.name == IN_A_RUN and not (folder / path.name).is_file()
-            if new and agent == ANALYST:
+            if new and agent in (ANALYST, PLANNER):
                 shutil.copyfile(path, folder / path.name)
 
     def _usual(self, state: RunState, gate: str) -> str:
