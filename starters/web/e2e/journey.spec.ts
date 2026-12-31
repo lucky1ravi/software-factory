@@ -56,8 +56,10 @@ test("the first admin signs in, adds a person and switches them off again", asyn
   await expect(page.getByRole("heading", { name: "Save your recovery codes" })).toBeVisible();
   await accessible(page, "recovery codes");
   await page.getByRole("button", { name: "I have saved them" }).click();
-  await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
-  await accessible(page, "home");
+  // Every product has a first page of its own, so only the frame around it is known here.
+  await expect(page.getByRole("button", { name: /^Account of/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await accessible(page, "first page");
 
   await page.getByRole("button", { name: "Notifications, 0 new" }).click();
   await expect(page.getByRole("dialog").getByText("Nothing yet")).toBeVisible();

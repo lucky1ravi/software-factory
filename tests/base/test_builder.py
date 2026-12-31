@@ -410,7 +410,7 @@ def test_a_case_with_a_server_is_judged_on_both_sides(tmp_path: Path) -> None:
     cases, _, shop = cli.open_new_app(REPO, wanted, (), tmp_path / "out")
     [case] = cases.cases
     points = case.right["known"]
-    assert cases.app == "Stockroom" and len(points) == len(set(points)) == 29
+    assert cases.app == "Stockroom" and len(points) == len(set(points)) == 31
     assert "ofTwoAtTheSameMomentOneGetsTheItem" in points
     assert "saves once after a double click" in points
     # As in a real run, the app looks like the prototype before the agent starts.
