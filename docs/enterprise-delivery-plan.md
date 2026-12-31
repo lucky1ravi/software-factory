@@ -23,7 +23,7 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 1 | Ask before assuming | 2 | **Done** | |
 | 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
 | 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Done**, merged on 31 December | |
-| 4 | The product standard | 2, 3 | Plan approved | Everything after it hangs on what a product must have |
+| 4 | The product standard | 2, 3 | **In hand** since 31 December: the list is a draft, and a program reads it | Everything after it hangs on what a product must have |
 | 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
 | 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
@@ -226,7 +226,9 @@ step.
 
 # Step 4. The product standard
 
-Agents: 2, 3. State: plan approved.
+Agents: 2, 3. State: **in hand** since 31 December, in small tasks. The list is a draft that waits
+for your review, and a program reads it. No agent uses it yet. The state of each task is in
+`docs/backlog.md`.
 
 **Plan approved on 30 December.** `screens.md` says what every screen has. Nothing says what every
 **product** has. The analyst is even told to move what is "only added because other products have

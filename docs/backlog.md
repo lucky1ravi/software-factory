@@ -14,6 +14,7 @@ Last updated: 31 December 2026.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
+| Review the draft of the product standard: 60 points, area by area | No agent uses the list before your yes. You get a page for it, which starts with the 8 points that need your judgement |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
 
@@ -392,6 +393,49 @@ Not checked, or known to be weak:
 - There is no part yet to choose one of very many, such as one of 2,000 people. Planned for step 9a.
 - On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the
   screen.
+
+## The product standard (step 4): in hand since 31 December
+
+What every product has without anyone asking, such as a way back for a forgotten password. Seven
+small tasks, each pushed on its own:
+
+| Task | State |
+| --- | --- |
+| 1. The list itself | A draft, **waits for your review** |
+| 2. A program that reads the list | Done |
+| 3. The Product Analyst settles every point, and a program refuses gaps | Not started |
+| 4. The Spec Critic checks the reasons | Not started |
+| 5. The other agents and the Product Planner get the settled list | Not started |
+| 6. Gate 1 shows one sentence and the points that need you | Not started |
+| 7. Tests with the real Claude on six kinds of product, and "Compare with the standard" | Not started |
+
+What is there:
+
+- `.factory/product-standard.md` is a draft with 60 points in 12 areas. 33 go in by themselves, 14
+  are offered and 13 are asked. Its first line says that it is a draft. No agent reads it, so no
+  run and no existing app changes yet.
+- `src/factory/standard.py` reads it and says which points count for a product. A calculator gets
+  4, a to-do list with sign-in and messages 34, a product for customer companies that sells 58.
+- A product for customer companies, for one's own company or for everybody always has people who
+  sign in. The list says so, and the program adds those points by itself, so nobody can forget
+  them.
+- A list with a mistake is refused, with the number of the point: a number or a sentence twice, an
+  unknown kind, a word for products that the list doesn't have, a row that can't be read. A word
+  with a slip of the pen stops the program too. Without this, points would silently be gone.
+- Tests keep the list in order: no sentence of it stands in `screens.md`, `situations.md` or a
+  pack too, every asked point is a question, and the pack that it points to has those numbers.
+
+Checked: 31 tests of the program and the list, with the style and type checks. The review page was
+tried in Chrome at computer and phone size: 36 of 36 checks.
+
+Open:
+
+- You haven't reviewed the list. Kinds and wording may still change, and nothing is built on it
+  before that.
+- No lawyer or accountant has read the points about law and tax.
+- Four areas have plainer names in the list than in the plan, such as "Who may do what" for
+  "Roles". Your review decides which names stay.
+- The review page isn't part of the factory. It is a single file for this one review.
 
 ## A gate is reviewed one thing at a time: built on 29 December
 

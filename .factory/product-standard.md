@@ -14,17 +14,19 @@ Each point has a number, such as S-12. It is one of three kinds:
 
 A point counts only for the products named beside it:
 
-| Word | The product |
-| --- | --- |
-| every | whatever it is |
-| accounts | people sign in |
-| company | is for the person's own company |
-| customers | serves several customer companies |
-| public | is open to everybody who wants to join |
-| sells | takes money |
-| messages | sends email, SMS or the like |
-| files | takes files from people |
-| services | uses services of others |
+| Word | The product | Always with |
+| --- | --- | --- |
+| every | whatever it is | |
+| accounts | people sign in | |
+| company | is for the people of the person's own company, who work in it together | accounts |
+| customers | serves several customer companies | accounts |
+| public | is open to everybody who wants to join | accounts |
+| sells | takes money | |
+| messages | sends email, SMS or the like | |
+| files | takes files from people | |
+| services | uses services of others | |
+
+One word of a point is enough for it to count. Some words bring another along: whoever works for a company, or joins by themselves, signs in. So such a product has accounts too, and nobody has to remember that.
 
 When a point doesn't count, one line says why ("No accounts: one person, on one device").
 
