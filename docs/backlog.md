@@ -267,8 +267,28 @@ pages, "Sign out" as a menu item, no sign-in for users, shared tasks mixed with 
 - A new agent, the Design Reviewer, gives each page a mark and sends weak ones back.
 - A run that still waits at Gate 1 gets all this when its prototype is built again.
 
-Checked on your computer: the parts' own example passes every check of the program, and the code
-tests that can run there pass. Not checked yet: everything with the real Claude.
+You looked at the new to-do prototype on 31 December: "its good enough now".
+
+Checked with the real Claude, on requests made up for tests:
+
+- To-do list (80 pages) and ratings for an app that exists (79 pages): about 1.5 hours and US$48
+  each. A letting agency's website, a new product (40 pages): 50 minutes and US$19, after the last
+  corrections. I looked at a picture of every laptop page of all three.
+- The Spec Critic found 14 of 14 planted faults in requirements and 8 of 8 in prototypes, and
+  reported nothing wrongly.
+- The Product Analyst found 94% of the points and invented nothing. The first try counted 8 of the
+  standard parts as invented, because the test's judge did not know that you want them. The judge
+  was corrected and the whole test done again.
+
+Known weak points:
+
+- The to-do prototype says that a renewal is cancelled although there is no internet. The agent now
+  has a rule about this. The letting website, built after it, refuses such actions and says so.
+- The to-do prototype rearranged the bell, a ready-made part. For new products this is now
+  forbidden. The letting website left the bell alone, but still rearranged its tables on a phone, so
+  the finished product may look a little different there.
+- Nobody has tried a prototype on a real phone, only at the size of one.
+- Request 254 itself has not been built again. That starts when you send it back at Gate 1.
 
 ## The prototype's screens in finished apps (step 3): under way, not merged yet
 
