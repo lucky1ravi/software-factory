@@ -323,6 +323,9 @@ prototype doesn't show.
 - When the browser that takes the pictures stops early, it says so, and what it found by then is kept.
   One page that doesn't open no longer hides the others. After a small fix, the next run also sees
   the newest pictures of the app, not those of the last big change.
+- Four of our own checks were too easy to pass. A hidden test that never ran counted as passed. One
+  row "Every page" was enough where each page needs its own. A box of the browser was only noticed in
+  some files. And a check on GitHub could wait for a folder that no longer exists.
 
 Checked with the real Claude, on a made-up product whose prototype shows only the normal way:
 
@@ -370,8 +373,6 @@ Not checked, or known to be weak:
 - "Get starter fixes" reads the code without a compiler, so it can be wrong. The app's own tests
   decide. An app with pages of its own usually keeps the old look as a whole, and the new parts lie
   ready. For Android apps there are no such rules: each file is only merged by itself.
-- Three of our own checks miss something, as the reviewers found. They are repaired next, in a small
-  change of its own.
 - "Forgot password" needs a mail server, so nobody has tried it.
 - There is no part yet to choose one of very many, such as one of 2,000 people. Planned for step 9a.
 - On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 import stand_in_claude as stand_in
@@ -14,7 +15,7 @@ from factory import cli, known_apps
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import TestResult, TestRun
-from factory.config import load_factory
+from factory.config import App, load_factory
 from factory.errors import ConfigError
 from factory.written_tests import score_written
 
@@ -188,7 +189,16 @@ def test_what_the_prototype_does_not_show_is_said(folder: Path) -> None:
         (screen("if (confirm('Sure?')) remove();"), "opens a box of the browser"),
         (screen("window.alert('Saved')"), "opens a box of the browser"),
         (screen(".k-btn {}", name="frontend/src/kit/kit.css"), "products share it"),
+        (screen("if (globalThis.confirm(text)) go();"), "opens a box of the browser"),
+        (
+            screen("if (confirm(`Delete ${n}?`)) go();", name="src/useDelete.ts"),
+            "opens a box of the browser",
+        ),
         (screen("dialog.confirm(row); onConfirm(row);"), None),
+        # Functions of the app's own that are only called like the browser's.
+        (screen("const confirm = async () => {", "<Do onClick={confirm()} />"), None),
+        (screen("const { ask, confirm } = useAsk();", "confirm('Sure?');"), None),
+        (screen("  confirm(id: string) {", name="src/bookings.ts"), None),
         (screen("<Confirm title='Sure?' />"), None),
     ],
 )
@@ -429,6 +439,49 @@ def test_a_case_with_a_server_is_judged_on_both_sides(tmp_path: Path) -> None:
         "backend/src/test/java/com/wissen/product/acceptance/JudgeEquipmentTest.java",
         "frontend/src/acceptance/judge-equipment.test.tsx",
     ]
+
+
+SERVER = "ofTwoAtTheSameMomentOneGetsTheItem"
+SCREEN = "saves once after a double click"
+
+
+@pytest.mark.parametrize(
+    ("passed", "failed", "skipped", "code", "missing"),
+    [
+        ([SERVER, SCREEN], [], [], 0, []),
+        # The server's tests don't compile, and those of the screens pass.
+        ([SCREEN], [], [], 1, [SERVER]),
+        ([SCREEN], [], [SERVER], 0, [SERVER]),
+        ([SERVER], [SCREEN], [], 1, [SCREEN]),
+        ([SERVER, SCREEN], [], [], 1, [""]),
+        ([], [], [], 1, [""]),
+    ],
+)
+def test_a_hidden_test_that_never_ran_is_no_point(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    passed: list[str],
+    failed: list[str],
+    skipped: list[str],
+    code: int,
+    missing: list[str],
+) -> None:
+    tests = (
+        *(TestResult(f"judge: {name}", "passed") for name in passed),
+        *(TestResult(f"judge: {name}", "failed", "no such item") for name in failed),
+        *(TestResult(f"judge: {name}", "skipped") for name in skipped),
+    )
+    run = TestRun(code, tests, "[ERROR] cannot find symbol")
+    order = SimpleNamespace(test="", locked=())
+    monkeypatch.setattr(known_apps, "code_order", lambda *_: order)
+    monkeypatch.setattr(known_apps, "set_up", lambda *_: None)
+    monkeypatch.setattr(known_apps, "run_tests", lambda *_: run)
+    (tmp_path / "app").mkdir()
+    workshop = known_apps.NewApp(cast(App, None), tmp_path / "app")
+    why = workshop.failed(FACTORY.agents[AGENT_9], [], tmp_path, [SERVER, SCREEN])
+    assert [name.removeprefix("judge: ") for name in why] == missing
+    said = "no such item" if failed else "cannot find symbol"
+    assert all(said in text for text in why.values())
 
 
 @pytest.mark.parametrize(

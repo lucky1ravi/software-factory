@@ -39,12 +39,17 @@ def named_steps() -> Iterator[Any]:
 STEPS = list(named_steps())
 
 
-@pytest.mark.parametrize("step", STEPS)
-def test_a_step_works_in_a_folder_that_exists(step: dict[str, Any]) -> None:
-    """Nothing else notices a folder that was moved until GitHub runs the step."""
-    folder = step.get("working-directory", ".")
-    if folder.startswith("starters"):
-        assert (REPO / folder).is_dir()
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
+def test_no_workflow_names_a_folder_that_was_moved(path: Path) -> None:
+    """Nothing else notices: a step fails late, and a check that waits never runs."""
+    text = path.read_text(encoding="utf-8")
+    works_in = re.findall(r"working-directory:\s*([^\s,}]+)", text)
+    assert [one for one in works_in if not (REPO / one).is_dir()] == []
+    # YAML reads the word "on" as true.
+    events = dict[Any, Any](load(path.name))[True]
+    waits = [event for event in events.values() if isinstance(event, dict)]
+    waits_for = [one for event in waits for one in event.get("paths", [])]
+    assert [one for one in waits_for if not any(REPO.glob(one))] == []
 
 
 def test_every_file_with_tests_runs_in_one_of_the_parts() -> None:

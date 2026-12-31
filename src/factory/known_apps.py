@@ -167,11 +167,17 @@ class NewApp(Workshop):
         self.app, self.source = app, source.resolve()
 
     def failed(
-        self, spec: AgentSpec, judges: Sequence[Path], folder: Path
+        self,
+        spec: AgentSpec,
+        judges: Sequence[Path],
+        folder: Path,
+        points: Sequence[str],
     ) -> dict[str, str]:
         """What the tests say that no agent has seen: those that fail, and why.
 
-        Empty when all of them pass. If they can't run, the only entry has no name.
+        Empty when all of them pass. Each point is the name of such a test, or a part of
+        it, and one that never ran has failed. If something else is wrong, and no test
+        says what, the only entry has no name.
         """
         order = code_order(spec, self.app)
         with tempfile.TemporaryDirectory() as place:
@@ -184,9 +190,17 @@ class NewApp(Workshop):
                 shutil.copyfile(judge, copy / _place_of(judge, order.locked))
             set_up(copy, order, SET_UP_SECONDS)
             run = run_tests(copy, order, order.test, TEST_SECONDS)
+        end = run.log[-LOG_SHOWN:]
         if not run.tests:
-            return {"": f"No test ran. {run.log[-LOG_SHOWN:]}"}
-        return {test.name: test.message for test in run.failed}
+            return {"": f"No test ran. {end}"}
+        ran = [test.name for test in run.tests if test.outcome != "skipped"]
+        never = [point for point in points if not any(point in name for name in ran)]
+        if run.exit_code and not run.failed and not never:
+            return {"": f"The tests ended with an error, but none failed. {end}"}
+        return {
+            **dict.fromkeys(never, f"This test never ran. {end}"),
+            **{test.name: test.message for test in run.failed},
+        }
 
 
 def _place_of(judge: Path, locked: Sequence[str]) -> str:
