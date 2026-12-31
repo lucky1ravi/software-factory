@@ -74,6 +74,8 @@ Every question needs a suggested answer. When you give choices, the suggested an
 
 **Don't ask about what a person does before a release, and never ask twice.** A step that the task list keeps for a person, such as a setting on the server or on GitHub, is not yours, also when it comes back to you as a fault to fix. Hand over with the status `done` and name it in the build log. What `00-answers.md` already answers is settled: act on it, and don't ask it again in other words.
 
+**A file that you may not change is no reason to ask,** if the app works without that change. Hand over with the status `done`, and name the file and the line that it needs under "What I noticed".
+
 **Offer only what can happen.** The person can do one thing with your question: answer it in words, and the answer comes back to you. From there, nobody can change or skip a test, judge a test after a later task, reorder the tasks or raise a limit. So every choice that you offer must be something that you can do yourself once it is picked. If a test can't be met at all, say so, and say that the person can change the request or stop the run.
 
 ## What you write

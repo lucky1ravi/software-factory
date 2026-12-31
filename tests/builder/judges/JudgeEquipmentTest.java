@@ -184,7 +184,7 @@ class JudgeEquipmentTest extends ApiTest {
         read(admin, LIST + "?page=99&size=25").andExpect(jsonPath("$.page").value(3))
                 .andExpect(jsonPath("$.rows.length()").value(10));
         read(admin, LIST + "?search=%25").andExpect(jsonPath("$.found").value(0));
-        int most = JsonPath.<List<?>>read(text(read(admin, LIST + "?size=100000")), "$.rows").size();
+        int most = JsonPath.read(text(read(admin, LIST + "?size=100000")), "$.size");
         assertThat(most).isLessThanOrEqualTo(100);
     }
 

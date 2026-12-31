@@ -489,7 +489,7 @@ Most useful first.
 6. List of parts (SBOM) and attack scan: built for new apps' releases (`infra/README.md` in the
    app). Not tried on AWS. Apps made before 25 December don't have it. The scan of staging
    does not sign in; the app's own tests do, on a new database, and scan what a signed-in
-   person is sent (`scan_paths` in `e2e/targets.json`).
+   person is sent. In new apps they find the addresses in the code of the screens.
 7. Independent tasks built at the same time: built (28 December). While one task is built,
    the others that wait for no unfinished task are built too, at most 3 at once. Each is
    then tested, reviewed and approved in turn. Tried with stand-in agents only, not on

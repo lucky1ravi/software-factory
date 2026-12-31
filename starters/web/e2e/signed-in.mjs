@@ -1,10 +1,13 @@
 // Signs in as the first admin of a product with a new database, and writes the plan by
-// which the weak-point scanner (ZAP) looks at what a signed-in person is sent. The
-// addresses are "scan_paths" in targets.json. Add the product's own lists and pages there.
+// which the weak-point scanner (ZAP) looks at what a signed-in person is sent. It finds the
+// addresses in the code of the screens. What it can't find there, such as an address that
+// needs a date, can be added by a person: "scan_paths" in targets.json.
 //
 // It chooses a new password and sets up the second factor, so it runs once per database.
 import { createHmac } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const targets = JSON.parse(readFileSync(new URL("./targets.json", import.meta.url), "utf8"));
 const base = process.env.BASE_URL ?? "http://localhost:8080";
@@ -54,6 +57,19 @@ function code(key) {
   return String((hash.readUInt32BE(start) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
+/** Every address of the server that stands in the code of the screens. */
+function namedByScreens() {
+  const folder = fileURLToPath(new URL("../frontend/src", import.meta.url));
+  const files = existsSync(folder) ? readdirSync(folder, { recursive: true }) : [];
+  const code = files
+    .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
+    .map((name) => readFileSync(join(folder, name), "utf8"))
+    .join("\n");
+  // Whole addresses only: one with an id in it is known when somebody opens the page.
+  const found = [...code.matchAll(/["'`](\/api\/[\w/.-]+)(?=["'`?])/g)].map(([, path]) => path);
+  return [...new Set(found)].filter((path) => !path.startsWith("/api/sign-")).sort();
+}
+
 await call("/api/sign-in/options");
 const { next } = await step("/api/sign-in", {
   email: process.env.E2E_EMAIL,
@@ -69,6 +85,13 @@ const paths = targets.scan_paths ?? ["/api/me"];
 for (const path of paths) {
   const response = await call(path);
   if (response.status !== 200) fail(`${path} answered ${response.status} to the signed-in admin.`);
+}
+// The screens only write to some of the others, or read them with more than the address.
+for (const path of namedByScreens().filter((one) => !paths.includes(one))) {
+  const { status } = await call(path);
+  if (status >= 500) fail(`${path} answered ${status} to the signed-in admin.`);
+  if (status === 200) paths.push(path);
+  else if (status !== 404 && status !== 405) console.log(`Not scanned: ${path} answered ${status}.`);
 }
 
 const session = [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
@@ -97,4 +120,4 @@ const plan = {
 };
 mkdirSync(folder, { recursive: true });
 writeFileSync(`${folder}/plan.yaml`, JSON.stringify(plan, null, 2));
-console.log(`Signed in. ${paths.length} addresses are ready to scan.`);
+console.log(`Signed in. ${paths.length} addresses are ready to scan: ${paths.join(", ")}`);
