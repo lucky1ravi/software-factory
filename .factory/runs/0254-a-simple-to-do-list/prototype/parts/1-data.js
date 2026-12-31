@@ -36,7 +36,7 @@ function historyOf(u, acts, bySelf, r) {
 function makeData(past = "") {
   const r = kit.random(23), now = Date.now(), used = {};
   const plans = [
-    { id: "free", name: "Free", price: 0, sms: 5, wa: 5, people: 3, tasks: 50, on: true, star: false },
+    { id: "free", name: "Free", price: 0, sms: 0, wa: 0, people: 3, tasks: 50, on: true, star: false },
     { id: "pro", name: "Pro", price: 99, sms: 10, wa: 10, people: 20, tasks: null, on: true, star: true },
     { id: "max", name: "Max", price: 199, sms: 25, wa: 25, people: 20, tasks: null, on: true, star: false },
     { id: "starter", name: "Starter", price: 49, sms: 5, wa: 5, people: 5, tasks: 200, on: false, star: false },
@@ -54,7 +54,7 @@ function makeData(past = "") {
     return { id: `u${i + 1}`, name, email, age: days, since: kit.day(-days, 10, r.int(0, 50)), photo: i === 0 || r.chance(0.4) ? kit.portrait(name) : "", blocked: i > 10 && r.chance(0.025), sub: null, phone: "", ways: { Notification: true, Email: true, SMS: false, WhatsApp: false }, daily: { SMS: null, WhatsApp: null }, sent: { SMS: 0, WhatsApp: 0 }, history: [], news: null };
   });
   const me = users[0];
-  Object.assign(me, { phone: "+91 98765 43210", ways: { Notification: true, Email: true, SMS: true, WhatsApp: false }, daily: { SMS: 8, WhatsApp: null }, sent: { SMS: 2, WhatsApp: 0 } });
+  Object.assign(me, { phone: "+91 98765 43210", ways: { Notification: true, Email: true, SMS: true, WhatsApp: false }, daily: { SMS: 8, WhatsApp: null }, sent: { SMS: past ? 0 : 2, WhatsApp: 0 } });
 
   /* Coupons: campaigns, and codes made for one person */
   const coupon = (code, kind, value, made, end, uses, more = {}) => ({ code, kind, value, plan: "", made: kit.day(made, 10), end: end === null ? null : kit.day(end, 23, 59), uses, on: true, usedBy: [], fill: 0, ...more });
@@ -66,6 +66,7 @@ function makeData(past = "") {
     ...Array.from({ length: 48 }, (_, i) => { const made = -r.int(3, 330), kind = r.pick(["percent", "percent", "days"]); return coupon(`${kind === "days" ? "SORRY" : "THANKS"}${r.int(1000, 9999)}`, kind, kind === "days" ? r.pick([7, 14, 30]) : 100, made, made + 60, 1, { plan: kind === "days" ? "pro" : "", fill: i % 3 ? 1 : 0, on: i % 17 !== 5 }); }),
   ].map((c, i) => ({ ...c, id: `c${i + 1}` }));
   const extra = {}, note = (u, at, what, kind) => (extra[u.id] ??= []).push({ at: +at, what, kind });
+  for (const [i, n] of [[0, 34], [17, 3], [33, 12]]) if (users[i].age > n) note(users[i], kit.day(-n, 19, 5), "Data downloaded", "Account");
   for (const c of coupons) for (let k = 0; k < c.fill; k++) {
     const u = users[r.int(10, users.length - 1)], from = Math.max(+c.made, +u.since + DAY), to = Math.min(c.end ? +c.end : now, now) - DAY;
     if (from >= to || c.usedBy.some((x) => x.email === u.email)) { if (c.uses === 1 || c.uses === 10) k -= r.chance(0.98) ? 1 : 0; continue; }
@@ -125,7 +126,15 @@ function makeData(past = "") {
   pay({ user: ended, plan: "Max", price: 199, amount: 199, at: awake(now - 26 * HOUR), state: "To refund", kind: "Late charge" });
   payments.sort((a, b) => a.at - b.at);
   let invoice = 0;
-  payments.forEach((p, i) => { p.id = `p${i + 1}`; p.invoice = p.state === "Failed" ? "" : `TD-${String(++invoice).padStart(4, "0")}`; });
+  // A failed payment and a late charge get no invoice, and use up no number.
+  payments.forEach((p, i) => { p.id = `p${i + 1}`; p.planId = plans.find((x) => x.name === p.plan).id; p.invoice = p.state === "Failed" || p.kind === "Late charge" ? "" : `TD-${String(++invoice).padStart(4, "0")}`; });
+  /* How many users there were 30 days ago, and on which plan. Kept as numbers only, so that a deleted account doesn't change them. */
+  const back = kit.day(-30, 23, 59), then = { users: 0, plans: {} };
+  for (const u of users) if (u.since <= back) {
+    const paid = payments.filter((p) => p.user === u && p.state !== "Failed" && p.kind !== "Late charge" && p.at <= back && monthsOn(p.at, 1) > back && !(p.refundAt && p.refundAt <= back && p.refund === p.amount)).at(-1);
+    const id = u.sub && u.sub.since <= back ? u.sub.plan : paid ? paid.planId : "free";
+    then.users += 1; then.plans[id] = (then.plans[id] || 0) + 1;
+  }
 
   /* Tasks */
   const tasks = [], add = (o) => { const t = { id: `t${tasks.length + 1}`, done: false, doneAt: null, due: null, timed: false, remind: null, people: [], archived: null, waiting: false, ...o }; tasks.push(t); return t; };
@@ -192,10 +201,13 @@ function makeData(past = "") {
 
   /* What failed to be sent in the last 30 days, and the notices to everyone */
   const WHY = { SMS: ["The SMS service did not answer for 1 hour", "The number can't be reached", "The number refuses service messages"], WhatsApp: ["This number has no WhatsApp", "The WhatsApp service did not answer for 1 hour"], Email: ["The mailbox is full", "The address doesn't accept mail", "The mail server did not answer for 1 hour"], Notification: ["The device no longer accepts notifications"] };
-  const failed = Array.from({ length: 83 }, () => { const way = r.pick(["SMS", "SMS", "WhatsApp", "WhatsApp", "Email", "Email", "Notification"]); return { user: users[r.int(1, users.length - 1)], way, kind: way === "Email" ? r.pick(["Reminder", "Task shared", "GST invoice", "Notice to all"]) : way === "Notification" ? r.pick(["Reminder", "Task shared"]) : "Reminder", reason: r.pick(WHY[way]), at: awake(now - (0.05 + r.next() * 28) * DAY) }; }).sort((a, b) => b.at - a.at).map((m, i) => ({ ...m, id: `m${i + 1}` }));
-  /* About a third have SMS or WhatsApp on, and everyone to whom such a message failed. */
+  const failed = Array.from({ length: 83 }, () => { const way = r.pick(["SMS", "SMS", "WhatsApp", "WhatsApp", "Email", "Email", "Notification"]), at = awake(now - (0.05 + r.next() * 28) * DAY);
+    // Only a paid plan has SMS and WhatsApp, so only there such a message can fail.
+    const pool = users.filter((u) => u !== me && !u.blocked && u.since < at && (way !== "SMS" && way !== "WhatsApp" || (u.sub && u.sub.since < at)));
+    return { user: r.pick(pool), way, kind: way === "Email" ? r.pick(["Reminder", "Task shared", "GST invoice", "Notice to all"]) : way === "Notification" ? r.pick(["Reminder", "Task shared"]) : "Reminder", reason: r.pick(WHY[way]), at }; }).sort((a, b) => b.at - a.at).map((m, i) => ({ ...m, id: `m${i + 1}` }));
+  /* Many who pay or once paid have SMS or WhatsApp on, and everyone to whom such a message failed. On Free nobody can switch them on. */
   const q = kit.random(71), textOn = (u, way) => { u.ways[way] = true; u.phone ||= `+91 90000 0${q.int(1000, 9999)}`; };
-  for (const u of users.slice(1)) if (q.chance(0.32)) { const sms = q.chance(0.55); textOn(u, sms ? "SMS" : "WhatsApp"); if (q.chance(0.4)) textOn(u, sms ? "WhatsApp" : "SMS"); if (q.chance(0.3)) u.daily = { SMS: q.int(1, 4), WhatsApp: q.int(1, 4) }; }
+  for (const u of users.slice(1)) if ((u.sub || payments.some((p) => p.user === u && p.state === "Paid")) && q.chance(0.65)) { const sms = q.chance(0.55); textOn(u, sms ? "SMS" : "WhatsApp"); if (q.chance(0.4)) textOn(u, sms ? "WhatsApp" : "SMS"); if (q.chance(0.3)) u.daily = { SMS: q.int(1, 4), WhatsApp: q.int(1, 4) }; }
   for (const m of failed) if (m.way === "SMS" || m.way === "WhatsApp") textOn(m.user, m.way);
   const says = ["The app will be unavailable on DATE from 01:00 to 02:00.", "You can now see all your GST invoices under Plan and payments.", "Happy Diwali! With DIWALI25 you get 25% off your next plan.", "WhatsApp reminders were late this morning. It is solved.", "Overdue tasks are now marked in red.", "The app was unavailable for 20 minutes today. Nothing was lost.", "Max now has 25 SMS and 25 WhatsApp reminders a day.", "Please check that your mobile number is still right.", "SMS reminders were late yesterday evening. It is solved.", "You can now share a task with up to 20 people on Pro.", "The privacy notice can now be read in Hindi too.", "Welcome to the app! Write to us if something doesn't work."];
   const notices = says.map((text, i) => { const at = i ? kit.day(-6 - i * 34, 11, 5) : new Date(now - 45 * HOUR); return { id: `n${i + 1}`, at, text: text.replace("DATE", kit.date(kit.day(3))), sent: users.filter((u) => u.since <= at).length }; });
@@ -210,8 +222,8 @@ function makeData(past = "") {
   ].sort((a, b) => b.at - a.at).map((n, i) => ({ ...n, seen: i > 3 }));
 
   return {
-    plans, users, me, coupons, payments: payments.reverse(), tasks, failed, notices, owner, ownerNews, last: tasks.length, invoice,
-    offered: { Notification: true, Email: true, SMS: true, WhatsApp: true }, start: { SMS: 5, WhatsApp: 5 }, contact: { name: "Meera Iyer", email: "privacy@example.com" }, gst: { seller: "To-do list", number: "29ABCDE1234F1Z5", rate: 18 },
+    then, unsure: false, fileAt: null, plans, users, me, coupons, payments: payments.reverse(), tasks, failed, notices, owner, ownerNews, last: tasks.length, invoice,
+    offered: { Notification: true, Email: true, SMS: true, WhatsApp: true }, start: { SMS: 5, WhatsApp: 5 }, contact: { name: "Meera Iyer", email: "privacy@example.com" }, rep: { name: "Lena Vogt", email: "eu-contact@example.com" }, gst: { seller: "To-do list", address: "12 Sample Street, Bengaluru 560001", number: "29ABCDE1234F1Z5", code: "998315", rate: 18 },
     offline: false, wait: [], permit: "ask", broken: false, failSave: false, draft: "", adding: false, picking: "", picks: new Set(), pickView: "", refused: [],closed: [], paying: null, planNote: null,
     doors: { person: { wrong: 0, until: 0 }, admin: { wrong: 0, until: 0 } }, doorNote: null, pending: null, sentTo: "asha.verma@example.com", mail: me.email, newMail: "", codes: { account: {}, number: { "+91 91234 56780": 5 } }, code: null,
   };
