@@ -239,14 +239,21 @@
    "app": null
   }
  ],
- "position": 5,
- "status": "working",
+ "position": 6,
+ "status": "waiting",
  "type": "new_product",
  "size": "M",
  "app": null,
  "client_work": false,
  "fresh_from": 25,
- "waiting": null,
+ "waiting": {
+  "kind": "gate",
+  "what": "gate-1",
+  "since": "2026-12-31T04:24:16+00:00",
+  "note": "",
+  "back_to": null,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -1958,15 +1965,30 @@
    "limit_usd": 2,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T04:24:16+00:00",
+   "usd": 2.479393,
+   "turns": 71,
+   "session": "81596757-48e1-459d-aed5-33335d24aad1",
+   "outcome": "passed",
    "problems": [],
-   "notes": [],
+   "notes": [
+    "Decision: {\"title\": \"Do free users get SMS and WhatsApp reminders?\", \"now\": \"In the sample plans, people on Free get up to 5 SMS and 5 WhatsApp reminders a day.\", \"why\": \"You pay for each of these messages, and free users bring in no money. The cost grows with every person who signs up. You said that you decide the plans yourself, and you can change this at any time.\", \"choices\": [{\"choice\": \"Keep 5 of each on Free\", \"means\": \"Free users can cost you money every day\", \"change\": \"\"}, {\"choice\": \"None on Free\", \"means\": \"Free users get notifications and email only; SMS and WhatsApp need a paid plan\", \"change\": \"Set the Free plan to 0 SMS and 0 WhatsApp reminders a day in the sample plans, and show this on the plan pages, in the reminder settings and wherever Free limits are named.\"}, {\"choice\": \"1 of each on Free\", \"means\": \"Free users can try them, at a lower cost to you\", \"change\": \"Set the Free plan to 1 SMS and 1 WhatsApp reminder a day in the sample plans, and show this on the plan pages, in the reminder settings and wherever Free limits are named.\"}], \"about\": [\"REQ-40\", \"REQ-24\"], \"screen\": \"plans\"}",
+    "Decision: {\"title\": \"Is GST inside the price or added to it?\", \"now\": \"Prices include 18% GST. Of a Max payment of \u20b9199, the invoice shows \u20b9168.64 for the plan and \u20b930.36 GST.\", \"why\": \"You asked for GST invoices, but nobody has decided this. It changes what you keep from each payment. The rate is a sample, and your accountant should confirm it.\", \"choices\": [{\"choice\": \"GST is inside the price\", \"means\": \"People pay exactly the price they see; you keep less\", \"change\": \"\"}, {\"choice\": \"GST is added to the price\", \"means\": \"You keep the full price; people pay more than the plan's price, and see the total before paying\", \"change\": \"Treat plan prices as without GST. Show 'plus GST' beside each price, and show the GST and the total before payment, for moves and renewals, and on the invoice. Take a coupon off the price before GST is added.\"}], \"about\": [\"REQ-40\", \"REQ-42\", \"REQ-46\"], \"screen\": \"settings-invoices\"}",
+    "Decision: {\"title\": \"What happens when you refund an earlier month?\", \"now\": \"Only a full refund of the current month's payment moves the person to Free. After a refund of an earlier month the plan goes on. The money total goes down in the month of the refund.\", \"why\": \"You said that this had no clear rule, and the builder chose one. It decides whether someone keeps a paid plan after you give money back, and what your monthly totals say.\", \"choices\": [{\"choice\": \"Keep this rule\", \"means\": \"Someone who paid for this month keeps the plan; past totals never change\", \"change\": \"\"}, {\"choice\": \"Any full refund ends the plan\", \"means\": \"The person moves to Free at once, even if this month is paid, and the renewal stops\", \"change\": \"A full refund of any plan payment, also of an earlier month, moves the user to Free at once and cancels the renewal. Late charges and part refunds stay as they are. Update the texts on the payment page.\"}, {\"choice\": \"Lower the month of the payment\", \"means\": \"The plan rule stays; totals of past months can change later\", \"change\": \"A refund lowers the money total of the month in which the payment was made, not of the month of the refund. Update the totals, the chart and the texts on the payment page. The rule for plans stays.\"}], \"about\": [\"REQ-45\", \"REQ-33\"], \"screen\": \"payment\"}",
+    "Decision: {\"title\": \"How do people get a copy of their data?\", \"now\": \"They write to the privacy contact, and the app promises an answer within one month. There is no download button.\", \"why\": \"You chose to follow Europe's GDPR too. Each request is work by hand for your contact, and the promise has a time limit. A lawyer should confirm whether this is enough.\", \"choices\": [{\"choice\": \"By writing to the contact\", \"means\": \"Nothing more to build; someone must answer each request in time\", \"change\": \"\"}, {\"choice\": \"A download button in the profile\", \"means\": \"People get their copy themselves; other requests still go to the contact\", \"change\": \"Add a button 'Download my data' to the page 'Your data' in the profile. It asks for the password and gives a file with the person's profile, own tasks, sharing, settings, plan, payments and history. Other requests still go to the privacy contact.\"}], \"about\": [\"REQ-26\", \"REQ-27\"], \"screen\": \"profile-data\"}",
+    "Theme: {\"title\": \"Accounts and signing in\", \"about\": \"Creating an account, passwords, your own sign-in, the profile and deleting an account.\", \"requirements\": [\"REQ-1\", \"REQ-2\", \"REQ-3\", \"REQ-4\", \"REQ-27\", \"REQ-28\", \"REQ-32\"]}",
+    "Theme: {\"title\": \"Tasks and dates\", \"about\": \"The list, adding tasks, due dates, and working without internet or on several devices.\", \"requirements\": [\"REQ-5\", \"REQ-6\", \"REQ-10\", \"REQ-11\", \"REQ-29\", \"REQ-30\"]}",
+    "Theme: {\"title\": \"Sharing\", \"about\": \"Who can be added, what they may do, and what happens when sharing ends.\", \"requirements\": [\"REQ-12\", \"REQ-13\", \"REQ-15\", \"REQ-16\", \"REQ-17\"]}",
+    "Theme: {\"title\": \"Reminders\", \"about\": \"When and how reminders are sent, phone numbers and daily limits.\", \"requirements\": [\"REQ-18\", \"REQ-19\", \"REQ-20\", \"REQ-21\", \"REQ-22\", \"REQ-23\", \"REQ-24\", \"REQ-49\"]}",
+    "Theme: {\"title\": \"Plans and payments\", \"about\": \"Plan limits, buying, renewing, missed payments, refunds and invoices.\", \"requirements\": [\"REQ-40\", \"REQ-41\", \"REQ-42\", \"REQ-43\", \"REQ-44\", \"REQ-45\", \"REQ-46\", \"REQ-50\"]}",
+    "Theme: {\"title\": \"Coupons\", \"about\": \"Making coupons, and what they do to a price.\", \"requirements\": [\"REQ-47\", \"REQ-48\"]}",
+    "Theme: {\"title\": \"Running the app\", \"about\": \"Your totals, looking up and managing users, notices and failed messages.\", \"requirements\": [\"REQ-33\", \"REQ-34\", \"REQ-35\", \"REQ-36\", \"REQ-37\", \"REQ-38\", \"REQ-39\", \"REQ-51\", \"REQ-52\"]}",
+    "Theme: {\"title\": \"Privacy\", \"about\": \"The privacy contact and what the privacy notice says.\", \"requirements\": [\"REQ-25\", \"REQ-26\"]}"
+   ],
    "left": [],
-   "files": {},
+   "files": {
+    "04-prototype-review.md": "02624eb71553e11d6146327a321042653a2b746b4ba58d8a898f488c676dcea5"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -2089,6 +2111,11 @@
    "at": "2026-12-31T02:18:49+00:00",
    "by": "control program",
    "what": "the Design Reviewer looks at the prototype too"
+  },
+  {
+   "at": "2026-12-31T04:24:16+00:00",
+   "by": "control program",
+   "what": "waits: gate gate-1"
   }
  ],
  "pulls": {},
