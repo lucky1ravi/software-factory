@@ -40,7 +40,7 @@ Read all files. Then design, before you write a page. Take your time here: this 
 
 There is no limit on the number of screens. A real product with an owner's side usually needs 25 to 50 entries with its states. A small change to an app needs only what it touches, and the pages around it.
 
-You may add what makes a page complete, such as a filter, a column, a key figure, a chart or "Undo". Don't add a new ability that nobody asked for, and above all nothing that costs money, collects more personal data or sends messages. Only the name and photo in a person's own profile are always allowed, because `screens.md` wants them. Where a page needs more than the requirements say, write one line under "What I chose".
+You may add what makes a page complete, such as a filter, a column, a key figure, a chart or "Undo". Don't add a new ability that nobody asked for, and above all nothing that costs money, collects more personal data or sends messages. Only the name and photo in a person's own profile are always allowed, because `screens.md` wants them. If the requirements keep no photo of people, in their own words or under "Out of scope", the profile shows the first letters of the name and offers nothing to upload: `kit.photo` with `none: true`. Where a page needs more than the requirements say, write one line under "What I chose".
 
 ## Build it
 

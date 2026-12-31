@@ -164,6 +164,8 @@ def test_whoever_signs_in_has_a_profile_with_a_photo(tmp_path: Path) -> None:
     found = findings(tmp_path, prd=MEMBERS, screens=[*SCREENS, DOOR])
     assert len(found) == 1
     assert '"Gym member" signs in, but has no profile' in found[0]
+    # A person may keep no photos of people, so the way out is named too.
+    assert "`none: true` shows the first letters" in found[0]
     # An app that exists already keeps the account pages that it has.
     (tmp_path / "brand.md").touch()
     assert checked(tmp_path) == []

@@ -141,7 +141,9 @@ const kit = (() => {
     return `<button type="button" class="${m.class || (m.title ? "k-btn" : "k-round")}" data-kit="menu" data-id="${esc(m.id)}" aria-haspopup="menu" aria-expanded="${open}"${at({ "aria-label": m.label, "data-part": m.part })}>${m.html || `${m.icon || !m.title ? icon(m.icon || "more") : ""}${m.title ? esc(m.title) + icon("down", 15) : ""}`}</button>`;
   }
   // A person's photo, with the buttons to change it. A chosen picture stays in this browser.
-  const photo = (p) => `<div class="k-photo" data-part="photo">${face(p.name, "xl", p.photo)}<div><b>${esc(p.title || "Your photo")}</b><p>${esc(p.text || "Others see it beside your name. JPG or PNG, up to 5 MB.")}</p><div class="k-acts"><label class="k-btn small">${icon("camera", 17)}${p.photo ? "Change photo" : "Upload a photo"}<input type="file" class="k-hide" accept="image/png,image/jpeg,image/webp" data-kit-photo="${esc(p.do)}"></label>${p.photo ? button({ title: "Remove", icon: "trash", small: true, look: "quiet", do: p.do, arg: "" }) : ""}</div></div></div>`;
+  // With `none`, the product keeps no photos: the first letters of the name, and no buttons.
+  const photo = (p) => p.none ? `<div class="k-photo" data-part="photo">${face(p.name, "xl")}<div><b>${esc(p.title || p.name)}</b>${p.text ? `<p>${esc(p.text)}</p>` : ""}</div></div>`
+    : `<div class="k-photo" data-part="photo">${face(p.name, "xl", p.photo)}<div><b>${esc(p.title || "Your photo")}</b><p>${esc(p.text || "Others see it beside your name. JPG or PNG, up to 5 MB.")}</p><div class="k-acts"><label class="k-btn small">${icon("camera", 17)}${p.photo ? "Change photo" : "Upload a photo"}<input type="file" class="k-hide" accept="image/png,image/jpeg,image/webp" data-kit-photo="${esc(p.do)}"></label>${p.photo ? button({ title: "Remove", icon: "trash", small: true, look: "quiet", do: p.do, arg: "" }) : ""}</div></div></div>`;
   function upload(file, name) {
     const no = (text) => { toast(text, { icon: "warning" }); draw(); };
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return no("This file isn't a picture. Choose a JPG or PNG.");

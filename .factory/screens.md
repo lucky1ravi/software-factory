@@ -20,7 +20,7 @@ These parts are never "too much". Whatever is new and touches money, personal da
 ## The person's own profile
 
 - Everyone with an account has a profile, first in the account menu. It holds the photo, the name, the email, and what this product keeps about the person anyway, such as the phone number where it sends them SMS, or their language where it has several. The profile is no reason to keep more about people. Password and devices that are signed in are there too, or right beside it.
-- A photo can be uploaded, changed and removed. It is never required: without one, the first letters of the name stand in its place. Before the upload it says which files work and how large they may be.
+- A photo can be uploaded, changed and removed. It is never required: without one, the first letters of the name stand in its place. Before the upload it says which files work and how large they may be. If the requirements keep no photo of people, the first letters stand there and nothing can be uploaded.
 - People are shown to each other by photo and name, with the email below, not by an email address alone. That counts at the top right, in lists, on the page of one person, and where things are shared.
 - The profile says who sees the photo and the name. Both go when the account is deleted.
 
