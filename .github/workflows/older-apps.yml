@@ -1,0 +1,72 @@
+# Would "Get starter fixes" still work for the apps that exist? Each one is updated here
+# the way that button does it, and then its own tests run. Nothing is sent to the apps.
+name: Older apps
+
+on:
+  pull_request:
+    paths:
+      - starters/web/**
+      - starters/page/**
+      - src/factory/new_app.py
+      - src/factory/starter_*.py
+      - .github/workflows/older-apps.yml
+
+permissions: { contents: read }
+
+jobs:
+  apps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { names: "${{ steps.list.outputs.names }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: list
+        run: |
+          names=$(yq -o=json -I=0 '[.apps[] | select(.starter == "web" or .starter == "page") | .name]' .factory/apps.yaml)
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: apps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { app: "${{ fromJSON(needs.apps.outputs.names) }}" }
+    env: { APP: "${{ matrix.app }}", PYTHONPATH: src }
+    steps:
+      # With the history, which holds the starters as the apps last took them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements.txt
+      - id: app
+        run: .venv/bin/python -m factory starter-app --app "$APP" --outputs "$GITHUB_OUTPUT"
+      - name: Get the app
+        run: git clone --quiet --branch "$BASE" "https://github.com/$REPO.git" "$RUNNER_TEMP/app"
+        env:
+          REPO: ${{ steps.app.outputs.repo }}
+          BASE: ${{ steps.app.outputs.base }}
+      - name: Give it the starter's fixes
+        run: .venv/bin/python -m factory starter-update --app "$APP" --copy "$RUNNER_TEMP/app" --outputs "$GITHUB_OUTPUT"
+      - name: Test and build its screens
+        run: |
+          cd "$RUNNER_TEMP/app/frontend"
+          npm ci --no-audit --no-fund && npm test && npm run build
+      - name: Test its server, and photograph every screen
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          cd "$RUNNER_TEMP/app"
+          [ -d backend ] || exit 0
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          mvn -q -B -f backend/pom.xml verify
+          npm ci --prefix e2e --no-audit --no-fund
+          export SCREENS_DIR="$RUNNER_TEMP/screens" CHROMIUM_PATH="$(which google-chrome)"
+          mkdir "$SCREENS_DIR"
+          mvn -q -B -f backend/pom.xml test -Dtest='*ScreenTour' -Dsurefire.failIfNoSpecifiedTests=false
+          ls "$SCREENS_DIR"
+          # An older page may leave people alone when something fails. That's only told.
+          cat "$SCREENS_DIR/failed-on-purpose.txt"
+          ! grep . "$SCREENS_DIR/problems.txt"

@@ -8,11 +8,32 @@ on:
 
 permissions: { contents: read }
 
+env:
+  FACTORY_SEMGREP: ${{ github.workspace }}/../scan/bin/semgrep
+
 jobs:
+  # In four parts at the same time, because one after the other takes long.
   tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env: { FACTORY_SEMGREP: "${{ github.workspace }}/../scan/bin/semgrep" }
+    strategy:
+      fail-fast: false
+      matrix: { part: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # The starters as they were before 31 December 2026. One test updates them to today's.
+      - run: git fetch --quiet --depth=1 origin 0b814021f0e3547319270acd5b68f444d8e277fa
+      - run: python3 -m venv .venv && .venv/bin/pip install --quiet --require-hashes -r requirements-dev.txt
+      - run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - run: python3 -m venv ../scan && ../scan/bin/pip install --quiet --require-hashes -r requirements-scan.txt
+      # By size, so that each part gets some of the large files.
+      - run: pytest --quiet $(ls -S tests/base/test_*.py | awk -v part="$PART" 'NR % 4 == part')
+        env: { PART: "${{ matrix.part }}" }
+
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -25,7 +46,6 @@ jobs:
       - run: mypy
       - run: python -m factory workers --check
         env: { PYTHONPATH: src }
-      - run: pytest --quiet
       # The factory keeps the same security rules that it puts on the apps.
       - run: python -m factory scan .
         env: { PYTHONPATH: src }

@@ -47,6 +47,16 @@ def test_a_step_works_in_a_folder_that_exists(step: dict[str, Any]) -> None:
         assert (REPO / folder).is_dir()
 
 
+def test_every_file_with_tests_runs_in_one_of_the_parts() -> None:
+    job = load("tests.yml")["jobs"]["tests"]
+    parts = job["strategy"]["matrix"]["part"]
+    [run] = [step["run"] for step in job["steps"] if "pytest" in step.get("run", "")]
+    assert parts == list(range(len(parts)))
+    assert f"NR % {len(parts)} == part" in run
+    here = REPO / "tests/base"
+    assert set(here.glob("test_*.py")) == set(here.rglob("test_*.py"))
+
+
 @pytest.mark.parametrize("step", STEPS)
 def test_no_outside_text_reaches_a_shell(step: dict[str, Any]) -> None:
     """An issue's title in a shell line could run as a command."""
