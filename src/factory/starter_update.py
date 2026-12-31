@@ -8,38 +8,45 @@ it, and named, so that a person can look.
 
 from __future__ import annotations
 
-import posixpath
 import re
 import subprocess
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 from factory.config import App
 from factory.errors import ConfigError
-from factory.new_app import KITS, copy_kit
+from factory.new_app import COMPLETE, KITS, TAKEN, copy_kit
+from factory.starter_fit import put_back_what_cannot_work
 
-# The app's note of the factory's commit that its starter files were last taken from.
-# Under it, one line `left <commit> <file>` for each fix that could not be added, with
-# the commit that the app's copy of that file still comes from. `first` stands for the
-# app's own first commit. A note without the line `complete` was written before left-out
-# fixes were kept, so everything since the app was made is looked at again.
-TAKEN = ".starter"
-COMPLETE = "complete"
+# Under the commit in an app's note stands one line `left <commit> <file>` for each fix
+# that could not be added, with the commit that the app's copy of that file still comes
+# from. `first` stands for the app's own first commit. A note without `complete` is from
+# before left-out fixes were kept, so everything since then is looked at again. Only a
+# file that the app has as the starter had it at that commit was surely taken.
 # The first commit of an app that the factory made.
 FIRST = "Start from the factory's starter kit"
 # A merge of these line by line can give a file that no tool accepts.
 NEVER_MERGED = ("package-lock.json",)
+# In these the order of two whole additions, such as two methods, makes no difference.
+ADDED_TO = (".java", ".ts", ".tsx", ".css", ".md")
+PAIRS = ((b"{", b"}"), (b"(", b")"), (b"[", b"]"))
+CLASH = re.compile(
+    rb"^<<<<<<< own\r?\n(.*?)^\|{7} old\r?\n(.*?)^=======\r?\n(.*?)^>>>>>>> new\r?\n",
+    re.MULTILINE | re.DOTALL,
+)
+MARK = re.compile(rb"^(?:<<<<<<< own|>>>>>>> new)", re.MULTILINE)
+MOST_CLASHES = 127
 # The scan behind sign-in, and what only an app with the starter's sign-in has.
 SCAN_SIGN_IN = "e2e/signed-in.mjs"
 SIGN_IN_STEP = "/code-setup"
 # The starter's example walk, and the menu link that it clicks.
 WALKS = "e2e/walks.mjs"
 WALKED_LINK = "Team"
-JAVA_IMPORT = re.compile(r"^import\s+(?:static\s+)?([\w.]+?)(\.\*)?;", re.MULTILINE)
-SCREEN_IMPORT = re.compile(
-    r"""^import\s+(?:type\s+)?([^;'"]*?)\s*from\s+["'](\.[^"']+)["']""", re.MULTILINE
-)
+# The tour of all screens, and what only it uses.
+TOUR = "e2e/tour.mjs"
+TOUR_HELPERS = ("e2e/failures.mjs", "e2e/pages.mjs")
 
 
 @dataclass(frozen=True)
@@ -54,12 +61,17 @@ def update_app(factory_home: Path, app: App, copy: Path) -> Update:
     """Put the starter's later fixes into `copy`, the app's repository with history."""
     if app.starter is None:
         raise ConfigError(f"{app.name} wasn't made from a starter, or isn't marked so.")
-    kit = next(k for k in KITS.values() if k.folder == _folder_of(app.starter))
+    kit = KITS[app.starter]
     with tempfile.TemporaryDirectory() as made:
         before, now = Path(made, "before"), Path(made, "now")
         copy_kit(factory_home / kit.folder, kit, app.name, now)
-        taken, earlier = _note(copy)
-        _as_given(factory_home, kit.folder, app, copy, before, taken, earlier)
+        taken, earlier, unsure = _note(copy)
+        if unsure and _knows(factory_home, unsure):
+            then = Path(made, "then")
+            _as_given(factory_home, app.starter, app, copy, then, unsure, {})
+            same = (n for n in _files(then) if _read(then / n) == _read(copy / n))
+            earlier = dict.fromkeys(same, unsure)
+        _as_given(factory_home, app.starter, app, copy, before, taken, earlier)
         done = merge(before, now, copy)
     if done.changed:
         head = _git(factory_home, "rev-parse", "HEAD").decode().strip()
@@ -70,11 +82,14 @@ def update_app(factory_home: Path, app: App, copy: Path) -> Update:
     return done
 
 
-def _note(copy: Path) -> tuple[str, dict[str, str]]:
-    """The commit the app's files come from, and the older one of each file left out."""
+def _note(copy: Path) -> tuple[str, dict[str, str], str]:
+    """The commit the app's files come from, and the older one of each file left out.
+
+    The last word is the commit of a note that doesn't say what was left out.
+    """
     note = copy / TAKEN
     if not note.is_file():
-        return "first", {}
+        return "first", {}, ""
     taken, *others = note.read_text(encoding="utf-8").splitlines() or [""]
     earlier = {}
     for line in others:
@@ -86,7 +101,9 @@ def _note(copy: Path) -> tuple[str, dict[str, str]]:
         earlier[name] = commit
     if not _is_commit(taken.strip()):
         raise ConfigError(f"The app's {TAKEN} file doesn't name a commit.")
-    return (taken.strip() if COMPLETE in others else "first"), earlier
+    if COMPLETE not in others:
+        return "first", earlier, taken.strip()
+    return taken.strip(), earlier, ""
 
 
 def _is_commit(text: str) -> bool:
@@ -95,35 +112,38 @@ def _is_commit(text: str) -> bool:
 
 def merge(before: Path, now: Path, app: Path) -> Update:
     """Change the files in `app` by what changed from `before` to `now`."""
-    changed, left = [], []
+    taken: dict[str, bytes | None] = {}
+    left: list[str] = []
     for name in sorted(_files(before) | _files(now)):
         old, new, own = (_read(root / name) for root in (before, now, app))
         if old == new or own == new:
             continue
         if own == old:
             _write(app / name, new, now / name)
-            changed.append(name)
+            taken[name] = own
             continue
         both = _both(name, old, new, own)
         if both is None:
             left.append(name)
         elif both != own:
             (app / name).write_bytes(both)
-            changed.append(name)
-    # A new file can lean on a part that the app has taken out or changed.
-    new_files = [name for name in changed if not (before / name).is_file()]
-    for name in _cannot_build(app, new_files):
-        (app / name).unlink()
-        changed.remove(name)
-        left.append(name)
+            taken[name] = own
+    left += put_back_what_cannot_work(now, app, taken, left)
     # A new test tool can expect screens or a sign-in that the app has made its own.
-    if SCAN_SIGN_IN in new_files and not _signs_in_as_the_starter(app):
+    if taken.get(SCAN_SIGN_IN, b"") is None and not _signs_in_as_the_starter(app):
         (app / SCAN_SIGN_IN).unlink()
-        changed.remove(SCAN_SIGN_IN)
+        del taken[SCAN_SIGN_IN]
         left.append(SCAN_SIGN_IN)
-    if WALKS in new_files and not _has_the_walked_link(app):
+    tour = _read(app / TOUR) or b""
+    for name in TOUR_HELPERS:
+        # Beside a tour of the app's own, nobody would use them.
+        if taken.get(name, b"") is None and Path(name).name.encode() not in tour:
+            (app / name).unlink()
+            del taken[name]
+            left.append(name)
+    if taken.get(WALKS, b"") is None and not _has_the_walked_link(app):
         _empty_the_walks(app / WALKS)
-    return Update(tuple(changed), tuple(sorted(left)))
+    return Update(tuple(taken), tuple(sorted(left)))
 
 
 def _signs_in_as_the_starter(app: Path) -> bool:
@@ -151,86 +171,6 @@ def _empty_the_walks(walks: Path) -> None:
     walks.write_text(emptied, encoding="utf-8")
 
 
-def _cannot_build(app: Path, added: list[str]) -> list[str]:
-    """The added files that can't work in the app, and those that go with them.
-
-    A new feature comes whole or not at all: half of one, such as a door without its
-    lock, is worse than none.
-    """
-    out: set[str] = set()
-    while True:
-        more = {n for n in added if n not in out and _misses(app, n, out)}
-        more |= {n for n in added if n not in out and _package(n) in map(_package, out)}
-        if not more:
-            return sorted(out)
-        out |= more
-
-
-def _package(name: str) -> str:
-    """The folder of a file. Java code and its tests share one package."""
-    folder = name.rpartition("/")[0]
-    return folder.replace("src/test/java/", "src/main/java/")
-
-
-def _misses(app: Path, name: str, out: set[str]) -> bool:
-    """Whether one file uses a part of the product that isn't there."""
-    if name.endswith(".java"):
-        return _misses_java(app, name, out)
-    if name.endswith((".ts", ".tsx")):
-        return _misses_screen(app, name, out)
-    return False
-
-
-def _misses_java(app: Path, name: str, out: set[str]) -> bool:
-    text = (app / name).read_text(encoding="utf-8", errors="replace")
-    module, _, inside = name.partition("src/")
-    roots = [f"{module}src/{kind}/java" for kind in ("main", "test")]
-
-    def there(path: str) -> bool:
-        return path not in out and (app / path).is_file()
-
-    for imported, every in JAVA_IMPORT.findall(text):
-        parts = imported.split(".")
-        # Only the product's own classes: a library's are not files in the app.
-        if not any((app / root / "/".join(parts[:2])).is_dir() for root in roots):
-            continue
-        if every and any((app / root / "/".join(parts)).is_dir() for root in roots):
-            continue
-        if not any(
-            there(f"{root}/{'/'.join(parts[:end])}.java")
-            for root in roots
-            for end in range(len(parts), 1, -1)
-        ):
-            return True
-    return False
-
-
-def _misses_screen(app: Path, name: str, out: set[str]) -> bool:
-    text = (app / name).read_text(encoding="utf-8", errors="replace")
-    for wanted, path in SCREEN_IMPORT.findall(text):
-        target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
-        places = (target, f"{target}.ts", f"{target}.tsx", f"{target}/index.ts")
-        found = next((p for p in places if p not in out and (app / p).is_file()), None)
-        if found is None:
-            return True
-        if not found.endswith((".ts", ".tsx")):
-            continue
-        given = (app / found).read_text(encoding="utf-8", errors="replace")
-        if "export * from" in given:
-            continue
-        braces = re.search(r"\{([^}]*)\}", wanted)
-        for part in (braces[1] if braces else "").split(","):
-            used = part.strip().removeprefix("type ").split(" as ")[0].strip()
-            if used and not re.search(
-                rf"export\s+(?:default\s+)?(?:async\s+)?(?:abstract\s+)?"
-                rf"(?:function|const|let|class|interface|type|enum)\s+{used}\b"
-                rf"|export\s+(?:type\s+)?\{{[^}}]*\b{used}\b",
-                given,
-            ):
-                return True
-    return False
-
-
 def words(app: App, done: Update) -> str:
     """The text of the pull request."""
     lines = [
@@ -245,20 +185,25 @@ def words(app: App, done: Update) -> str:
         lines += [
             "",
             "Not changed or not added, because the app has changed the same lines, or "
-            "no longer has what a new file needs. The starter's fix may still be "
-            "wanted there:",
+            "a fix needs something that the app doesn't have or has made its own. "
+            "The starter's fix may still be wanted there:",
             *[f"- `{name}`" for name in done.left],
         ]
     return "\n".join(lines) + "\n"
 
 
-def _folder_of(starter: str) -> str:
-    return "starter" if starter == "web" else f"starter-{starter}"
+def _folders_of(starter: str) -> tuple[str, str]:
+    """Where the starter is, and where it was before all starters had one folder.
+
+    An app may have been made before that, and its files are read from that time.
+    """
+    before = "starter" if starter == "web" else f"starter-{starter}"
+    return KITS[starter].folder, before
 
 
 def _as_given(
     factory_home: Path,
-    folder: str,
+    starter: str,
     app: App,
     copy: Path,
     target: Path,
@@ -275,10 +220,18 @@ def _as_given(
                 raise ConfigError(f"{app.name} didn't start as a copy of a starter.")
             _unpack(copy, start, into)
             return
+        if not _knows(factory_home, commit):
+            raise ConfigError(
+                f"The {TAKEN} file of {app.name} names a commit that this copy of the "
+                f"factory doesn't have: {commit}"
+            )
         then = into.parent / f"then-{commit}"
-        _unpack(factory_home, commit, then, folder)
-        kit = next(k for k in KITS.values() if k.folder == folder)
-        copy_kit(then / folder, kit, app.name, into)
+        folders = _folders_of(starter)
+        _unpack(factory_home, commit, then, *folders)
+        given = next((then / f for f in folders if (then / f).is_dir()), None)
+        if given is None:
+            raise ConfigError(f"The factory had no such starter at {commit}.")
+        copy_kit(given, KITS[starter], app.name, into)
 
     write(taken, target)
     others: dict[str, Path] = {}
@@ -300,22 +253,39 @@ def _as_given(
 def _unpack(repo: Path, commit: str, target: Path, *paths: str) -> None:
     """Write out the files of a commit. Links and other special entries are left."""
     listed = _git(repo, "ls-tree", "-r", "-z", "--full-tree", commit, "--", *paths)
-    for entry in filter(None, listed.split(b"\0")):
-        about, name = entry.split(b"\t", 1)
-        mode, _, blob = about.split()
-        if mode not in (b"100644", b"100755"):
-            continue
-        path = target / name.decode()
+    entries = [entry.split(b"\t", 1) for entry in listed.split(b"\0") if entry]
+    files = [(about.split(), name.decode()) for about, name in entries]
+    files = [one for one in files if one[0][0] in (b"100644", b"100755")]
+    contents = _contents(repo, [about[2] for about, _ in files])
+    for (about, name), content in zip(files, contents, strict=True):
+        path = target / name
         if not path.resolve().is_relative_to(target.resolve()):
             raise ConfigError(f"A file's name leads outside the app: {name!r}")
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(_git(repo, "cat-file", "blob", blob.decode()))
-        if mode == b"100755":
+        path.write_bytes(content)
+        if about[0] == b"100755":
             path.chmod(0o755)
 
 
-def _git(repo: Path, *words: str) -> bytes:
-    done = subprocess.run(["git", "-C", str(repo), *words], capture_output=True)
+def _contents(repo: Path, blobs: list[bytes]) -> Iterator[bytes]:
+    """What stands in many files. One call of git for each would take long."""
+    told = _git(repo, "cat-file", "--batch", said=b"".join(b + b"\n" for b in blobs))
+    at = 0
+    for _ in blobs:
+        start = told.index(b"\n", at) + 1
+        end = start + int(told[at:start].split()[2])
+        yield told[start:end]
+        at = end + 1
+
+
+def _knows(repo: Path, commit: str) -> bool:
+    command = ["git", "-C", str(repo), "cat-file", "-e", f"{commit}^{{commit}}"]
+    return subprocess.run(command, capture_output=True).returncode == 0
+
+
+def _git(repo: Path, *words: str, said: bytes | None = None) -> bytes:
+    command = ["git", "-C", str(repo), *words]
+    done = subprocess.run(command, input=said, capture_output=True)
     if done.returncode:
         raise ConfigError(f"git {words[0]} failed: {done.stderr.decode().strip()}")
     return done.stdout
@@ -357,8 +327,32 @@ def _both(
         for label, text in (("own", own), ("old", old), ("new", new)):
             paths.append(Path(place, label))
             paths[-1].write_bytes(text)
-        done = subprocess.run(
-            ["git", "merge-file", "-p", "--quiet", *map(str, paths)],
-            capture_output=True,
+        labels = ("-L", "own", "-L", "old", "-L", "new")
+        command = ["git", "merge-file", "-p", "--quiet", "--diff3", *labels]
+        done = subprocess.run([*command, *map(str, paths)], capture_output=True)
+    if done.returncode == 0:
+        return done.stdout
+    # It says how many places clash. More than that means that it could not work.
+    if done.returncode > MOST_CLASHES or not name.endswith(ADDED_TO):
+        return None
+    return _with_both_additions(done.stdout)
+
+
+def _with_both_additions(merged: bytes) -> bytes | None:
+    """Both additions, where the app and the starter added something at the same place.
+
+    So a page of the app's own and a new one of the starter's both get their route.
+    Where either changed what was there, or an addition isn't whole, nobody can tell.
+    """
+
+    def both(clash: re.Match[bytes]) -> bytes:
+        own, old, new = clash.groups()
+        whole = all(
+            one.count(a) == one.count(b) for one in (own, new) for a, b in PAIRS
         )
-    return done.stdout if done.returncode == 0 else None
+        twice = {line.strip() for line in own.splitlines() if len(line.strip()) > 1}
+        twice &= {line.strip() for line in new.splitlines()}
+        return clash[0] if old or twice or not whole else new + own
+
+    text = CLASH.sub(both, merged)
+    return None if MARK.search(text) else text

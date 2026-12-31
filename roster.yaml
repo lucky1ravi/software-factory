@@ -51,7 +51,7 @@ prototype-builder:
   usd: { S: 15, M: 40, L: 60 }
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md]
-  also: [screens.md, kit/**, industry.md, product-plan.md, 00-sources.md, sources/*, brand.md, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
+  also: [screens.md, kit/**, industry.md, product-plan.md, 00-sources.md, sources/*, brand.md, app-today/**, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
   hands_over: [04-prototype-notes.md, prototype/**]
   looks_again: true
 
@@ -62,7 +62,7 @@ architect:
   usd: { S: 4, M: 4, L: 4 }
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, standards.md, prices.yaml]
-  also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, screens.md, prototype/parts/*, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
+  also: [industry.md, product-plan.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, screens.md, situations.md, prototype/parts/*, prototype/index.html, 05-*.md, adr/*.md, 06-threat-model.md, comments/*.md]
   hands_over: [05-architecture.md, 05-data-model.md, 05-cost-estimate.md, 05-contract.md, adr/*.md]
   code: { changes: nothing, optional: true }
 
@@ -84,7 +84,7 @@ test-designer:
   usd: { S: 2, M: 4, L: 4 }
   tools: [Read, Write, Edit, Bash]
   needs: [00-request.md, 01-intake.yaml]
-  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 02-prd.md, contract.md, code-map.md, screens.md, prototype/parts/*, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
+  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 02-prd.md, contract.md, code-map.md, screens.md, situations.md, prototype/parts/*, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
   hands_over: [07-test-plan.md, 07-held-out.md]
   code: { changes: acceptance, run: acceptance, times: 3 }
 
@@ -117,7 +117,9 @@ builder:
     - code-map.md
     - coding-rules.md
     - brand.md
+    - app-today/**
     - screens.md
+    - situations.md
     - prototype/parts/*
     - prototype/index.html
     - prototype/pictures/laptop-*.png
@@ -148,6 +150,7 @@ verifier:
     - contract.md
     - code-map.md
     - screens.md
+    - situations.md
     - prototype/parts/*
     - prototype/index.html
     - prototype/pictures/laptop-*.png
@@ -257,5 +260,5 @@ design-reviewer:
   usd: { S: 6, M: 10, L: 15 }
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, prototype/pages.json]
-  also: [screens.md, product-plan.md, 00-sources.md, sources/*, brand.md, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
+  also: [screens.md, product-plan.md, 00-sources.md, sources/*, brand.md, app-today/**, contract.md, code-map.md, 04-*.md, prototype/**, comments/*.md]
   hands_over: [04-design-review.md]

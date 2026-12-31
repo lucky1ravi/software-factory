@@ -9,8 +9,9 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import REPO
 
-from factory.browser import LAPTOP, MOST_SCREENS, _browser, _Visit, look
+from factory.browser import LAPTOP, MOST_SCREENS, PHONE, _browser, _Visit, look
 from factory.pages import (
     KIT,
     PAGE,
@@ -195,6 +196,19 @@ LIST = """<nav data-frame><button data-part="account" aria-haspopup="menu"
 <table><tbody>{rows}</tbody></table></div>"""
 
 
+@pytest.mark.parametrize("name", ["club-things", "equipment"])
+def test_the_prototypes_that_the_builder_is_tested_with_open(
+    tmp_path: Path, name: str
+) -> None:
+    parts = REPO / f"tests/builder/common/{name}/prototype/parts"
+    shutil.copytree(parts, tmp_path / PARTS)
+    join(tmp_path)
+    report = look(tmp_path)
+    assert report is not None
+    assert report.problems == ()
+    assert len(report.screens) > 1
+
+
 def test_the_example_of_the_kit_has_no_problems(tmp_path: Path) -> None:
     """Agent 4 learns from it, so it has to pass everything that agent 4 must pass."""
     parts = tmp_path / PARTS
@@ -256,6 +270,42 @@ def test_the_menu_folds_news_stand_apart_and_a_photo_can_change(tmp_path: Path) 
         page.get_by_role("button", name="Remove", exact=True).click()
         assert photo.count() == 0
         assert page.locator(".k-me .k-face").inner_text() == "GH"
+
+
+def test_whoever_has_one_page_gets_no_menu(tmp_path: Path) -> None:
+    """The finished product does the same, so nobody is surprised by it later."""
+    parts = tmp_path / PARTS
+    parts.mkdir(parents=True)
+    (parts / "1-start.js").write_text(
+        """kit.app({ name: "Stockroom", mark: kit.icon("layers", 19), language: "en-GB",
+  data: () => ({}), start: "own", pages: {
+    own: { title: "Mine", who: "one", view: () => kit.head({ title: "Mine" }) },
+    all: { title: "All", who: "two", view: () => kit.head({ title: "All" }) },
+    more: { of: "own", who: "two" } },
+  who: {
+    one: { title: "Member", role: "Member", name: "Ben Okafor", home: "own",
+      menu: [{ items: [{ page: "own", icon: "list", title: "Mine", phone: true }] }] },
+    two: { title: "Admin", role: "Admin", name: "Asha Rao", home: "all",
+      menu: [{ items: [{ page: "all", icon: "list", title: "All", phone: true },
+        { page: "more", icon: "box", title: "More", phone: true }] }] } } });
+""",
+        encoding="utf-8",
+    )
+    join(tmp_path)
+    address = (tmp_path / PAGE).as_uri()
+    with _browser() as browser:
+        for width, height in (LAPTOP, PHONE):
+            page = browser.new_page(viewport={"width": width, "height": height})
+            page.goto(f"{address}#more")
+            top, name = page.locator(".k-top"), page.get_by_text("Stockroom")
+            menu = page.locator("nav:visible")
+            assert menu.locator("[aria-current]").inner_text() == "More"
+            page.keyboard.press("Control+b")
+            page.goto(f"{address}#own")
+            assert page.locator("nav").count() == 0
+            assert top.get_by_role("button").count() == 1, "only the account"
+            assert name.first.is_visible()
+            page.close()
 
 
 def test_a_list_behind_an_open_dialog_stops_nothing(tmp_path: Path) -> None:

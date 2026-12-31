@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,7 @@ import yaml
 
 from factory.config import App, app_from, load_apps, load_factory
 from factory.errors import ConfigError
+from factory.look import PLAIN, Look, dress
 
 
 @dataclass(frozen=True)
@@ -31,11 +33,14 @@ class Kit:
     short_named: Mapping[str, str]
     # What describes the app to the factory: its folder there, and the kit's file.
     guides: tuple[tuple[str, str], ...]
+    # The files with the starter's colours, and the one with the sign beside its name.
+    painted: tuple[str, ...] = ()
+    signed: str = ""
 
 
 KITS = {
     "web": Kit(
-        "starter",
+        "starters/web",
         ("personal-data",),
         {
             "backend/src/main/resources/application.yml": (
@@ -50,16 +55,15 @@ KITS = {
             "infra/example.tfvars": 'product           = "{}"',
         },
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
+        ("frontend/src/index.css", "frontend/public/favicon.svg"),
+        "frontend/src/components/product.tsx",
     ),
     "page": Kit(
-        "starter-page",
+        "starters/page",
         ("personal-data",),
         {
+            # The page takes its name from its title.
             "frontend/index.html": ("<title>{}</title>", "Product"),
-            "frontend/src/features/welcome/Welcome.tsx": (
-                'text-2xl font-semibold">{}</h1>',
-                "Product",
-            ),
             "README.md": ("# {}\n", "Product"),
         },
         {
@@ -67,9 +71,11 @@ KITS = {
             "infra/example.tfvars": 'product        = "{}"',
         },
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
+        ("frontend/src/index.css", "frontend/public/favicon.svg"),
+        "frontend/src/product.tsx",
     ),
     "android": Kit(
-        "starter-android",
+        "starters/android",
         ("personal-data",),
         {
             "app/src/main/res/values/strings.xml": (
@@ -80,10 +86,11 @@ KITS = {
         },
         {},
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
+        ("app/src/main/java/com/example/product/AppTheme.kt",),
     ),
     # Only the frame's place. An agent writes the project in the first run.
     "any": Kit(
-        "starter-any",
+        "starters/any",
         ("personal-data",),
         {"README.md": ("# {}\n", "Product")},
         {
@@ -93,7 +100,7 @@ KITS = {
         (("maps", "MAP.md"), ("brands", "BRAND.md")),
     ),
     "agent": Kit(
-        "starter-agent",
+        "starters/agent",
         ("ai-agent", "personal-data"),
         {"README.md": ("# {}\n", "Product")},
         {},
@@ -104,6 +111,7 @@ NAME = re.compile(r"[A-Za-z][A-Za-z0-9 -]{1,38}[A-Za-z0-9]")
 REPO = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
 # What the factory keeps for itself, and what never belongs in a new copy.
 NOT_COPIED = (
+    "ABOUT.yaml",
     "MAP.md",
     "BRAND.md",
     "FACTORY.yaml",
@@ -127,6 +135,10 @@ NOT_COPIED = (
     "staging.tfvars",
     "production.tfvars",
 )
+# The app's note of the factory's commit that its starter files were last taken from.
+# The second line says that no fix was left out until then.
+TAKEN = ".starter"
+COMPLETE = "complete"
 # AWS allows 32 characters for a load balancer, and "-production" takes 11 of them.
 MOST_SHORT = 21
 
@@ -139,6 +151,7 @@ def new_app(
     target: Path,
     packs: Sequence[str] = (),
     kind: str = "web",
+    look: Look = PLAIN,
 ) -> None:
     """Copy a starter kit into `target`, and add the app to the factory's settings."""
     name, about = name.strip(), " ".join(about.split())
@@ -169,8 +182,14 @@ def new_app(
         )
     starter = home / kit.folder
     copy_kit(starter, kit, name, target)
+    dress(target, look, kit.painted, kit.signed)
+    # So a later update knows this look as the app's own, and leaves it alone.
+    if commit := _last_commit(home, kit.folder):
+        note = f"{commit}\n{COMPLETE}\n"
+        (target / TAKEN).write_text(note, encoding="utf-8", newline="\n")
     for folder, source in kit.guides:
         text = (starter / source).read_text(encoding="utf-8").replace("Product", name)
+        text = look.paint(text)
         (settings / folder).mkdir(exist_ok=True)
         (settings / folder / f"{slug}.md").write_text(text, encoding="utf-8")
     listed = settings / "apps.yaml"
@@ -178,6 +197,13 @@ def new_app(
     # A quoted line can hold any words without breaking the file.
     entry = _entry(starter, name, repo, about, packs)
     listed.write_text(f"{before.rstrip()}\n{entry}", encoding="utf-8")
+
+
+def _last_commit(home: Path, folder: str) -> str:
+    """The factory's commit that has this folder as it is. Empty without a history."""
+    command = ["git", "-C", str(home), "log", "-1", "--format=%H", "--", folder]
+    done = subprocess.run(command, capture_output=True)
+    return "" if done.returncode else done.stdout.decode().strip()
 
 
 def copy_kit(starter: Path, kit: Kit, name: str, target: Path) -> None:
@@ -195,14 +221,20 @@ def copy_kit(starter: Path, kit: Kit, name: str, target: Path) -> None:
         _rename(target / file, written, "product", short)
 
 
-def trial_app(home: Path) -> App:
-    """An app that has only the frame of the `any` kit, for trying the first project."""
-    kit = KITS["any"]
-    text = _entry(home / kit.folder, "Trial project", "example/trial", "A trial", ())
+def trial_app(home: Path, kind: str = "any", name: str = "Trial project") -> App:
+    """An app that is only a copy of a starter kit, for trying an agent on it."""
+    kit = KITS[kind]
+    text = _entry(home / kit.folder, name, "example/trial", "A trial", ())
     entry = yaml.safe_load(text)[0]
     # A trial has no map and no look of its own: nobody added it to the settings.
     del entry["map"], entry["brand"]
     return app_from(entry, home / ".factory")
+
+
+def first_map(home: Path, kind: str, name: str) -> str:
+    """What the map of a new app says, before anything of its own is built."""
+    path = home / KITS[kind].folder / "MAP.md"
+    return path.read_text(encoding="utf-8").replace("Product", name)
 
 
 def _entry(
@@ -227,4 +259,4 @@ def _rename(path: Path, written: str, old: str, new: str) -> None:
     if written.format(old) not in text:
         raise ConfigError(f"The starter kit's {path.name} has changed its form.")
     text = text.replace(written.format(old), written.format(new), 1)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")

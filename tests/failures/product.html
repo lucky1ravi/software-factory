@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <!-- The least of a product: a list, one thing, a form and a bell. The first part of its
+       address names the fault that it has. "good" has none, and "plain" says it only in words,
+       without the mark for screen readers. See faults.mjs. -->
+  <meta charset="utf-8" />
+  <title>Things</title>
+  <body>
+    <nav><a href="#/things">All things</a> <span id="bell"></span></nav>
+    <main></main>
+    <footer><a href="#/help">Help</a></footer>
+    <script type="module">
+      const has = (fault) => location.pathname.split("/")[1] === fault;
+      // Not a fault: live news come through a connection that stays open.
+      if (has("live")) new EventSource("/api/live");
+      const main = document.querySelector("main");
+
+      async function call(path, init) {
+        if (has("technical")) return (await fetch(path, init)).json();
+        const answer = await fetch(path, init).catch(() => undefined);
+        if (!answer) throw new Error("The app can't be reached. Try again.");
+        const text = await answer.text();
+        if (answer.status === 404) throw new Error("This isn't there any more.");
+        if (!answer.ok || text.startsWith("<")) throw new Error("That didn't work. Try again.");
+        return JSON.parse(text || "null");
+      }
+
+      function failed(box, error) {
+        if (has("forever")) return;
+        if (has("undefined")) box.textContent = `${{}.count} things`;
+        else if (has("silent")) box.textContent = "Nothing here yet";
+        else if (has("whole-page")) document.body.innerHTML = `<p role="alert">${error.message}</p>`;
+        else if (has("white")) document.body.textContent = "";
+        else if (has("plain")) box.innerHTML = `<p>${error.message}</p>`;
+        else box.innerHTML = `<p role="alert">${error.message}</p>`;
+      }
+
+      async function list() {
+        main.innerHTML = `<h1>Things</h1><button id="add">Add a thing</button><section>Loading…</section>`;
+        document.querySelector("#add").onclick = add;
+        const box = main.querySelector("section");
+        try {
+          const rows = await call("/api/things");
+          box.innerHTML = `<ul>${rows.map((row, n) => `<li><a href="#/things/${n + 7}">${row.name}</a><br>${row.added}</li>`).join("")}</ul>`;
+        } catch (error) {
+          failed(box, error);
+        }
+      }
+
+      /** Its title comes with its data, so without them there is only the message. */
+      async function one() {
+        main.textContent = "Loading…";
+        try {
+          const thing = await call("/api/things/7");
+          main.innerHTML = `<h1>${thing.name}</h1><p>It's on the shelf.</p><p>Nobody has it now.</p><p>Bought in May.</p><a href="#/things/7/notes">Notes 3</a>`;
+        } catch (error) {
+          failed(main, error);
+        }
+      }
+
+      function add() {
+        main.innerHTML = `<h1>Add a thing</h1><form><label>Name <input /></label><button>Save</button><p role="alert"></p></form>`;
+        const form = main.querySelector("form");
+        const [field, button, message] = ["input", "button", "p"].map((name) => form.querySelector(name));
+        const saved = () => (main.innerHTML = `<h1>Things</h1><p>${field.value} is saved</p>`);
+        form.onsubmit = async (event) => {
+          event.preventDefault();
+          button.textContent = "Saving…";
+          button.ariaBusy = "true";
+          try {
+            await call("/api/things", { method: "POST", body: JSON.stringify({ name: field.value }) });
+            saved();
+          } catch (error) {
+            if (has("stuck")) return;
+            button.textContent = "Save";
+            button.ariaBusy = "false";
+            if (has("crash")) throw error;
+            if (has("as-if-saved")) return saved();
+            if (has("text-lost")) field.value = "";
+            if (!has("mute")) message.textContent = error.message;
+          }
+        };
+      }
+
+      async function bell() {
+        const box = document.querySelector("#bell");
+        try {
+          box.textContent = `${(await call("/api/bell")).fresh} new`;
+        } catch (error) {
+          // Later than the rest of the page, which would put its title back.
+          if (has("title-gone")) setTimeout(() => (main.innerHTML = `<p role="alert">${error.message}</p>`), 200);
+        }
+      }
+
+      await Promise.all([location.hash.startsWith("#/things/7") ? one() : list(), bell()]);
+    </script>
+  </body>
+</html>

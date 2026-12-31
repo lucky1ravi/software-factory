@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -11,8 +12,21 @@ from conftest import REPO
 
 from factory.config import load_apps, load_factory
 from factory.errors import ConfigError
-from factory.new_app import KITS, copy_kit
-from factory.starter_update import FIRST, TAKEN, Update, merge, update_app, words
+from factory.new_app import COMPLETE, KITS, TAKEN, copy_kit, trial_app
+from factory.starter_update import (
+    FIRST,
+    Update,
+    _as_given,
+    _files,
+    _knows,
+    merge,
+    update_app,
+    words,
+)
+
+# The last commit before the starters got the screens of the prototypes. An app from
+# then takes the largest update that there has been.
+OLDER = "0b814021f0e3547319270acd5b68f444d8e277fa"
 
 
 def put(root: Path, files: dict[str, str]) -> None:
@@ -23,7 +37,8 @@ def put(root: Path, files: dict[str, str]) -> None:
 
 
 def git(folder: Path, *words_: str) -> str:
-    command = ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t"]
+    settings = ("user.name=t", "user.email=t@t", "core.autocrlf=false")
+    command = ["git", "-C", str(folder), *(w for s in settings for w in ("-c", s))]
     done = subprocess.run([*command, *words_], check=True, capture_output=True)
     return done.stdout.decode()
 
@@ -71,6 +86,56 @@ def test_only_what_the_starter_changed_is_taken(tmp_path: Path) -> None:
     assert not (app / "gone.txt").exists()
 
 
+@pytest.mark.parametrize("kind", ["web", "page"])
+def test_an_older_app_that_nobody_changed_gets_every_fix(
+    tmp_path: Path, kind: str
+) -> None:
+    """The real starters, then and now. Nothing may be held back without a reason."""
+    if not _knows(REPO, OLDER):
+        assert "CI" not in os.environ, f"The workflow has to fetch {OLDER}."
+        pytest.skip("This copy of the factory has no history.")
+    app, kit = trial_app(REPO, kind), KITS[kind]
+    before, now, copy = (tmp_path / name for name in ("before", "now", "app"))
+    for folder in (before, copy):
+        _as_given(REPO, kind, app, copy, folder, OLDER, {})
+    copy_kit(REPO / kit.folder, kit, app.name, now)
+    done = merge(before, now, copy)
+    assert done.left == ()
+    assert len(done.changed) > 20
+    assert {n: (copy / n).read_bytes() for n in _files(copy)} == {
+        n: (now / n).read_bytes() for n in _files(now)
+    }
+
+
+FIRST_METHOD = "class A {\n    void one() {}\n"
+
+
+@pytest.mark.parametrize(
+    "name, new, own, together",
+    [
+        ("A.java", "\n    void two() {}\n", "\n    void ours() {}\n", True),
+        # Nobody knows whether the order counts here.
+        ("a.yml", "\n    void two() {}\n", "\n    void ours() {}\n", False),
+        # Halves of two methods would make one that nobody wrote.
+        ("A.java", "\n    void two() {\n", "\n    void ours() {\n", False),
+        ("a.ts", "import b;\nimport c;\n", "import d;\nimport b;\n", False),
+    ],
+)
+@pytest.mark.parametrize("ends", ["\n", "\r\n"])
+def test_two_additions_at_one_place_both_stay(
+    tmp_path: Path, name: str, new: str, own: str, together: bool, ends: str
+) -> None:
+    before, now, app = (tmp_path / folder for folder in ("before", "now", "app"))
+    for folder, text in ((before, ""), (now, new), (app, own)):
+        folder.mkdir()
+        whole = f"{FIRST_METHOD}{text}}}\n"
+        (folder / name).write_text(whole, encoding="utf-8", newline=ends)
+    done = merge(before, now, app)
+    assert done == (Update((name,), ()) if together else Update((), (name,)))
+    text = (app / name).read_bytes().decode("utf-8").replace(ends, "\n")
+    assert text == f"{FIRST_METHOD}{new if together else ''}{own}}}\n"
+
+
 def test_an_app_takes_the_fixes_made_after_it_was_created(tmp_path: Path) -> None:
     home, app_folder = tmp_path / "factory", tmp_path / "app"
     kit = KITS["page"]
@@ -106,6 +171,31 @@ def test_an_app_takes_the_fixes_made_after_it_was_created(tmp_path: Path) -> Non
     git(app_folder, "add", "-A")
     git(app_folder, "commit", "-qm", "taken")
     assert update_app(home, app, app_folder) == Update()
+
+
+def test_an_app_from_before_the_starters_moved_gets_only_the_fixes(
+    tmp_path: Path,
+) -> None:
+    home, app_folder, kit = tmp_path / "factory", tmp_path / "app", KITS["page"]
+    plain = replace(kit, named={}, short_named={})
+    copy_kit(REPO / kit.folder, plain, "x", home / "starter-page")
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "before")
+    then = git(home, "rev-parse", "HEAD").strip()
+    (home / "starters").mkdir()
+    git(home, "mv", "starter-page", kit.folder)
+    put(home / kit.folder, {"later.txt": "A fix.\n"})
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "moved, with a fix")
+    copy_kit(REPO / kit.folder, kit, "Trial App", app_folder)
+    put(app_folder, {TAKEN: f"{then}\ncomplete\n"})
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+    assert update_app(home, app, app_folder) == Update(changed=("later.txt",))
 
 
 def test_an_app_that_no_starter_made_is_left_alone(tmp_path: Path) -> None:
@@ -183,6 +273,76 @@ def test_an_older_note_has_everything_looked_at_again(tmp_path: Path) -> None:
     assert update_app(home, app, app_folder) == Update()
 
 
+def test_what_an_app_took_with_an_older_note_gets_later_fixes(tmp_path: Path) -> None:
+    home, app_folder = tmp_path / "factory", tmp_path / "app"
+    kit = KITS["page"]
+    plain = replace(kit, named={}, short_named={})
+    copy_kit(REPO / kit.folder, plain, "x", home / kit.folder)
+    copy_kit(REPO / kit.folder, kit, "Trial App", app_folder)
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    # Two tools that came later. The app took both, and then made one its own.
+    tools = {"tool.txt": "first\n", "other.txt": "first\n"}
+    put(home / kit.folder, tools)
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "two tools")
+    note = git(home, "rev-parse", "HEAD")
+    put(app_folder, {**tools, "other.txt": "the app's\n", TAKEN: note})
+    put(home / kit.folder, {"tool.txt": "better\n", "other.txt": "better\n"})
+    git(home, "commit", "-aqm", "better tools")
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+
+    done = update_app(home, app, app_folder)
+    assert done == Update(changed=("tool.txt",), left=("other.txt",))
+    assert (app_folder / "tool.txt").read_text() == "better\n"
+    assert (app_folder / "other.txt").read_text() == "the app's\n"
+    assert update_app(home, app, app_folder) == Update(left=("other.txt",))
+
+
+def test_an_older_note_of_an_unknown_commit_is_no_obstacle(tmp_path: Path) -> None:
+    home, app_folder = tmp_path / "factory", tmp_path / "app"
+    kit = KITS["page"]
+    plain = replace(kit, named={}, short_named={})
+    copy_kit(REPO / kit.folder, plain, "x", home / kit.folder)
+    put(home / kit.folder, {"later.txt": "A fix.\n"})
+    git(home, "init", "-q")
+    git(home, "add", "-A")
+    git(home, "commit", "-qm", "later")
+    copy_kit(REPO / kit.folder, kit, "Trial App", app_folder)
+    git(app_folder, "init", "-q")
+    git(app_folder, "add", "-A")
+    git(app_folder, "commit", "-qm", FIRST)
+    put(app_folder, {TAKEN: "a" * 40})
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+    assert update_app(home, app, app_folder) == Update(changed=("later.txt",))
+
+
+@pytest.mark.parametrize(
+    ("note", "says"),
+    [
+        (f"{'a' * 40}\n{COMPLETE}\n", "Trial App names a commit that this copy"),
+        (f"NOW\n{COMPLETE}\nleft {'b' * 40} both.txt\n", "doesn't have: bbbb"),
+        (f"NOW\n{COMPLETE}\nleft both.txt\n", "doesn't read as it should"),
+        (f"main\n{COMPLETE}\n", "doesn't name a commit"),
+        ("", "doesn't name a commit"),
+    ],
+)
+def test_a_note_that_can_not_be_right_is_said(
+    tmp_path: Path, note: str, says: str
+) -> None:
+    now = git(REPO, "rev-parse", "HEAD").strip()
+    put(tmp_path, {TAKEN: note.replace("NOW", now)})
+    known = load_apps(load_factory(REPO), REPO / ".factory" / "apps.yaml")[0]
+    app = replace(known, name="Trial App", starter="page")
+    with pytest.raises(ConfigError, match=says):
+        update_app(REPO, app, tmp_path)
+    assert [one.name for one in tmp_path.iterdir()] == [TAKEN]
+
+
 def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> None:
     before, now, app = (tmp_path / name for name in ("before", "now", "app"))
     java = "backend/src/main/java/com/wissen/product"
@@ -230,6 +390,24 @@ def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> 
         f"{screens}/team/Switch.tsx",
     )
     assert not (app / f"{java}/apps/Filter.java").exists()
+
+
+def test_the_helpers_of_the_tour_come_only_with_the_tour(tmp_path: Path) -> None:
+    before, now = tmp_path / "before", tmp_path / "now"
+    old, new = 'go("Start")\n', 'import "./failures.mjs";\ngo("Start")\n'
+    for folder, text in ((before, old), (now, new)):
+        (folder / "e2e").mkdir(parents=True)
+        (folder / "e2e/tour.mjs").write_text(text, encoding="utf-8")
+    (now / "e2e/failures.mjs").write_text("fail()\n", encoding="utf-8")
+    kept, own = tmp_path / "kept", tmp_path / "own"
+    for app, text in ((kept, old), (own, 'mine("Start")\n')):
+        (app / "e2e").mkdir(parents=True)
+        (app / "e2e/tour.mjs").write_text(text, encoding="utf-8")
+
+    files = ("e2e/failures.mjs", "e2e/tour.mjs")
+    assert merge(before, now, kept) == Update(changed=files)
+    assert merge(before, now, own) == Update(left=files)
+    assert not (own / "e2e/failures.mjs").exists()
 
 
 def test_a_test_tool_that_expects_the_starter_fits_it_to_the_app(

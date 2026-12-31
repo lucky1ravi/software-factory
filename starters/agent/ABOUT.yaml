@@ -1,0 +1,26 @@
+# What the factory's page "Starters" says. Versions are read from the files of the
+# starter, so they are never written here. This file isn't copied into a product.
+title: AI agent
+picture: robot
+in_short: For a small AI helper that answers from documents and asks before it changes something. Code sets its limits, not the AI itself.
+cost: You pay the AI provider for each use. One question stops at US$0.50 at the latest
+runs: On one computer, for one person, on the command line.
+good_for:
+  - Questions about a folder of documents
+  - A first try of an AI helper with strict limits
+not_for:
+  - Many people at once. There are no screens, no sign-in and no web address
+stack:
+  - { part: Code, tool: Python, does: The language of the agent, file: pyproject.toml, find: 'requires-python = "([^"]+)"' }
+  - { part: Code, tool: Claude, does: The AI that answers, file: limits.yaml, find: 'model: (\S+)' }
+  - { part: Code, tool: Anthropic SDK, does: Talks to the AI, file: requirements.txt, find: 'anthropic==(\S+)' }
+  - { part: Tests, tool: pytest, does: 'Tests it with a stand-in for the AI, so without cost', file: requirements-dev.txt, find: 'pytest==(\S+)' }
+  - { part: Tests, tool: Score run, does: 'Plays example tasks and attacks with the real AI, which costs money' }
+ready:
+  - { title: Answers from documents, text: Lists and reads the files of one folder }
+  - { title: Asks first, text: 'Saving a note is all that it can change, and only after a yes' }
+  - { title: Limits, text: 'Stops after 10 turns or US$0.50, whichever comes first' }
+missing:
+  - It can't be chosen under "New request". A developer starts it on the command line
+start: python -m agent "How many days of leave do I have?" --documents my-documents
+by_hand: true

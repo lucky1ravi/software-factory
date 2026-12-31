@@ -38,6 +38,10 @@ RECORD_PARTS = ("Context", "Decision", "Alternatives considered", "Consequences"
 RECORD_NAME = re.compile(r"(\d+)-[a-z0-9]+(?:-[a-z0-9]+)*\.md")
 FEWEST_OPTIONS = 2
 ID = re.compile(r"REQ-\d+")
+# "Every page", or "All other pages", in place of a page's name.
+SEVERAL = re.compile(
+    r"\b(?:every|all|each|any|both|other)\b.*\bpages?\b", re.IGNORECASE
+)
 AMOUNT = re.compile(r"([\d,.]+) = ([\d,.]+)")
 # "No order gets lost" and "not slower than today" are as exact as a number.
 EXACT = re.compile(
@@ -46,6 +50,8 @@ EXACT = re.compile(
 NONE = re.compile(r"none\b", re.IGNORECASE)
 LIMIT = re.compile(r"Limit: US\$([\d,]+) a month")
 ESTIMATES = ("low", "expected", "high")
+# What can go otherwise on a page: its headings are the groups to think of.
+SITUATIONS, PAGES = "situations.md", "Pages and situations"
 
 
 def check(given: CheckInput) -> list[Finding]:
@@ -100,6 +106,7 @@ def _problems(given: CheckInput) -> Iterator[str]:
     yield from _calls(design, known)
     yield from _flow(given.files / DESIGN)
     yield from _targets(design)
+    yield from _situations(given.files, design)
     yield from _records(given.files, design)
     yield from _cost(given.files)
 
@@ -150,6 +157,40 @@ def _targets(design: str) -> Iterator[str]:
             yield (
                 f'{DESIGN}: the target "{row[0]}" needs a number, or a word such as '
                 '"every", "no" or "than today", and a way to test it.'
+            )
+
+
+def _situations(folder: Path, design: str) -> Iterator[str]:
+    """For each page, somebody thought of every group of situations."""
+    path = folder / SITUATIONS
+    if not path.is_file():
+        return
+    said = part(design, PAGES)
+    drawn = any((folder / "prototype").glob("**/*.*"))
+    if not said or (NONE.match(said) and drawn):
+        why = "with a row for each approved page" if drawn else 'or "None"'
+        yield f'{DESIGN} needs "## {PAGES}", {why}.'
+        return
+    if NONE.match(said):
+        return
+    rows = _rows(design, PAGES)
+    if not rows:
+        yield f'{DESIGN}: "## {PAGES}" needs its table.'
+    groups = re.findall(r"^## (.+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
+    for row in rows:
+        if len(row) != 4:
+            yield f'{DESIGN}: the page "{row[0]}" needs all 4 columns of "## {PAGES}".'
+            continue
+        if SEVERAL.search(row[0]):
+            yield (
+                f'{DESIGN}: give each page a row of its own in "## {PAGES}". '
+                f'"{row[0]}" hides which page nobody has thought about.'
+            )
+        words = " ".join(row[1:]).lower()
+        if left := [name for name in groups if name.lower() not in words]:
+            yield (
+                f'{DESIGN}: for the page "{row[0]}", say what happens with: '
+                f"{'; '.join(left)}. The groups are in {SITUATIONS}."
             )
 
 

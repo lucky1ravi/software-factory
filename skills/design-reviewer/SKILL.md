@@ -17,6 +17,7 @@ Whether each requirement is there and right is checked by somebody else after yo
 - `screens.md`: how every product's screens are built. Hold each page against it. Without it, use what you know of good business software.
 - `02-prd.md`: what the product is for, and for whom.
 - `brand.md`, if there: how the existing app looks. Then the prototype has to look like that app.
+- `app-today/`, if there: pictures of the existing app's real screens. Lay each page beside the picture of the same or the nearest screen. A frame, colour, type or button that changed without anybody asking for it is a fault, even if the new one is nicer.
 - `04-prototype-notes.md`: what the builder decided.
 - `comments/`: what a person said about an earlier version. Every point there must be solved, everywhere it applies.
 - `04-design-review.md`: your own earlier review. When it's there, this is your second look.

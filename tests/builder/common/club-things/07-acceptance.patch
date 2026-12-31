@@ -1,0 +1,152 @@
+diff --git a/frontend/src/acceptance/club-things.test.tsx b/frontend/src/acceptance/club-things.test.tsx
+new file mode 100644
+index 0000000..e1274fe
+--- /dev/null
++++ b/frontend/src/acceptance/club-things.test.tsx
+@@ -0,0 +1,146 @@
++import { render, screen, within } from "@testing-library/react";
++import userEvent from "@testing-library/user-event";
++import { beforeEach, describe, expect, it } from "vitest";
++import { App } from "../App";
++
++interface Loan {
++  id: string;
++  who: string;
++  from: string;
++  until: string;
++  back: string;
++}
++interface Thing {
++  id: string;
++  name: string;
++  place: string;
++  note: string;
++  loans: Loan[];
++}
++
++/** A calendar day, some days from today, as the app saves it. */
++function day(from: number): string {
++  const at = new Date();
++  at.setDate(at.getDate() + from);
++  const two = (n: number) => String(n).padStart(2, "0");
++  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
++}
++const loan = (id: string, who: string, from: number, until: number, back = ""): Loan => ({
++  id,
++  who,
++  from: day(from),
++  until: day(until),
++  back,
++});
++const thing = (id: string, name: string, loans: Loan[] = []): Thing => ({ id, name, place: "Shed", note: "", loans });
++const kept = (): Thing[] => JSON.parse(localStorage.getItem("club-things") ?? "[]") as Thing[];
++
++function open(place: string, things: Thing[]) {
++  localStorage.setItem("club-things", JSON.stringify(things));
++  window.location.hash = place;
++  render(<App />);
++  return userEvent.setup();
++}
++const press = (name: string) => screen.findByRole("button", { name });
++const row = async (name: string) => (await screen.findByText(name)).closest("tr") as HTMLElement;
++
++beforeEach(() => {
++  localStorage.clear();
++  window.location.hash = "";
++});
++
++describe("things", () => {
++  it("REQ-1.a adds a thing", async () => {
++    const user = open("/", []);
++    await user.click(await screen.findByRole("button", { name: "Add a thing" }));
++    const form = within(await screen.findByRole("dialog"));
++    await user.type(form.getByLabelText("Name"), "Big drum");
++    await user.type(form.getByLabelText("Place"), "Shed");
++    await user.click(form.getByRole("button", { name: "Add" }));
++    expect(await row("Big drum")).toBeTruthy();
++    expect(kept()).toMatchObject([{ name: "Big drum", place: "Shed", note: "", loans: [] }]);
++  });
++
++  it("REQ-1.b changes a thing", async () => {
++    const user = open("/things/a", [thing("a", "Tent")]);
++    await user.click(await press("Edit"));
++    const name = within(await screen.findByRole("dialog")).getByLabelText("Name");
++    await user.clear(name);
++    await user.type(name, "Large tent");
++    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
++    expect(await screen.findByRole("heading", { level: 1, name: /Large tent/ })).toBeTruthy();
++    expect(kept()[0]?.name).toBe("Large tent");
++  });
++
++  it("REQ-2.a REQ-2.c shows where each thing is, and what is late", async () => {
++    open("/", [
++      thing("a", "Tent"),
++      thing("b", "Drum", [loan("1", "Asha", -3, 0)]),
++      thing("c", "Ladder", [loan("2", "Ben", -9, -1)]),
++    ]);
++    expect((await row("Tent")).textContent).toContain("In the club room");
++    expect((await row("Drum")).textContent).toMatch(/Lent.*Asha/);
++    expect((await row("Ladder")).textContent).toMatch(/Late.*Ben/);
++  });
++
++  it("REQ-2.b finds things by borrower, and only the late ones", async () => {
++    const user = open("/", [
++      thing("a", "Tent"),
++      thing("b", "Drum", [loan("1", "Asha", -3, 4)]),
++      thing("c", "Ladder", [loan("2", "Ben", -9, -1)]),
++    ]);
++    await user.click(await screen.findByRole("button", { name: /^Late/ }));
++    expect(await row("Ladder")).toBeTruthy();
++    expect(screen.queryByText("Drum")).toBeNull();
++    await user.click(screen.getByRole("button", { name: /^All/ }));
++    await user.type(screen.getByRole("searchbox"), "asha");
++    expect(await row("Drum")).toBeTruthy();
++    await expect.poll(() => screen.queryByText("Ladder")).toBeNull();
++  });
++
++  it("REQ-5.a deletes a thing", async () => {
++    const user = open("/things/a", [thing("a", "Tent"), thing("b", "Drum")]);
++    await user.click(await press("Delete"));
++    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
++    expect(await row("Drum")).toBeTruthy();
++    expect(kept().map((one) => one.name)).toEqual(["Drum"]);
++  });
++});
++
++describe("loans", () => {
++  it("REQ-3.a lends a thing until a day that isn't over", async () => {
++    const user = open("/things/a", [thing("a", "Tent")]);
++    await user.click(await press("Lend"));
++    const form = within(await screen.findByRole("dialog"));
++    await user.type(form.getByLabelText("Borrower"), "Asha");
++    await user.type(form.getByLabelText("Back by"), day(-1));
++    await user.click(form.getByRole("button", { name: "Lend it" }));
++    expect(kept()[0]?.loans).toEqual([]);
++    await user.clear(form.getByLabelText("Back by"));
++    await user.type(form.getByLabelText("Back by"), day(7));
++    await user.click(form.getByRole("button", { name: "Lend it" }));
++    expect(await press("Take back")).toBeTruthy();
++    expect(screen.queryByRole("button", { name: "Lend" })).toBeNull();
++    expect(kept()[0]?.loans).toMatchObject([{ who: "Asha", from: day(0), until: day(7), back: "" }]);
++  });
++
++  it("REQ-4.a takes a thing back", async () => {
++    const user = open("/things/a", [thing("a", "Tent", [loan("1", "Asha", -3, 4)])]);
++    await user.click(await press("Take back"));
++    expect(await press("Lend")).toBeTruthy();
++    expect(kept()[0]?.loans).toMatchObject([{ who: "Asha", back: day(0) }]);
++  });
++
++  it("REQ-6.a shows all loans, the newest first", async () => {
++    open("/loans", [
++      thing("a", "Tent", [loan("1", "Asha", -30, -20, day(-21))]),
++      thing("b", "Drum", [loan("2", "Ben", -3, 4), loan("3", "Clara", -60, -50, day(-55))]),
++    ]);
++    await screen.findByText("Asha");
++    const rows = screen.getAllByRole("row").slice(1).map((one) => one.textContent);
++    expect(rows).toHaveLength(3);
++    expect(rows[0]).toMatch(/Drum.*Ben|Ben.*Drum/);
++    expect(rows[1]).toContain("Tent");
++    expect(rows[2]).toContain("Clara");
++  });
++});

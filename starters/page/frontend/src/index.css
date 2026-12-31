@@ -1,0 +1,33 @@
+@import "tailwindcss";
+/* The parts of the screens, the same as in the prototype. Don't change that file: what this
+   product has of its own stands below. */
+@import "./kit/kit.css" layer(components);
+
+/* The product's colours. Change them here to match a brand. */
+@theme {
+  --color-brand: #1d4f91;
+  --color-brand-dark: #163c6e;
+  --color-ink: #17202e;
+  --color-soft: #586174;
+  --color-line: #d5d9e2;
+  --color-page: #f6f7f9;
+  --color-danger: #a32020;
+}
+
+@layer components {
+  :root {
+    --main: var(--color-brand);
+    --main-2: var(--color-brand-dark);
+    --ink: var(--color-ink);
+    --page: var(--color-page);
+  }
+
+  body {
+    @apply bg-page text-ink antialiased;
+  }
+
+  /* The app fills the window, and its pages scroll inside, so that menu and search stay. */
+  #root .k-app {
+    height: 100dvh;
+  }
+}

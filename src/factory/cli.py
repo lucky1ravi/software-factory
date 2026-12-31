@@ -44,7 +44,7 @@ from factory.desk import Desk, connect
 from factory.engine import Planned
 from factory.errors import ConfigError, FactoryError, NotAllowedError, RecordError
 from factory.github import Arrival, GoOn, NewRequest, PersonCommand, prefix, read_event
-from factory.known_apps import EmptyApp, Workshop, load_known_app
+from factory.known_apps import EmptyApp, NewApp, Workshop, load_known_app
 from factory.lesson_tests import (
     keep_outcomes,
     read_outcomes,
@@ -53,8 +53,9 @@ from factory.lesson_tests import (
 )
 from factory.lessons import LessonBook
 from factory.limits import CODE_MINUTES, SPARE_MINUTES
+from factory.look import PARTS, dress, look_of
 from factory.messages import APP_TESTS
-from factory.new_app import KITS, new_app, trial_app
+from factory.new_app import KITS, copy_kit, first_map, new_app, trial_app
 from factory.notice import teams_message
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import listed, maven_projects
@@ -77,6 +78,8 @@ from factory.workers import out_of_date, worker_files
 from factory.written_tests import Bench, WrittenReport, score_written
 
 log = logging.getLogger("factory")
+# What the app of a case is called that begins with a starter.
+TRIAL_NAME = "Club things"
 NO_CODE = (
     "The app's repository can't be read. The factory needs a GitHub token for it, "
     "saved in this repository's Actions secrets as APPS_TOKEN."
@@ -441,15 +444,16 @@ def order_app(
     waits = state.waiting.kind if state.status == "waiting" and state.waiting else ""
     if waits != "code" or state.app is not None:
         return {}
-    request = (desk.records.folder(run_id) / "00-request.md").read_text("utf-8")
+    folder = desk.records.folder(run_id)
     if arrival.command.name == "new-app":
         app = creating.typed(arrival.command.rest)
     else:
+        request = (folder / "00-request.md").read_text(encoding="utf-8")
         asked = creating.in_request(request)
         if asked is None:
             return {}
         app = asked
-    repo = creating.prepare(options.home, app, options.owner, request, options.new_app)
+    repo = creating.prepare(options.home, app, options.owner, folder, options.new_app)
     # A client's work is never put where anyone can read it.
     visibility = creating.PRIVATE if state.client_work else creating.PUBLIC
     return {"create": repo, "create_name": app.name, "create_visibility": visibility}
@@ -809,6 +813,35 @@ def open_empty_app(
     return replace(cases, app=trial.name), (*apps, trial), shop
 
 
+def open_new_app(
+    home: Path, cases: CaseSet, apps: tuple[App, ...], out: Path
+) -> tuple[CaseSet, tuple[App, ...], Workshop]:
+    """Make the app that such cases are about from its starter kit. Nobody keeps it."""
+    kind = cases.starter or ""
+    if kind not in KITS:
+        raise ConfigError(f"There is no starter named {kind}.")
+    name = cases.new_name or TRIAL_NAME
+    trial = trial_app(home, kind, name)
+    source = out / "new-app"
+    kit = KITS[kind]
+    copy_kit(home / kit.folder, kit, name, source)
+    parts = (
+        (Path(file).name, text)
+        for file, text in cases.cases[0].files.items()
+        if file.startswith(PARTS)
+    )
+    dress(source, look_of(dict(parts)), kit.painted, kit.signed)
+    guides = {**trial.guides, "code-map.md": first_map(home, kind, name)}
+    played = tuple(
+        replace(case, files={**guides, **case.files}) for case in cases.cases
+    )
+    return (
+        replace(cases, cases=played, app=trial.name),
+        (*apps, trial),
+        NewApp(trial, source),
+    )
+
+
 def is_only_a_form(factory: Factory, cases: CaseSet) -> bool:
     """Whether the answers can be compared field by field, without a run around them."""
     return bool(factory.agents[cases.agent].form) and not cases.grader
@@ -855,6 +888,8 @@ def _tested(
                 shop: Workshop | None
                 if writes_first_project(factory, cases):
                     cases, apps, shop = open_empty_app(options.home, cases, apps)
+                elif cases.starter:
+                    cases, apps, shop = open_new_app(options.home, cases, apps, out)
                 else:
                     shop = open_workshop(factory, cases, apps, out)
                 bench = Bench(factory, workflow, apps, claude, out, shop)

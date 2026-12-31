@@ -211,6 +211,13 @@ sequenceDiagram
 ## Easy to get wrong
 - **An empty list:** the page says so.
 
+## Pages and situations
+| Page | The parts do it | Own rule | Doesn't apply |
+| --- | --- | --- | --- |
+| The list | Loading; How much there is; Who may do what; Unusual people and values \
+| Other people: a home that was sold meanwhile says so (REQ-1) | Typing something in; \
+Doing something; What comes from outside: the page only reads |
+
 ## Targets
 | What | Target | How to test it |
 | --- | --- | --- |

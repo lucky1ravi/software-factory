@@ -21,7 +21,7 @@ All scripts share their names, so the same `const` may stand in one file only. A
 
 - `who`: the kinds of user, by a short id: `{ title, role, name, line, email, photo, door, home, menu, account, news, saw, newsPage, find, asks, place, dark, foot, site, acts }`.
   - `role` is the exact name under "Users" in the requirements. `door` is the id of its sign-in page, `home` of its first page.
-  - `menu`: `[{ title?, items: [{ page, icon, title, phone?, count?, hot? }] }]`. `phone: true`, or a short name, puts it at the bottom on a phone: 3 to 5 of them. `count: () => number`.
+  - `menu`: `[{ title?, items: [{ page, icon, title, phone?, count?, hot? }] }]`. `phone: true`, or a short name, puts it at the bottom on a phone: 3 to 5 of them. `count: () => number`. With only one page there is no menu: the product's name stands at the top, and the page gets the room.
   - `account: () => [items]` is the menu at the name. "Sign out" is added by the kit: never write it yourself.
   - The kit adds a button beside the search that folds the menu away to its pictures, also with Ctrl and B. You do nothing for it.
   - `photo: () => picture` is the person's photo at the top. Where the name can be changed, write `get name() { return kit.data.me.name; }`.

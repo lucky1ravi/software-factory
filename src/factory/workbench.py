@@ -48,7 +48,7 @@ log = logging.getLogger("factory")
 SET_UP_SECONDS = 900
 TEST_SECONDS = 1200
 # Starting an app and photographing its screens.
-TOUR_SECONDS = 600
+TOUR_SECONDS = 1200
 HISTORY = "history"
 # An agent that sees its page and works on it once more gets this share the first time.
 FIRST_SHARE = 0.65
@@ -243,9 +243,13 @@ def _look(folder: StepFolder, order: CodeOrder, copy: Path) -> ScreenLook | None
     code, log = run_command(order.build, copy, environment(order), TEST_SECONDS)
     if code:
         return ScreenLook((f"The web page can't be built: {log[-600:]}",))
-    looked = photograph(copy / order.screens) if order.screens else ScreenLook()
+    looked = ScreenLook()
+    if order.screens:
+        # An app with a server is made to fail by its own tour.
+        looked = photograph(copy / order.screens, storage=not order.tour)
+    ready = _made_of_parts(copy)
     if not order.tour:
-        return looked
+        return looked.judged(ready)
     with tempfile.TemporaryDirectory() as pictures:
         offered = {
             **environment(order),
@@ -253,7 +257,19 @@ def _look(folder: StepFolder, order: CodeOrder, copy: Path) -> ScreenLook | None
             "CHROMIUM_PATH": tour_browser(),
         }
         code, log = run_command(order.tour, copy, offered, TOUR_SECONDS)
-        return looked.and_tour(Path(pictures), code, log)
+        return looked.and_tour(Path(pictures), code, log).judged(ready)
+
+
+def _made_of_parts(copy: Path) -> bool:
+    """Whether the app's screens are made of its starter's ready-made parts.
+
+    Having the parts says nothing: an older app gets them with the starter's fixes,
+    and its own pages go on without them.
+    """
+    first = copy / "frontend/src/App.tsx"
+    if not first.is_file():
+        return False
+    return "./kit/" in first.read_text(encoding="utf-8", errors="replace")
 
 
 def _try_first(folder: StepFolder, order: CodeOrder, copy: Path, history: Path) -> None:

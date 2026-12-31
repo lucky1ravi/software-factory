@@ -4,16 +4,20 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 import stand_in_claude as stand_in
 from conftest import RAVI, REPO, RUN, TINY, Bench
 
+from factory import cli, known_apps
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import TestResult, TestRun
-from factory.config import load_factory
+from factory.config import App, load_factory
+from factory.errors import ConfigError
+from factory.written_tests import score_written
 
 FACTORY = load_factory(REPO)
 AGENT_9, VERIFIER = "builder", "verifier"
@@ -154,6 +158,56 @@ def test_a_walk_that_this_change_wrote_and_that_worked_counts(folder: Path) -> N
         one.kind for one in found(folder, replace(FACTS, changed=screen), walked=ran)
     ]
     assert [one.kind for one in found(folder, both)] == ["left"]
+
+
+def screen(*lines: str, name: str = "src/kit/List.tsx") -> CodeFacts:
+    patch = "@@ -1 +1,2 @@\n menu\n" + "".join(f"+{line}\n" for line in lines)
+    return replace(FACTS, changed={name: patch})
+
+
+def test_what_the_prototype_does_not_show_is_said(folder: Path) -> None:
+    facts = screen("<Head />")
+    assert {finding.kind for finding in found(folder, facts)} == {"left"}
+    (folder / "prototype" / "parts").mkdir(parents=True)
+    (folder / "prototype" / "parts" / "2-pages.js").write_text("// The list\n")
+    first = found(folder, facts)[0]
+    assert first.kind == "fix"
+    assert 'needs text under "## Not as in the prototype"' in first.text
+    assert not any(f.kind == "fix" for f in found(folder, FACTS))
+    log = (folder / LOG).read_text()
+    (folder / LOG).write_text(f"{log}\n## Not as in the prototype\nNothing.\n")
+    assert {finding.kind for finding in found(folder, facts)} == {"left"}
+    said = "The email about a new list."
+    (folder / LOG).write_text(f"{log}\n## Not as in the prototype\n- {said}\n")
+    note = Finding("note", f"Not as in the prototype: - {said}")
+    assert note in found(folder, facts)
+
+
+@pytest.mark.parametrize(
+    ("facts", "problem"),
+    [
+        (screen("if (confirm('Sure?')) remove();"), "opens a box of the browser"),
+        (screen("window.alert('Saved')"), "opens a box of the browser"),
+        (screen(".k-btn {}", name="frontend/src/kit/kit.css"), "products share it"),
+        (screen("if (globalThis.confirm(text)) go();"), "opens a box of the browser"),
+        (
+            screen("if (confirm(`Delete ${n}?`)) go();", name="src/useDelete.ts"),
+            "opens a box of the browser",
+        ),
+        (screen("dialog.confirm(row); onConfirm(row);"), None),
+        # Functions of the app's own that are only called like the browser's.
+        (screen("const confirm = async () => {", "<Do onClick={confirm()} />"), None),
+        (screen("const { ask, confirm } = useAsk();", "confirm('Sure?');"), None),
+        (screen("  confirm(id: string) {", name="src/bookings.ts"), None),
+        (screen("<Confirm title='Sure?' />"), None),
+    ],
+)
+def test_screens_are_made_with_the_apps_parts(
+    folder: Path, facts: CodeFacts, problem: str | None
+) -> None:
+    fixes = [one.text for one in found(folder, facts) if one.kind == "fix"]
+    assert len(fixes) == (problem is not None)
+    assert problem is None or problem in fixes[0]
 
 
 def test_red_tests_send_the_builder_back_until_they_are_green(bench: Bench) -> None:
@@ -340,3 +394,120 @@ def test_first_steps_are_not_listed_once_a_task_is_built(bench: Bench) -> None:
     bench.records.save(state)
     bench.people.send_back(RUN, "gate-3", RAVI, "builder: check again")
     assert bench.go().attempts[0].notes == ["Something else."]
+
+
+def test_a_case_can_begin_with_an_app_right_after_its_starter(tmp_path: Path) -> None:
+    """The agent gets what a real run has. What judges it stays out of its files."""
+    wanted = load_cases(FACTORY, AGENT_9, "screens")
+    cases, apps, shop = cli.open_new_app(REPO, wanted, (), tmp_path / "out")
+    case = cases.cases[0]
+    assert [judge.is_file() for judge in case.judges] == [True]
+    assert len(case.right["known"]) == 17
+    assert (cases.app, apps[-1].name) == ("Club things", "Club things")
+    assert "Club things is new" in case.files["code-map.md"]
+    assert {"coding-rules.md", "07-acceptance.patch"} <= set(case.files)
+    given = "\n".join(case.files.values())
+    assert not [point for point in case.right["known"] if point in given]
+    shop.copy(None, tmp_path / "app")
+    page = (tmp_path / "app" / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "<title>Club things</title>" in page
+    with pytest.raises(ConfigError, match="no starter named boat"):
+        cli.open_new_app(REPO, replace(wanted, starter="boat"), (), tmp_path)
+
+
+def test_a_case_with_a_server_is_judged_on_both_sides(tmp_path: Path) -> None:
+    wanted = load_cases(FACTORY, AGENT_9, "screens-web")
+    cases, _, shop = cli.open_new_app(REPO, wanted, (), tmp_path / "out")
+    [case] = cases.cases
+    points = case.right["known"]
+    assert cases.app == "Stockroom" and len(points) == len(set(points)) == 31
+    assert "ofTwoAtTheSameMomentOneGetsTheItem" in points
+    assert "saves once after a double click" in points
+    # As in a real run, the app looks like the prototype before the agent starts.
+    shop.copy(None, tmp_path / "app")
+    look = (tmp_path / "app/frontend/src/index.css").read_text(encoding="utf-8")
+    assert "--color-brand: #0f766e;" in look
+    given = "\n".join(case.files.values())
+    assert not [point for point in points if point in given]
+    form = (REPO / "starters/web/FACTORY.yaml").read_text(encoding="utf-8")
+    locked = (
+        "backend/src/test/java/com/wissen/product/acceptance/**",
+        "frontend/src/acceptance/**",
+    )
+    assert all(name in form for name in locked)
+    assert [known_apps._place_of(judge, locked) for judge in case.judges] == [
+        "backend/src/test/java/com/wissen/product/acceptance/JudgeEquipmentTest.java",
+        "frontend/src/acceptance/judge-equipment.test.tsx",
+    ]
+
+
+SERVER = "ofTwoAtTheSameMomentOneGetsTheItem"
+SCREEN = "saves once after a double click"
+
+
+@pytest.mark.parametrize(
+    ("passed", "failed", "skipped", "code", "missing"),
+    [
+        ([SERVER, SCREEN], [], [], 0, []),
+        # The server's tests don't compile, and those of the screens pass.
+        ([SCREEN], [], [], 1, [SERVER]),
+        ([SCREEN], [], [SERVER], 0, [SERVER]),
+        ([SERVER], [SCREEN], [], 1, [SCREEN]),
+        ([SERVER, SCREEN], [], [], 1, [""]),
+        ([], [], [], 1, [""]),
+    ],
+)
+def test_a_hidden_test_that_never_ran_is_no_point(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    passed: list[str],
+    failed: list[str],
+    skipped: list[str],
+    code: int,
+    missing: list[str],
+) -> None:
+    tests = (
+        *(TestResult(f"judge: {name}", "passed") for name in passed),
+        *(TestResult(f"judge: {name}", "failed", "no such item") for name in failed),
+        *(TestResult(f"judge: {name}", "skipped") for name in skipped),
+    )
+    run = TestRun(code, tests, "[ERROR] cannot find symbol")
+    order = SimpleNamespace(test="", locked=())
+    monkeypatch.setattr(known_apps, "code_order", lambda *_: order)
+    monkeypatch.setattr(known_apps, "set_up", lambda *_: None)
+    monkeypatch.setattr(known_apps, "run_tests", lambda *_: run)
+    (tmp_path / "app").mkdir()
+    workshop = known_apps.NewApp(cast(App, None), tmp_path / "app")
+    why = workshop.failed(FACTORY.agents[AGENT_9], [], tmp_path, [SERVER, SCREEN])
+    assert [name.removeprefix("judge: ") for name in why] == missing
+    said = "no such item" if failed else "cannot find symbol"
+    assert all(said in text for text in why.values())
+
+
+@pytest.mark.parametrize(
+    ("failed", "found"),
+    [({}, 17), ({"judge: asks before it deletes, and": "no"}, 17), ({"": "broken"}, 0)],
+)
+def test_each_hidden_test_of_a_new_app_is_a_point(
+    failed: dict[str, str], found: int
+) -> None:
+    cases = load_cases(FACTORY, AGENT_9, "screens")
+    entry = {
+        "status": "done",
+        "usd": 1.0,
+        "attempts": [1],
+        "files": {},
+        "verdict": None,
+        "grade": None,
+        "proof": None,
+        "failed": failed,
+        "open": [],
+        "note": "",
+    }
+    [score] = score_written(cases, {"club-things": entry}).cases
+    assert score.known - len(score.missing) == found
+    point = cases.cases[0].right["known"][0]
+    entry["failed"] = {f"src/judge.test.tsx: {point}": "expected 1 to be 2"}
+    report = score_written(cases, {"club-things": entry})
+    assert report.cases[0].missing == (point,)
+    assert "expected 1 to be 2" in report.text()

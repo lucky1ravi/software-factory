@@ -1,0 +1,31 @@
+# What the factory's page "Starters" says. Versions are read from the files of the
+# starter, so they are never written here. This file isn't copied into a product.
+title: One web page, no server
+picture: document
+in_short: For calculators, lists and small tools. Everything runs in the visitor's browser, and nothing that they type leaves it.
+cost: Close to nothing with little traffic. You pay for stored files and downloads
+runs: On AWS as plain files behind a fast worldwide network. On your own computer with Node.
+good_for:
+  - A calculator or a small tool for one person
+  - Data that may stay on the visitor's own device
+not_for:
+  - Sharing data between people or devices
+  - Sign-in, emails or anything that a server has to do
+stack:
+  - { part: Screens, tool: React, does: Draws the pages, file: frontend/package.json, find: '"react": "([^"]+)"' }
+  - { part: Screens, tool: TypeScript, does: Finds mistakes in the code before it runs, file: frontend/package.json, find: '"typescript": "([^"]+)"' }
+  - { part: Screens, tool: Tailwind CSS, does: Colours and spacing, file: frontend/package.json, find: '"tailwindcss": "([^"]+)"' }
+  - { part: Screens, tool: Vite, does: Builds the finished page, file: frontend/package.json, find: '"vite": "([^"]+)"' }
+  - { part: Tests, tool: Vitest, does: Tests the screens and the working-out, file: frontend/package.json, find: '"vitest": "([^"]+)"' }
+  - { part: Tests, tool: Playwright, does: Opens the page in a real browser, file: e2e/package.json, find: '"@playwright/test": "([^"]+)"' }
+  - { part: Tests, tool: axe, does: Checks that everyone can use the page, file: e2e/package.json, find: '"@axe-core/playwright": "([^"]+)"' }
+  - { part: Going online, tool: Terraform, does: Describes the storage and the network on AWS, file: infra/versions.tf, find: 'required_version = "([^"]+)"' }
+ready:
+  - { title: Screen parts, text: 'Tables with search, filters and pages, forms, key figures, charts, tabs, menus and messages, with the same look as the prototypes' }
+  - { title: Menu, text: 'Appears with the second page, folds away, and is at the bottom on a phone' }
+  - { title: Keeps what is typed, text: 'Stays in the browser, and says so when it could not be saved' }
+  - { title: Safety, text: The page can load and send only its own things. No outside scripts and no trackers }
+missing:
+  - Data is on one device only. Whoever clears the browser's data loses it
+  - No ready features. The first page is empty
+start: cd frontend && npm ci && npm run dev

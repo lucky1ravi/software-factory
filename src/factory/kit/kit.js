@@ -160,6 +160,8 @@ const kit = (() => {
 
   /* ---------- a table that also holds with thousands of rows ---------- */
   const cell = (c, r) => (c.show ? c.show(r) : esc(c.value(r)));
+  /* Two or three words as long as this make a table wider than the page, unless they may break. */
+  const long = (html) => (/\S{41}/.test(html.replace(/<[^>]*>/g, " ")) ? " data-long" : "");
   function table(t) {
     defs.tables[t.id] = t;
     const s = (ui.tables[t.id] ??= { text: "", page: 1, size: t.size || 25, filters: {}, picked: new Set(), sort: t.sort ? { ...t.sort } : null });
@@ -194,7 +196,7 @@ const kit = (() => {
     const lines = shown.map((r) => {
       if (t.row) return t.row(r);
       const to = t.to?.(r), id = key(r);
-      const cells = t.columns.map((c, n) => `<td class="${n ? "" : "first"} ${c.right ? "right k-num" : ""} ${c.off ? "off" : ""}" data-title="${esc(c.title)}">${n === 0 && to ? `<a class="name" href="${esc(href(to))}">${cell(c, r)}</a>` : cell(c, r)}</td>`);
+      const cells = t.columns.map((c, n) => { const text = String(cell(c, r)); return `<td class="${n ? "" : "first"} ${c.right ? "right k-num" : ""} ${c.off ? "off" : ""}" data-title="${esc(c.title)}"${long(text)}>${n === 0 && to ? `<a class="name" href="${esc(href(to))}">${text}</a>` : text}</td>`; });
       return `<tr data-key="${esc(id)}" class="${to || t.open ? "opens" : ""}"${at({ "data-to": to, "data-row": t.open ? `${t.open}|${id}` : undefined, "aria-selected": s.picked.has(id) ? "true" : undefined })}>${boxed ? `<td class="box"><input type="checkbox" class="k-check" data-kit="box" data-id="${t.id}" data-arg="${esc(id)}"${s.picked.has(id) ? " checked" : ""} aria-label="Select ${esc(t.name?.(r) ?? id)}"></td>` : ""}${cells.join("")}${t.acts ? `<td class="act">${menu({ id: `${t.id}#${id}`, label: `More for ${t.name?.(r) ?? id}`, items: () => t.acts(r) })}</td>` : ""}</tr>`;
     });
     const all = shown.length && shown.every((r) => s.picked.has(key(r)));
@@ -325,18 +327,26 @@ const kit = (() => {
   }
   const side = (w, here) => `<nav class="k-side ${w.dark ? "dark" : ""} ${ui.side ? "out" : ""}" aria-label="Main menu" data-frame>${logo(w)}${w.menu.map((g) => `${g.title ? `<h2>${esc(g.title)}</h2>` : ""}${g.items.map((i) => link(i, here)).join("")}`).join("")}${w.foot && !w.site ? `<div class="k-foot">${w.foot()}</div>` : ""}</nav>`;
   const logo = (w) => `<div class="k-logo"><span class="k-mark">${app.mark}</span><div>${esc(app.name)}${w.place ? `<small>${esc(w.place)}</small>` : ""}</div></div>`;
+  /* With only one page there is no menu, as in the finished product. */
+  const several = (w) => w.menu.flatMap((g) => g.items).length > 1;
   const phoneTabs = (w, here) => { const list = w.menu.flatMap((g) => g.items).filter((i) => i.phone).slice(0, 5); return list.length ? `<nav class="k-tabs-phone" aria-label="Main pages" data-frame>${list.map((i) => `<a href="#${i.page}"${at({ "aria-current": i.page === here ? "page" : undefined })}>${icon(i.icon, 21)}${esc(i.phone === true ? i.title : i.phone)}</a>`).join("")}</nav>` : ""; };
   const site = (w, here, main) => `<div class="k-frame site">${side(w, here)}<div class="k-column"><div class="k-scroll" data-key="scroll"><header class="k-site" data-frame><div><button type="button" class="k-round k-only-phone" data-kit="side" aria-label="Menu" aria-expanded="${ui.side}">${icon("menu")}</button>${logo(w)}<nav aria-label="Pages">${w.menu.flatMap((g) => g.items).map((i) => `<a href="#${esc(i.page)}"${at({ "aria-current": i.page === here ? "page" : undefined })}>${esc(i.title)}</a>`).join("")}</nav>${buttons(val(w.acts))}${w.email ? account(w) : ""}</div></header>${main}${w.foot ? `<footer class="k-end" data-frame><div>${w.foot()}</div></footer>` : ""}</div></div></div>${phoneTabs(w, here)}`;
   const link = (i, here) => { const count = val(i.count); return `<a href="#${esc(i.page)}"${at({ "aria-current": i.page === here ? "page" : undefined, title: ui.slim ? i.title : undefined })}>${icon(i.icon)}<span>${esc(i.title)}</span>${count ? `<i class="${i.hot ? "hot" : ""}">${esc(number(count))}</i>` : ""}</a>`; };
   function frame() {
-    const p = page(), w = who(), here = p.under || p.of || now.name;
+    const p = page(), w = who();
+    // Two kinds of user can share a page under two names, and each has its own in the menu.
+    const own = w.menu.some((g) => g.items.some((i) => i.page === now.name));
+    const here = p.under || (own ? now.name : p.of) || now.name;
     const args = now.args.length ? now.args : p.args || [], body = p.view(args, data);
     const main = `<main class="${p.door ? "" : "k-main"}" ${p.door ? 'style="height:100%"' : ""} data-screen="${now.name}" data-key="${esc([now.name, ...now.args].join("/"))}"${at({ "data-req": p.req || (p.standard ? "standard" : undefined) })}>${body}</main>`;
     if (p.door) return main;
     if (w.site) return site(w, here, main);
-    const news = w.news ? told(w).filter((n) => !n.seen) : null, hint = `${ui.slim ? "Show" : "Hide"} the menu`;
-    const top = `<header class="k-top" data-frame><button type="button" class="k-round k-only-phone" data-kit="side" aria-label="Menu" aria-expanded="${ui.side}">${icon("menu")}</button><button type="button" class="k-round k-no-phone" data-kit="slim" aria-label="${hint}" title="${hint} (Ctrl B)" aria-expanded="${!ui.slim}">${icon("panel")}</button>${w.find ? `<button type="button" class="k-find" data-kit="find">${icon("search", 17)}<span>${esc(w.asks || "Search")}</span><kbd>Ctrl K</kbd></button>` : ""}<span style="flex:1"></span>${news ? menu({ id: "news", label: `Notifications, ${news.length} new`, html: `${icon("bell", 20)}${news.length ? `<em>${news.length}</em>` : ""}`, class: "k-round", look: "k-news", items: [], body: () => newsPanel(w) }) : ""}${account(w)}</header>`;
-    return `<div class="k-frame ${ui.slim ? "slim" : ""}">${side(w, here)}<div class="k-column">${top}<div class="k-scroll" data-key="scroll">${main}</div></div></div>${phoneTabs(w, here)}`;
+    const news = w.news ? told(w).filter((n) => !n.seen) : null, hint = `${ui.slim ? "Show" : "Hide"} the menu`, menus = several(w);
+    // A phone hasn't room for the name beside the search.
+    const name = menus ? (w.find ? "" : `<div class="k-only-phone"><div class="k-logo"><div>${esc(app.name)}</div></div></div>`) : `<div class="${w.find ? "k-no-phone" : ""}">${logo({})}</div>`;
+    const folds = menus ? `<button type="button" class="k-round k-only-phone" data-kit="side" aria-label="Menu" aria-expanded="${ui.side}">${icon("menu")}</button><button type="button" class="k-round k-no-phone" data-kit="slim" aria-label="${hint}" title="${hint} (Ctrl B)" aria-expanded="${!ui.slim}">${icon("panel")}</button>` : "";
+    const top = `<header class="k-top" data-frame>${folds}${name}${w.find ? `<button type="button" class="k-find" data-kit="find">${icon("search", 17)}<span>${esc(w.asks || "Search")}</span><kbd>Ctrl K</kbd></button>` : ""}<span style="flex:1"></span>${news ? menu({ id: "news", label: `Notifications, ${news.length} new`, html: `${icon("bell", 20)}${news.length ? `<em>${news.length}</em>` : ""}`, class: "k-round", look: "k-news", items: [], body: () => newsPanel(w) }) : ""}${account(w)}</header>`;
+    return `<div class="k-frame ${menus && ui.slim ? "slim" : ""}"${menus ? "" : ' style="grid-template-columns:1fr"'}>${menus ? side(w, here) : ""}<div class="k-column">${top}<div class="k-scroll" data-key="scroll">${main}</div></div></div>${menus ? phoneTabs(w, here) : ""}`;
   }
   const door = (d) => `<div class="k-door"><section><div class="k-box">${logo(d)}<div><h1>${esc(d.title)}</h1>${d.text ? `<p>${esc(d.text)}</p>` : ""}</div>${d.body}</div></section><aside class="${d.dark ? "dark" : ""}">${d.art || ""}<h2>${esc(d.promise)}</h2><p>${esc(d.more || "")}</p></aside></div>`;
   const signIn = (s) => { const id = `in-${s.who}`; return form({ id, values: { mail: s.email || app.who[s.who].email, pass: "sample" }, fields: [{ name: "mail", title: s.title || "Email", type: s.type || "email", check: s.check || ((v) => (/.@.+\../.test(v) ? "" : "This isn't a whole email address.")) }, ...(s.code ? [] : [{ name: "pass", title: "Password", type: "password" }])], after: () => button({ title: s.code ? "Send me a code" : "Sign in", look: "main", wide: true, form: id }) + (s.links ? `<div class="k-or">${s.links.map(([title, to]) => `<a class="k-link" href="${esc(href(to))}">${esc(title)}</a>`).join("")}</div>` : "") + (s.note ? `<p class="k-legal">${s.note}</p>` : ""), save: () => { if (s.code) go(s.code); else enter(s.who); } }); };
@@ -459,7 +469,7 @@ const kit = (() => {
     document.addEventListener("submit", (e) => { const id = e.target.dataset.kitForm; if (id) { e.preventDefault(); submit(id); } });
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && who().find && !page().door) { e.preventDefault(); ui.find = { text: "", fresh: true }; draw(); }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && !page().door && !who().site) { e.preventDefault(); ui.slim = !ui.slim; draw(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && !page().door && !who().site && several(who())) { e.preventDefault(); ui.slim = !ui.slim; draw(); }
       if (e.key === "Escape") { if (ui.menu) { const { id } = ui.menu; ui.menu = null; draw(); root().querySelector(`[data-kit="menu"][data-id="${CSS.escape(id)}"]`)?.focus(); } else if (ui.find) { ui.find = null; draw(); } else if (ui.over) hide(); }
       const list = [...root().querySelectorAll(".k-menu [role^=menuitem]")], i = list.indexOf(document.activeElement);
       if (list.length && /^Arrow(Down|Up)$/.test(e.key)) { e.preventDefault(); list[(i + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length].focus(); }

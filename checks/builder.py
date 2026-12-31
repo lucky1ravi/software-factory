@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Set
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -37,6 +37,14 @@ MOST_LINES = 400
 SCREENS = {".tsx", ".jsx", ".vue", ".svelte", ".html"}
 # Where the Builder writes how a person goes through the screens. The factory runs it.
 WALKS = "e2e/walks.mjs"
+# What the Builder says about a screen that the prototype doesn't show like this.
+DIFFERS = "Not as in the prototype"
+# The look that all products share. An app's own look goes into a file of its own.
+SHARED_LOOK = "kit/kit.css"
+# The browser's own boxes. They look like no product, and they stop the whole page.
+BROWSER_BOX = re.compile(
+    r"(?<![\w.])((?:window|globalThis|self)\.)?(alert|confirm|prompt)\((\s*[\"'`])?"
+)
 UNCLICKED = (
     "No test clicked through the changed screens in a real browser. Try them "
     "yourself before you release."
@@ -68,13 +76,9 @@ def check(given: CheckInput) -> list[Finding]:
 
 def _left(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     """What is still to do about this change after it is approved."""
-    tests = (*code.parts.get("acceptance", ()), *code.parts.get("unit_tests", ()))
     # A walk that ran but that this change didn't touch may not reach the new screen.
     walked = bool(given.walked) and WALKS in code.changed
-    if not walked and any(
-        PurePosixPath(name).suffix in SCREENS and not matches(name, tests)
-        for name in code.changed
-    ):
+    if not walked and _drawn(code):
         yield UNCLICKED
     yield from _noticed(given.files)
 
@@ -105,12 +109,60 @@ def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:
             f"{before:.1%} before. Add tests for your change."
         )
     yield from unsafe(code)
+    yield from _screens(folder, text, code)
     for name, patch in code.changed.items():
         if _database_change(name) and "\nnew file mode" not in patch:
             yield (
                 f"{name} is a database change that exists already. It may have run on "
                 "a server with real data, so put it back and add a new one."
             )
+
+
+def _screens(folder: Path, log: str, code: CodeFacts) -> Iterator[str]:
+    """The screens are made with the app's parts, and what differs is said."""
+    drawn = _drawn(code)
+    if drawn and any((folder / "prototype").glob("**/*.*")) and not part(log, DIFFERS):
+        yield f'{LOG} needs text under "## {DIFFERS}". Write "Nothing" if all is.'
+    for name in code.changed:
+        if name.endswith(SHARED_LOOK):
+            yield f"Put {name} back: products share it. Use the app's own styles."
+    for name in _drawn(code, SCREENS | {".ts", ".js"}):
+        if _opens_a_box(name, code.changed[name]):
+            yield (
+                f"{name} opens a box of the browser (alert, confirm or prompt). Use "
+                "the app's own question or message."
+            )
+
+
+def _opens_a_box(name: str, patch: str) -> bool:
+    """Whether the new lines call one of the browser's own boxes."""
+    here = "\n".join(line[1:] for line in patch.split("\n") if line[:1] != "-")
+    for of, box, words in BROWSER_BOX.findall("\n".join(_added(patch))):
+        # An app can have a function of its own that is called so.
+        own = rf"\b(?:const|let|var|function)\s+{box}\b|[{{,]\s*{box}\s*[,}}]"
+        # And a file without screens may only say what such a function does.
+        shows = words or PurePosixPath(name).suffix in SCREENS
+        if of or (shows and not re.search(own, here)):
+            return True
+    return False
+
+
+def _drawn(code: CodeFacts, kinds: Set[str] = SCREENS) -> list[str]:
+    """The changed files that draw a screen, without the tests."""
+    tests = (*code.parts.get("acceptance", ()), *code.parts.get("unit_tests", ()))
+    return [
+        name
+        for name in code.changed
+        if PurePosixPath(name).suffix in kinds and not matches(name, tests)
+    ]
+
+
+def _added(patch: str) -> list[str]:
+    return [
+        line[1:]
+        for line in patch.split("\n")
+        if line.startswith("+") and not line.startswith("+++")
+    ]
 
 
 def _database_change(name: str) -> bool:
@@ -127,11 +179,7 @@ def _data_at_risk(code: CodeFacts) -> Iterator[str]:
     for name, patch in code.changed.items():
         if not (_database_change(name) and name.endswith(".sql")):
             continue
-        added = "\n".join(
-            line[1:]
-            for line in patch.split("\n")
-            if line.startswith("+") and not line.startswith("+++")
-        )
+        added = "\n".join(_added(patch))
         found = RISKY.findall(SQL_COMMENT.sub(" ", added))
         if found:
             words = ", ".join(dict.fromkeys(" ".join(one.split()) for one in found))
@@ -144,6 +192,7 @@ def _data_at_risk(code: CodeFacts) -> Iterator[str]:
 def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     """What a person should look at first before the merge."""
     yield from _data_at_risk(code)
+    yield from _different(given.files, code)
     planned = _planned(given.files, given.task)
     old_tests = code.parts.get("unit_tests", ())
     if planned:
@@ -166,6 +215,15 @@ def _notes(given: CheckInput, code: CodeFacts) -> Iterator[str]:
     yield from security_notes(code)
 
 
+def _different(folder: Path, code: CodeFacts) -> Iterator[str]:
+    """What the approver hasn't seen in the prototype."""
+    path = folder / LOG
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    said = " ".join((part(text, DIFFERS) or "").split())
+    if said and _drawn(code) and not says_nothing(said):
+        yield f"{DIFFERS}: {_short(said)}"
+
+
 def _unplanned(names: list[str]) -> Iterator[str]:
     """One line for all the files that the plan didn't name, so it can be read."""
     if len(names) == 1:
@@ -183,9 +241,13 @@ def _noticed(folder: Path) -> Iterator[str]:
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     seen = " ".join((part(text, "What I noticed") or "").split())
     if seen and not says_nothing(seen):
-        if len(seen) > NOTICED_SHOWN:
-            seen = seen[:NOTICED_SHOWN].rsplit(" ", 1)[0] + " …"
-        yield f"{LEFT_ALONE}{seen}"
+        yield f"{LEFT_ALONE}{_short(seen)}"
+
+
+def _short(text: str) -> str:
+    if len(text) <= NOTICED_SHOWN:
+        return text
+    return text[:NOTICED_SHOWN].rsplit(" ", 1)[0] + " …"
 
 
 def _planned(folder: Path, task: str | None) -> list[str]:

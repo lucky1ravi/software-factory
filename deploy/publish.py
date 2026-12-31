@@ -25,6 +25,7 @@ COPIED = (".factory", "agents", "checks", "permissions", "schemas", "skills")
 PLATFORMS = ("manylinux2014_x86_64", "manylinux_2_28_x86_64", "manylinux_2_34_x86_64")
 sys.path.insert(0, str(HOME / "src"))
 
+from factory.starters import files as starter_files  # noqa: E402
 from factory.web.version import VERSION_FILE, from_git  # noqa: E402
 
 
@@ -42,6 +43,11 @@ def build(target: Path) -> None:
     shutil.copytree(HOME / "src", target / "src", ignore=skip)
     for name in COPIED:
         shutil.copytree(HOME / name, target / name, ignore=skip)
+    # Of the starters, only what the page about them reads.
+    for path in starter_files(HOME):
+        there = target / path.relative_to(HOME)
+        there.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, there)
     for single in (HOME / "roster.yaml", HERE / "lambda_app.py"):
         shutil.copy2(single, target / single.name)
     # The package has no git history, so the screen reads the build from this file.

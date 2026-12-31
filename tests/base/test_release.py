@@ -9,7 +9,7 @@ import pytest
 import yaml
 from conftest import REPO
 
-STARTER = REPO / "starter"
+STARTER = REPO / "starters/web"
 WORKFLOW = STARTER / ".github" / "workflows" / "release.yml"
 
 
@@ -59,7 +59,7 @@ def test_the_database_is_private_and_encrypted() -> None:
     assert re.search(r"storage_encrypted\s*=\s*true", database)
 
 
-@pytest.mark.parametrize("kit", ["starter", "starter-page"])
+@pytest.mark.parametrize("kit", ["starters/web", "starters/page"])
 def test_each_release_lists_its_parts_and_staging_is_scanned(kit: str) -> None:
     path = REPO / kit / ".github" / "workflows" / "release.yml"
     steps = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]["release"]["steps"]
@@ -73,7 +73,7 @@ def test_each_release_lists_its_parts_and_staging_is_scanned(kit: str) -> None:
     assert "continue-on-error" not in scan
 
 
-@pytest.mark.parametrize("kit", ["starter", "starter-page"])
+@pytest.mark.parametrize("kit", ["starters/web", "starters/page"])
 def test_staging_is_noted_on_the_commit_that_was_released(kit: str) -> None:
     """A deployment names the newest commit, also when an older one was released."""
     folder = REPO / kit / ".github" / "workflows"
@@ -88,7 +88,7 @@ def test_staging_is_noted_on_the_commit_that_was_released(kit: str) -> None:
         assert "deployments?sha=" not in (folder / name).read_text(encoding="utf-8")
 
 
-ANY = REPO / "starter-any"
+ANY = REPO / "starters/any"
 
 
 def test_a_project_of_any_kind_is_released_only_with_a_dockerfile() -> None:

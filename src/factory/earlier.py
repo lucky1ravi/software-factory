@@ -11,9 +11,12 @@ from pathlib import Path
 from factory import creating
 from factory.documents import part
 from factory.records import Records
+from factory.routes import folder_of
 from factory.state import RunState
 
 EARLIER_WORK = "earlier-work.md"
+# Pictures of the app's real screens, as they were after its last finished change.
+TODAY = "app-today"
 # An agent reads all of this at every step, so it is kept short.
 LONGEST_RUN = 8_000
 LONGEST_ALL = 30_000
@@ -22,17 +25,13 @@ CUT = "\n\n(Cut here. It was longer.)"
 
 def work(records: Records, app: str) -> str:
     """The finished runs on this app, oldest first. Empty if there is none."""
-    done = sorted(
-        (state for state in records.all() if state.status == "done"),
-        key=lambda state: state.started_at,
-        reverse=True,
-    )
     parts: list[str] = []
     room = LONGEST_ALL
     # The newest work matters most, so it gets its room first.
-    for state in done:
+    for state in _finished(records):
         folder = records.folder(state.run_id)
-        if not _is_about(state, folder, app):
+        # A run without requirements, such as a plan or a small fix, decided nothing.
+        if not (folder / "02-prd.md").is_file() or not _is_about(state, folder, app):
             continue
         text = _one(state, folder)
         if len(text) > room:
@@ -44,14 +43,40 @@ def work(records: Records, app: str) -> str:
     return f"# Earlier work on {app}\n\n" + "\n\n".join(reversed(parts)) + "\n"
 
 
+def screens(records: Records, app: str) -> dict[str, Path]:
+    """Pictures of the app as it is, by file name. Empty if no finished run took any.
+
+    The last task of a run saw the app with all changes in it, and a run's pictures
+    show every screen, so nothing older is mixed in. A small fix has no tasks, and its
+    pictures are in the run's own folder.
+    """
+    for state in _finished(records):
+        folder = records.folder(state.run_id)
+        if not _is_about(state, folder, app):
+            continue
+        own = folder / folder_of(app)
+        place = own if own.is_dir() else folder
+        for made in (place, *sorted(place.glob("tasks/*"), reverse=True)):
+            found = sorted((made / "screens").glob("*.png"))
+            if pictures := {p.name: p for p in found if not p.is_symlink()}:
+                return pictures
+    return {}
+
+
+def _finished(records: Records) -> list[RunState]:
+    """The finished runs, newest first."""
+    return sorted(
+        (state for state in records.all() if state.status == "done"),
+        key=lambda state: state.started_at,
+        reverse=True,
+    )
+
+
 def _read(path: Path) -> str:
     return path.read_text("utf-8", errors="replace") if path.is_file() else ""
 
 
 def _is_about(state: RunState, folder: Path, app: str) -> bool:
-    # A run that made no requirements, such as a plan, built nothing.
-    if not (folder / "02-prd.md").is_file():
-        return False
     if app == state.app or app in state.apps:
         return True
     # The run that made a new app is known by its request.

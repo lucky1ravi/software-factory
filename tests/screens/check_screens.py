@@ -38,6 +38,8 @@ SCREENS = (
     "products/smart-queue/fixes",
     "requests",
     "teams",
+    "starters",
+    "starters/agent",
     "new",
     "connect",
     "lessons",
@@ -176,6 +178,9 @@ def main() -> int:
     try:
         screens = [*SCREENS, *runs(), LONG]
         screens += over(screens)
+        # HALF=0 or HALF=1 looks at every second one, so that two can share the work.
+        if half := os.environ.get("HALF"):
+            screens = screens[int(half) :: 2]
         with sync_playwright() as playwright:
             # BROWSER can also be firefox, or webkit for Safari's engine. CHROMIUM names
             # a browser that is there already, where none can be fetched.

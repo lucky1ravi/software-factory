@@ -581,14 +581,20 @@ class Engine:
     def _bring_up_to_date(self, state: RunState) -> None:
         """Give a run that began before a change what new runs get.
 
-        Only until the screens are approved: after that, nothing changes under a run.
+        The rules that it lacks come until somebody works with the approved screens,
+        the judge of the screens only before that approval. Later, nothing changes
+        under a run.
         """
-        if not any(one.name == FIRST_APPROVAL for one in state.route[state.position :]):
+        names = [one.name for one in state.route]
+        waits = FIRST_APPROVAL in names[state.position :]
+        if not waits and not _just_approved(state, names):
             return
         folder = self.records.folder(state.run_id)
         for path in self.workflow.shared:
             if not (folder / path.name).is_file():
                 shutil.copyfile(path, folder / path.name)
+        if not waits:
+            return
         steps = self.workflow.routes.get(state.type or "", ())
         judge = next((one for one in steps if one.name == DESIGN_JUDGE), None)
         if (
@@ -757,6 +763,8 @@ class Engine:
         else:
             told.unlink(missing_ok=True)
         seen = _visible(run_folder, state.part, state.step.task) | kit_files()
+        if any(name.startswith(earlier.TODAY) for name in spec.also):
+            seen |= self._app_today(state)
         missing = [need for need in spec.needs if not _any(seen, need)]
         if missing:
             raise RecordError(f"{spec.title} needs {missing}, but no step made it.")
@@ -764,6 +772,16 @@ class Engine:
         # Every agent may ask a person, so every agent reads what was answered.
         wanted = (*spec.needs, *spec.also, read_as(spec.name), liked, ANSWERS_FILE)
         return {name: path for name, path in seen.items() if matches(name, wanted)}
+
+    def _app_today(self, state: RunState) -> dict[str, Path]:
+        """Pictures of the real screens of each app that this step is about."""
+        one = state.step.app or state.app
+        apps = [one] if one else state.apps
+        return {
+            f"{earlier.TODAY}/{Path(folder_of(app)).name}/{name}": path
+            for app in apps
+            for name, path in earlier.screens(self.records, app).items()
+        }
 
     def _app(self, state: RunState) -> App | None:
         return next((app for app in self.apps if app.name == state.app), None)
@@ -1568,6 +1586,12 @@ def _about_code(code: CodeOrder) -> list[str]:
             f"- all tests: {code.test}"
         )
     return lines
+
+
+def _just_approved(state: RunState, names: Sequence[str]) -> bool:
+    """Whether the screens are approved, and nobody has worked with them yet."""
+    gates = [at for at, name in enumerate(names) if name == FIRST_APPROVAL]
+    return bool(gates) and all(one.position <= gates[-1] for one in state.attempts)
 
 
 def _visible(run_folder: Path, part: str, task: str | None) -> dict[str, Path]:

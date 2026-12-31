@@ -216,7 +216,13 @@ def bench(tmp_path: Path) -> Bench:
         shutil.copytree(REPO / name, home / name)
     (home / ".factory").mkdir()
     shutil.copy(REPO / "roster.yaml", home)
-    for name in ("workflow.yaml", "standards.md", "prices.yaml", "screens.md"):
+    for name in (
+        "workflow.yaml",
+        "standards.md",
+        "prices.yaml",
+        "screens.md",
+        "situations.md",
+    ):
         shutil.copy(REPO / ".factory" / name, home / ".factory")
     for agent in load_factory(home).agents:
         (home / "agents" / f"{agent}.md").touch()

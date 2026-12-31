@@ -33,7 +33,7 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     stand_in.design({"new": CACHE})
     prd = stand_in.PRD.format(words="x", suggested="")
     (tmp_path / "02-prd.md").write_text(prd, encoding="utf-8")
-    for name in ("standards.md", "prices.yaml"):
+    for name in ("standards.md", "prices.yaml", "situations.md"):
         shutil.copy(REPO / ".factory" / name, tmp_path)
     return tmp_path
 
@@ -66,6 +66,16 @@ def test_a_complete_design_passes_and_names_what_is_new(folder: Path) -> None:
         (DESIGN, "```mermaid", "```", 'as a "mermaid" diagram'),
         (DESIGN, "| `GET /api/list` | Staff |", "GET ", '"## API" needs its table'),
         (DESIGN, "95% of calls in under 500 ms", "Fast", "needs a number"),
+        (DESIGN, "## Pages and s", "## S", 'needs "## Pages and situations"'),
+        (
+            DESIGN,
+            "| Loading; How",
+            "| How",
+            '"The list", say what happens with: Loading.',
+        ),
+        (DESIGN, "| The list | Lo", "| Lo", "needs all 4 columns"),
+        (DESIGN, "| The list | Lo", "| Every page | Lo", "a row of its own"),
+        (DESIGN, "| The list | Lo", "| All other pages | Lo", "a row of its own"),
         (DESIGN, f" ({RECORD})", "", "is new, so it needs a decision record"),
         (RECORD, "## Context", "## Why", 'needs "## Context"'),
         (RECORD, "| A file | US$0 | It gets old | Too old |\n", "", "at least 2 other"),
@@ -95,6 +105,17 @@ def test_a_design_can_do_without_calls(folder: Path) -> None:
     text = f"{text[:start]}None, because a job does it all.\n{text[end:]}"
     (folder / DESIGN).write_text(text, encoding="utf-8")
     assert {finding.kind for finding in found(folder)} == {"note"}
+
+
+def test_only_a_design_without_screens_can_leave_out_the_pages(folder: Path) -> None:
+    text = (folder / DESIGN).read_text(encoding="utf-8")
+    start, end = text.index("| Page |"), text.index("\n## Targets")
+    text = f"{text[:start]}None\n{text[end:]}"
+    (folder / DESIGN).write_text(text, encoding="utf-8")
+    assert {finding.kind for finding in found(folder)} == {"note"}
+    (folder / "prototype" / "parts").mkdir(parents=True)
+    (folder / "prototype" / "parts" / "2-pages.js").write_text("// The list\n")
+    assert "a row for each approved page" in found(folder)[0].text
 
 
 def test_a_target_can_do_without_a_number(folder: Path) -> None:
@@ -178,6 +199,26 @@ def test_a_new_tool_is_shown_at_gate_2(bench: Bench) -> None:
     assert COSTS in text
     assert "New in the stack: Cache" in text
     assert RECORD in text
+
+
+def test_a_run_from_before_gets_new_rules_until_somebody_builds_on_its_screens(
+    bench: Bench,
+) -> None:
+    """A run can wait at Gate 1 for weeks. Its Architect still gets every rule."""
+    bench.play({}, changes=["design"])
+    bench.start()
+    bench.go()
+    rule = bench.records.folder(RUN) / "situations.md"
+    rule.unlink()
+    bench.people.approve(RUN, "gate-1", RAVI)
+    bench.one_step()
+    assert "situations.md" in bench.last_seen(AGENT_5)["files"]
+    # From here on, nothing changes under the run.
+    rule.unlink()
+    assert bench.go().step.name == "gate-2"
+    bench.people.approve(RUN, "gate-2", RAVI)
+    bench.one_step()
+    assert not rule.exists()
 
 
 def test_every_run_keeps_the_tools_and_prices_it_started_with(bench: Bench) -> None:

@@ -13,6 +13,8 @@ cases:
     uses: &shared
       standards.md: ../../../.factory/standards.md
       prices.yaml: ../../../.factory/prices.yaml
+      screens.md: ../../../.factory/screens.md
+      situations.md: ../../../.factory/situations.md
     right:
       known:
         - The database keeps only a hash of the secret in the link, so that nobody who reads the database can use a link

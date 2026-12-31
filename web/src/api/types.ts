@@ -301,6 +301,28 @@ export interface AppInfo {
   starter?: boolean;
 }
 
+/** What a new product can be made from. */
+export interface Starter {
+  id: string;
+  title: string;
+  picture: string;
+  in_short: string;
+  cost: string;
+  runs: string;
+  good_for: string[];
+  not_for: string[];
+  stack: { part: string; tool: string; does: string; version: string }[];
+  ready: { title: string; text: string }[];
+  missing: string[];
+  /** The command that starts it on a computer. */
+  start: string;
+  folder: string;
+  /** It can't be picked in a request: a developer starts it. */
+  by_hand: boolean;
+  /** Null when nobody keeps count. */
+  products: string[] | null;
+}
+
 /** One agent's numbers over all runs. */
 export interface Score {
   steps: number;
