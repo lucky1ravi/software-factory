@@ -184,3 +184,15 @@ def test_the_run_waits_once_for_what_a_person_has_to_do(bench: Bench) -> None:
     assert "Add the package left-pad" in state.waiting.note
     bench.people.answer(RUN, RAVI, "My choice: It is done")
     assert bench.go().step.name == "gate-3"
+
+
+def test_every_promise_of_the_documents_gets_a_place(folder: Path) -> None:
+    table = (
+        "| No | What | Why |\n| --- | --- | --- |\n| B1 | An alarm | Nobody sees it |\n"
+    )
+    (folder / "05-additions.md").write_text(table)
+    (lost,) = found(folder)
+    assert lost.kind == "fix"
+    assert "B1 of 05-additions.md has no place: An alarm" in lost.text
+    change(folder, 0, additions=["B1"])
+    assert found(folder) == []

@@ -14,6 +14,7 @@ Your order says whose work you review. For the Architect's design, follow this p
 ## What you get
 
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the design that you review.
+- `05-additions.md` and `documents/`, if there: the full design documents that were approved with it. When you review code, compare it with what they promise about security: how each attack is stopped, who may see and do what, what the log never holds. A promise that the code breaks is a finding.
 - `02-prd.md`: what the app has to do, and who may do what. People decided this, so take it as it is.
 - `code-map.md`: how the app is built today.
 - `starter.md`, if there: the ready-made app that this new product will start as. The design sits on top of it.

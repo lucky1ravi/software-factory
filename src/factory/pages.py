@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from factory import design_set
 from factory.config import read_json
 from factory.errors import RecordError
 from factory.stepfolder import StepFolder
+
+log = logging.getLogger(__name__)
 
 FOLDER = "prototype"
 PAGE = f"{FOLDER}/index.html"
@@ -70,11 +74,48 @@ def was_changed(folder: StepFolder) -> bool:
     return any(name.startswith(f"{FOLDER}/") for name in names)
 
 
+def has_drawings(folder: StepFolder) -> bool:
+    """Whether the agent wrote documents, whose drawings a browser makes pictures of."""
+    return any(name.startswith("documents/") for name in folder.changes().written)
+
+
 def open_in_browser(folder: StepFolder) -> None:
-    """Look at a prototype that an agent has just worked on."""
+    """Look at a prototype, or draw the documents, that an agent has just worked on."""
     if was_changed(folder):
         join(folder.work)
         look_at(folder.work)
+    if has_drawings(folder):
+        draw(folder.work)
+
+
+def draw(folder: Path) -> None:
+    """Keep a picture of each drawing beside the design documents that hold it."""
+    texts = [p.read_text(encoding="utf-8") for p in folder.glob("documents/*.md")]
+    wanted = design_set.drawings(texts)
+    for old in (folder / design_set.PICTURES).glob("*.png"):
+        if f"{design_set.PICTURES}/{old.name}" not in wanted:
+            old.unlink()
+    missing = {n: svg for n, svg in wanted.items() if not (folder / n).is_file()}
+    for name, data in (photograph(missing) if missing else {}).items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_bytes(data)
+
+
+def photograph(drawings: Mapping[str, str]) -> Mapping[str, bytes]:
+    """Pictures of the drawings. Without a browser there are none, but tables."""
+    try:
+        # Only some machines have the browser library.
+        from playwright.sync_api import Error
+
+        from factory import browser
+    except ImportError as error:
+        log.warning("The drawings become tables, for there is no browser: %s", error)
+        return {}
+    try:
+        return browser.photograph(drawings)
+    except Error as error:
+        log.warning("The drawings become tables, for no browser works here: %s", error)
+        return {}
 
 
 def kit_files() -> dict[str, Path]:

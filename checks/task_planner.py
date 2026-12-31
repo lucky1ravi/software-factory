@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from factory import asking
+from factory import additions, asking
 from factory.checks import CheckInput, CodeFacts, Finding
 from factory.config import form_problems
 from factory.documents import (
@@ -42,6 +42,11 @@ def check(given: CheckInput) -> list[Finding]:
     problems = list(form_problems(form, plan)) or list(_order(plan["tasks"]))
     if not problems and _starts_wrong(plan["tasks"]):
         problems = ["Write every path as it is in the app, without `app/` in front."]
+    if not problems:
+        promised = additions.promised(given.files)
+        problems = list(
+            additions.without_a_place(plan, promised, several=bool(given.run_apps))
+        )
     if not problems and given.code:
         tasks, prd = plan["tasks"], (given.files / PRD).read_text(encoding="utf-8")
         problems = [
@@ -55,6 +60,9 @@ def check(given: CheckInput) -> list[Finding]:
         Finding("note", f"Before a release: {text}")
         for text in plan.get("before_release", [])
     ]
+    if others := plan.get("other_apps"):
+        named = ", ".join(others)
+        later.append(Finding("note", f"Left to the other apps of this run: {named}."))
     # Only its own questions about them count. The planner's other questions don't.
     if any(BEFORE_THE_FIRST_TASK in text for text in given.asked):
         return [

@@ -204,7 +204,10 @@ def with_full_paths(
     """
     own = permissions["permissions"]
     files = [f"Edit(./{APP}/{path})" for path in (code.may_change if code else ())]
-    rules = [rule.replace("(./", f"(/{work}/") for rule in (*own["allow"], *files)]
+    # Claude Code writes C:\one\two as /c/one/two in its rules.
+    drive, rest = work.drive.rstrip(":").lower(), work.as_posix()[len(work.drive) :]
+    place = f"/{drive}{rest}" if drive else rest
+    rules = [rule.replace("(./", f"(/{place}/") for rule in (*own["allow"], *files)]
     return {"permissions": {**own, "allow": rules}}
 
 

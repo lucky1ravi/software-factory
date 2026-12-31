@@ -113,9 +113,11 @@ def test_an_agent_may_write_exactly_what_it_hands_over(name: str) -> None:
     may = {rule[len("Edit(./") : -1] for rule in allowed if rule.startswith("Edit(")}
     spec = FACTORY.agents[name]
     # The page and its pictures come from the program, so the builder writes parts only.
+    # So do the pictures of the drawings in the design documents.
     must = {
         "prototype/parts/**" if file == "prototype/**" else file
         for file in (() if spec.form else spec.hands_over)
+        if file != "documents/pictures/*.png"
     }
     assert may == must
 

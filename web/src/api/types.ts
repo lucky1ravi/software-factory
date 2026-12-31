@@ -137,6 +137,8 @@ export interface Actions {
   stop: boolean;
   limit: boolean;
   change: boolean;
+  /** The design documents can be written now, for a request that began without them. */
+  documents: boolean;
 }
 
 export interface Why {
@@ -430,7 +432,7 @@ export interface Setup {
   web: boolean;
 }
 
-export type CommandName = "approve" | "send-back" | "change" | "answer" | "again" | "stop" | "resume" | "limit" | "new-app";
+export type CommandName = "approve" | "send-back" | "change" | "answer" | "again" | "stop" | "resume" | "limit" | "new-app" | "documents";
 
 export interface Decision {
   command: CommandName;

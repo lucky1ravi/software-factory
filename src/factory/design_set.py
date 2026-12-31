@@ -7,9 +7,12 @@ pictures of the screens, and a place to sign.
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+import zipfile
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +23,7 @@ from factory.state import RunState
 from factory.word import DRAWING, Cover, word_book
 
 PRD, PAGES = "02-prd.md", "prototype/pages.json"
+WRITER = "design-writer"
 DESIGNED = "gate-2"
 DECISIONS = "Decisions needed"
 # Who looks at the work of someone else before a person does.
@@ -38,6 +42,9 @@ MADE_FROM = {
     papers.THREATS: "The security review of the design (threat 1 and so on)",
     PAGES: "The prototype that people clicked through",
 }
+# The pictures of the drawings, made once by a browser when the documents were written.
+PICTURES = "documents/pictures"
+SHOWN = re.compile(r"^!\[[^\]]*\]\(([^)]+)\)[ \t]*$", re.MULTILINE)
 SIGNS = ("Client", "Architecture", "Security and data protection", "Operation")
 # Makes a picture of each drawing. Without a browser there is none.
 Photograph = Callable[[Mapping[str, str]], Mapping[str, bytes]]
@@ -100,14 +107,58 @@ def of_run(folder: Path, state: RunState, titles: Mapping[str, str]) -> Material
     return found if found.text(first) else None
 
 
+def not_now(state: RunState, files: Container[str]) -> str:
+    """Why this run can't get its documents written now. Empty when it can.
+
+    `files` are the names of all that the run has.
+    """
+    if any(name in files for name in papers.files()):
+        return "This run has its design documents already."
+    if not all(name in files for name in papers.MADE_FROM_A_DESIGN):
+        return "This run has no design, so there is nothing to describe."
+    if any(step.name == WRITER for step in state.route[state.position :]):
+        return "The Design Writer's turn comes by itself, before Gate 2."
+    at_a_gate = state.waiting is not None and state.waiting.kind == "gate"
+    if state.status != "done" and not at_a_gate:
+        return "That works when the run waits at a gate, or when it is finished."
+    return ""
+
+
+def picture_of(source: str) -> str:
+    """The file with the picture of a drawing. A changed drawing has another name."""
+    return f"{PICTURES}/{hashlib.sha256(source.strip().encode()).hexdigest()[:16]}.png"
+
+
+def drawings(texts: Iterable[str]) -> dict[str, str]:
+    """Each drawing in these documents, by the name of its picture."""
+    found = {}
+    for text in texts:
+        for one in MERMAID.finditer(text.replace("\r\n", "\n")):
+            if svg := drawing.draw(one[1]):
+                found[picture_of(one[1])] = svg
+    return found
+
+
+def as_package(papers_of_a_run: Sequence[Paper]) -> bytes:
+    """All documents in one file, to send them together."""
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_STORED) as file:
+        for paper in papers_of_a_run:
+            file.writestr(paper.file, paper.data)
+    return packed.getvalue()
+
+
 def design_set(material: Material, photograph: Photograph | None = None) -> list[Paper]:
     """All four documents, as Word files."""
-    return [_paper(material, one, photograph) for one in papers.standard()]
+    return [design_paper(material, one, photograph) for one in papers.standard()]
 
 
-def _paper(
-    material: Material, document: papers.Document, photograph: Photograph | None
+def design_paper(
+    material: Material,
+    document: papers.Document,
+    photograph: Photograph | None = None,
 ) -> Paper:
+    """One of the four documents, as a Word file."""
     written = material.text(document.file)
     parts = [_about(material, document), _chapters(written)]
     if document is papers.standard()[0]:
@@ -116,8 +167,9 @@ def _paper(
         parts.append(_additions(material))
     parts.append(_signatures())
     markdown = "\n\n".join(part for part in parts if part)
-    markdown, drawings = _with_drawings(markdown, photograph)
-    pictures = {n: data for n, data in material.files.items() if n.endswith(".png")}
+    markdown, drawn = _with_drawings(markdown, material, photograph)
+    # Only what it shows is read. In the app, each file comes over the internet.
+    pictures = {n: material.files[n] for n in SHOWN.findall(markdown) if n not in drawn}
     decisions = papers.section(written, DECISIONS) or ""
     to_decide = sum(len(row) > 3 for row in table_rows(decisions))
     cover = _cover(material, document, to_decide)
@@ -125,7 +177,7 @@ def _paper(
     return Paper(
         document.title,
         f"{file.strip('- ')}.docx",
-        word_book(cover, markdown, {**pictures, **drawings}),
+        word_book(cover, markdown, {**pictures, **drawn}),
         markdown,
         to_decide,
     )
@@ -144,14 +196,18 @@ def _chapters(written: str) -> str:
 
 
 def _with_drawings(
-    markdown: str, photograph: Photograph | None
+    markdown: str, material: Material, photograph: Photograph | None
 ) -> tuple[str, Mapping[str, bytes]]:
     """Put a picture in the place of each drawing, or a table that says the same."""
-    drawn = {}
+    pictures, missing = {}, {}
     for number, found in enumerate(MERMAID.finditer(markdown), 1):
-        if photograph and (svg := drawing.draw(found[1])):
-            drawn[f"{DRAWING}{number}"] = svg
-    pictures = photograph(drawn) if photograph and drawn else {}
+        name, kept = f"{DRAWING}{number}", material.at(picture_of(found[1]))
+        if kept in material.files:
+            pictures[name] = material.files[kept]
+        elif photograph and (svg := drawing.draw(found[1])):
+            missing[name] = svg
+    if photograph and missing:
+        pictures |= photograph(missing)
     pieces, at = [], 0
     for number, found in enumerate(MERMAID.finditer(markdown), 1):
         pieces.append(markdown[at : found.start()])

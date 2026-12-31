@@ -13,6 +13,7 @@ import Activity from "../features/run/Activity";
 import { activity } from "../features/run/history";
 import CreateAppForm from "../features/run/CreateAppForm";
 import DecisionPanel from "../features/run/DecisionPanel";
+import DesignDocumentsCard from "../features/run/DesignDocumentsCard";
 import DocumentView from "../features/run/DocumentView";
 import Documents from "../features/run/Documents";
 import PrototypeCard from "../features/run/PrototypeCard";
@@ -57,7 +58,7 @@ const DETAIL: Detail = {
   actions: {
     approve: "gate-1", send_back: "gate-1",
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
-    answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
+    answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false, documents: false,
   },
   review: { decisions: [], targets: [], faults: [], themes: [] },
   question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, pull: "", part: "", app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
@@ -930,4 +931,28 @@ test("a file of a list can't run a formula, and keeps commas and quotes", () => 
 
 test("a time in a file of a list is one a spreadsheet reads", () => {
   expect(toCsv(["Sent"], [["2026-05-04T10:30:00+00:00"]])).toMatch(/^Sent\r\n2026-05-0\d \d\d:\d\d\r\n$/);
+});
+
+test("the design documents can be downloaded one by one or all together", () => {
+  const documents = [
+    { name: "02-prd.md", title: "Requirements", group: "Scope", new: false },
+    { name: "documents/solution-design.md", title: "Solution design", group: "Design", new: false },
+    { name: "documents/architecture.md", title: "Architecture", group: "Design", new: false },
+  ];
+  show(<DesignDocumentsCard detail={{ ...DETAIL, documents }} busy={false} />);
+  expect(screen.getByRole("link", { name: "Download all as Word" })).toHaveAttribute("href", "/api/runs/0012-x/design-documents");
+  expect(screen.getAllByRole("link", { name: /^Download .+ as Word$/ })).toHaveLength(3);
+  expect(screen.getByRole("link", { name: "Download Solution design as Word" })).toHaveAttribute("href", "/api/runs/0012-x/word?name=documents%2Fsolution-design.md");
+  expect(screen.queryByText("Requirements")).toBeNull();
+});
+
+test("an older request can still get its design documents", async () => {
+  const fetcher = answerWith(200, { sent: "/documents" });
+  const { container } = show(<DesignDocumentsCard detail={DETAIL} busy={false} />);
+  expect(container).toBeEmptyDOMElement();
+  show(<DesignDocumentsCard detail={{ ...DETAIL, actions: { ...DETAIL.actions, documents: true } }} busy={false} />);
+  await userEvent.click(screen.getByRole("button", { name: "Write the documents" }));
+  expect(await screen.findByText(/^Sent. The factory begins/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Write the documents" })).toBeNull();
+  expect(JSON.parse(String(posted(fetcher)[0]![1]?.body))).toEqual({ command: "documents", seen: "abc" });
 });

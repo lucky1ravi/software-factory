@@ -9,6 +9,7 @@ import { many } from "../../format";
 import { rulesOf } from "../review/picked";
 import Activity from "./Activity";
 import DecisionPanel from "./DecisionPanel";
+import DesignDocumentsCard from "./DesignDocumentsCard";
 import LookUp from "./LookUp";
 import type { More } from "./MoreActions";
 import Progress from "./Progress";
@@ -67,6 +68,7 @@ export default function Overview({ view, error, activity, onHideActivity, onMore
         {!needs_you && progress}
         {current ? <DecisionPanel id={id} detail={detail} busy={busy} onMore={onMore} /> : <Card><p>A newer run exists for this request, so this one takes no decisions.</p></Card>}
         {needs_you && progress}
+        {current && <DesignDocumentsCard detail={detail} busy={busy} />}
         <PrototypeCard id={id} documents={documents} seen={seen} />
         <ScreensCard id={id} documents={documents} part={detail.part} title={title} seen={seen} />
         <Settled detail={detail} />

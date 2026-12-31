@@ -12,5 +12,5 @@ export default defineConfig({
     assetsInlineLimit: 0,
   },
   server: { proxy: { "/api": "http://127.0.0.1:8765", "/preview": "http://127.0.0.1:8765" } },
-  test: { environment: "jsdom", globals: true, setupFiles: "src/test/setup.ts", css: false },
+  test: { environment: "jsdom", globals: true, setupFiles: "src/test/setup.ts", css: false, testTimeout: 30_000 },
 });

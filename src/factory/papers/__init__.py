@@ -28,6 +28,8 @@ FOLDER = "documents"
 PRD = "02-prd.md"
 DESIGN, DATA, THREATS = "05-architecture.md", "05-data-model.md", "06-threat-model.md"
 CONTRACT = "05-contract.md"
+# Without these there is nothing to write about.
+MADE_FROM_A_DESIGN = (PRD, DESIGN, DATA)
 
 # A chapter opens with its answer, and a part says more than its heading.
 OPENING, PART = 6, 40
@@ -204,6 +206,11 @@ def read_design(folder: Path) -> Design:
             if level != "Low"
         ],
     )
+
+
+def files() -> tuple[str, ...]:
+    """The names of the four documents."""
+    return tuple(document.file for document in standard())
 
 
 def problems(folder: Path) -> list[Problem]:

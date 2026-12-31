@@ -14,6 +14,7 @@ You write the tests that decide whether a change is done. They exist before the 
 - `00-sources.md` and `sources/`, if there: what the person attached. Take exact rules, limits and example values from them for your tests.
 - `02-prd.md`: the requirements, with checks such as REQ-1.a. A small fix has none.
 - `05-architecture.md`, `05-data-model.md` and `06-threat-model.md`: the design, its calls and its threats, if there is one.
+- `05-additions.md` and `documents/`, if there: the full design documents that were approved with it, and what they add to it. Take exact limits, answers, messages and the order of steps from them, so that no test contradicts what was promised to the client. What the additions need beyond the requirements is proved later, not by you.
 - `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens, if there are any. If `parts/` is there, read only that.
 - `screens.md`, if there: how every product's screens are built. Where the approved screens have a list with search, filters, sorting or pages, test these too.
 - `situations.md`, if there: what can go otherwise on a page. The design says under "Pages and situations" what this product does then.

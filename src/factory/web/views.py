@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from factory import asking
+from factory import asking, design_set, papers
 from factory import review as reviewing
 from factory.asking import Asked
 from factory.config import Factory, Workflow
@@ -84,6 +84,7 @@ TITLES = {
     "05-data-model": "Data model",
     "05-cost-estimate": "Cost estimate",
     "05-contract": "Contract between the apps",
+    "05-additions": "Added by the design documents",
     "06-threat-model": "Security review",
     "06-security-review": "Security review of the code",
     "07-test-plan": "Test plan",
@@ -224,6 +225,8 @@ class Actions:
     stop: bool = False
     limit: bool = False
     change: bool = False
+    # The four design documents, for a request that began without them.
+    documents: bool = False
 
 
 @dataclass(frozen=True)
@@ -406,7 +409,7 @@ def detail(
     question = waiting.note if waiting else (state.stop_reason or "")
     if state.status not in ("waiting", "stopped"):
         question = ""
-    may = actions(state, factory, workflow, who)
+    may = actions(run, factory, workflow, who)
     noted = sort_notes(state.notes)
     return Detail(
         summary=summary(run, factory),
@@ -571,10 +574,12 @@ def documents(run: Run) -> list[Document]:
     apps = {folder_of(app): app for app in state.apps}
     in_tasks = any(_of_app(path, apps)[1].startswith("tasks/") for path in run.files)
     found = []
-    for path in sorted(run.files, key=lambda path: (path != REQUEST_FILE, path)):
+    for path in sorted(run.files, key=_reading_order):
         hidden = path == "state.json" or path.startswith(f"{KEPT_WORK}/")
         # The parts of a prototype are for its builder. People open the page.
-        if hidden or path.endswith("/pages.json") or f"{PARTS}/" in path:
+        # The drawings are in the documents that they belong to.
+        drawn = path.startswith(f"{design_set.PICTURES}/")
+        if hidden or drawn or path.endswith("/pages.json") or f"{PARTS}/" in path:
             continue
         app, name = _of_app(path, apps)
         if "screens/" in name:
@@ -596,11 +601,20 @@ def documents(run: Run) -> list[Document]:
     return found
 
 
+def _reading_order(path: str) -> tuple[bool, str]:
+    """The request first. The design documents stand as a client reads them."""
+    if path in papers.files():
+        return True, f"{papers.FOLDER}/{papers.files().index(path)}"
+    return path != REQUEST_FILE, path
+
+
 def _stage(name: str, in_tasks: bool) -> str:
     """Which stage of the work a document belongs to, as on the progress bar."""
     folder = name.partition("/")[0]
     if folder in ("tasks", "merged"):
         return "Build"
+    if name in papers.files():
+        return "Design documents"
     if folder in ("sources", "adr"):
         return "Scope" if folder == "sources" else "Design"
     # Where the work is done task by task, what checks all of it is for the release.
@@ -651,6 +665,8 @@ def title_of(name: str) -> str:
     """What a person reads in place of a file's name."""
     if name in RULE_FILES:
         return RULE_FILES[name]
+    if name in papers.files():
+        return papers.standard()[papers.files().index(name)].title
     folder, _, rest = name.partition("/")
     stem = name.rsplit(".", 1)[0]
     if folder == "tasks" and "/" in rest:
@@ -696,12 +712,12 @@ def _as_words(slug: str) -> str:
     return words[:1].upper() + words[1:]
 
 
-def actions(
-    state: RunState, factory: Factory, workflow: Workflow, who: Person
-) -> Actions:
+def actions(run: Run, factory: Factory, workflow: Workflow, who: Person) -> Actions:
     """What the factory would accept from this person now. It checks again itself."""
+    state = run.state
+    documents = who.approver and not design_set.not_now(state, run.files)
     if state.status == "done":
-        return Actions()
+        return Actions(documents=documents)
     asked = who.approver or who.login.casefold() == state.started_by.casefold()
     waiting = state.waiting.kind if state.status == "waiting" and state.waiting else ""
     gate = state.step.name if waiting == "gate" else None
@@ -730,6 +746,7 @@ def actions(
         change=asked
         and waiting in ("gate", "answer", "decision")
         and any(a.agent == "product-analyst" for a in state.attempts),
+        documents=documents,
     )
 
 

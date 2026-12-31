@@ -12,6 +12,7 @@ from email.message import Message
 from pathlib import Path
 from typing import Any, cast
 from urllib.error import HTTPError
+from zipfile import ZipFile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -42,6 +43,7 @@ NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 SCOPE = "0012-let-customers-move-their-token-to-later"
 TODO = "0018-a-to-do-list-for-the-team"
 PAPER = "0019-print-the-token-on-paper"
+LOAN = "0017-home-loan-calculator"
 ASK = "0014-send-a-reminder-before-an-appointment"
 FIX = "0015-wrong-waiting-time-after-a-break"
 STOPPED = "0011-rating-stars-on-the-board"
@@ -179,6 +181,7 @@ def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:
         ("earlier-work.md", "What was built before"),
         ("runs/0186-a-bench/02-prd.md", "Request 186: Requirements"),
         ("runs/0186-a-bench/T-001.patch", "Request 186: T-001: Merged code"),
+        ("documents/database-design.md", "Database design"),
         ("something-new.txt", "something-new.txt"),
     ],
 )
@@ -388,6 +391,53 @@ def test_only_files_of_the_run_can_be_read(service: Service) -> None:
     for name in ("../state.json", "nothing.md", "/etc/passwd"):
         with pytest.raises(NotFound):
             service.file(SCOPE, name)
+
+
+def test_all_design_documents_come_in_one_package(client: TestClient) -> None:
+    answer = client.get(f"/api/runs/{LOAN}/design-documents")
+    assert answer.headers["content-type"] == "application/zip"
+    assert "Design%20documents.zip" in answer.headers["content-disposition"]
+    with ZipFile(io.BytesIO(answer.content)) as package:
+        names = package.namelist()
+        assert [name.split(" - ")[1][:9] for name in names] == [
+            "Solution ",
+            "Architect",
+            "Database ",
+            "Data prot",
+        ]
+        one = package.read(names[0])
+    # One alone is the same formal document, with a cover and a place to sign.
+    path = f"/api/runs/{LOAN}/word?name=documents/solution-design.md"
+    assert _words(client.get(path).content) == _words(one)
+    assert "About this document" in _words(one)
+    assert client.get(f"/api/runs/{PAPER}/design-documents").status_code == 404
+
+
+def test_the_documents_stand_as_a_client_reads_them(client: TestClient) -> None:
+    listed = client.get(f"/api/runs/{LOAN}").json()["detail"]["documents"]
+    formal = [one["title"] for one in listed if one["group"] == "Design documents"]
+    assert formal == [
+        "Solution design",
+        "Architecture",
+        "Database design",
+        "Data protection and security",
+    ]
+
+
+def _words(word: bytes) -> str:
+    with ZipFile(io.BytesIO(word)) as file:
+        return re.sub(r"<[^>]+>", " ", file.read("word/document.xml").decode())
+
+
+def test_an_older_request_offers_to_write_them(
+    client: TestClient, service: Service, remote: FakeRemote
+) -> None:
+    assert service.run(PAPER)["detail"].actions.documents
+    assert not service.run(LOAN)["detail"].actions.documents
+    assert not service.run(SCOPE)["detail"].actions.documents
+    wanted = {"command": "documents", "seen": seen(service, PAPER)}
+    assert post(client, f"/api/runs/{PAPER}/decision", wanted).status_code == 200
+    assert sent(remote, 19)[-1].startswith("/documents")
 
 
 def test_a_prototype_is_shut_off_from_the_app(client: TestClient) -> None:
@@ -862,6 +912,7 @@ def test_documents_are_grouped_by_stage(in_tasks: bool, release_check: str) -> N
         "sources/1.md": "Scope",
         "04-prototype-notes.md": "Design",
         "adr/1-one-container.md": "Design",
+        "documents/architecture.md": "Design documents",
         "08-tasks.yaml": "Build",
         "10-verification.yaml": release_check,
         "11-release-plan.md": "Release",

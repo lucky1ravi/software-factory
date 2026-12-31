@@ -208,3 +208,17 @@ def test_no_test_shows_what_is_wrong_with_the_changes(
         assert case.files["09-change.patch"].startswith("diff --git ")
         results = case.files["09-test-results.md"]
         assert "## Failed tests\n\nNone\n" in results, case.name
+
+
+def test_what_the_documents_promise_is_a_check_too(folder: Path) -> None:
+    plan = stand_in.TASKS.replace(
+        "checks: [REQ-1.a]", "checks: [REQ-1.a]\n    additions: [B4]"
+    )
+    (folder / "work" / "08-tasks.yaml").write_text(plan)
+    first, _ = stand_in.verify()["checks"]
+    assert [one.text for one in found(folder, checks=[first], task="T-001")] == [
+        "B4 has no entry."
+    ]
+    code = {"proof": "code", "where": "src/list.txt", "words": "the list"}
+    built = {"check": "B4", "holds": "yes", **code}
+    assert found(folder, checks=[first, built], task="T-001") == []

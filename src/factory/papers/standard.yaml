@@ -160,7 +160,7 @@
       tables:
         - { columns: No | Assumption | If it is wrong | How it gets checked, rows: 5 }
     - title: Words used
-      holds: Every term that a reader from the client's business may not know.
+      holds: A sentence on which words these are, then every term that a reader from the client's business may not know.
       tables:
         - { columns: Term | Meaning, rows: 8 }
 
@@ -353,7 +353,7 @@
       tables:
         - { columns: No | Risk or open point | Severity | What we do about it | Owner, rows: 5 }
     - title: Words used
-      holds: The technical terms and short forms of this document.
+      holds: A sentence on which words these are, then the technical terms and short forms of this document.
       tables:
         - { columns: Term | Meaning, rows: 8 }
 
@@ -542,7 +542,7 @@
         - { columns: No | Risk or open point | Severity | What we do about it | Owner, rows: 4 }
       skip: true
     - title: Words used
-      holds: The terms and short forms of this document.
+      holds: A sentence on which words these are, then the terms and short forms of this document.
       tables:
         - { columns: Term | Meaning, rows: 6 }
 
@@ -700,6 +700,6 @@
         - { columns: No | Decision | Why it matters | Suggestion | Who decides | Needed by }
       skip: true
     - title: Words used
-      holds: The terms and short forms of this document.
+      holds: A sentence on which words these are, then the terms and short forms of this document.
       tables:
         - { columns: Term | Meaning, rows: 6 }

@@ -14,10 +14,18 @@ from papers_example import full_set
 from test_papers import DESIGN
 from test_word import paragraphs
 
-from factory import cli
+from factory import cli, pages
 from factory.cli import main
-from factory.design_set import Material, Paper, design_set, of_run
-from factory.papers import ADDED, read_design
+from factory.design_set import (
+    PICTURES,
+    Material,
+    Paper,
+    design_paper,
+    design_set,
+    drawings,
+    of_run,
+)
+from factory.papers import ADDED, read_design, standard
 from factory.state import Approval, Attempt, RunState
 
 HOME = Path(__file__).parents[2]
@@ -108,7 +116,7 @@ def test_there_are_four_documents_and_each_opens_as_word(folder: Path) -> None:
     for paper in made.values():
         styles = [style for style, _ in paragraphs(paper.data)]
         assert "CoverTitle" in styles
-        assert "Contents1" in styles
+        assert "TOC1" in styles
 
 
 def test_what_the_agent_wrote_is_there_word_for_word(folder: Path) -> None:
@@ -142,6 +150,48 @@ def test_without_a_browser_a_drawing_becomes_a_table(folder: Path) -> None:
     assert "| People | App | asks |" in texts
     assert "| room | booking | has (one to many) |" in texts
     assert "mermaid" not in texts
+
+
+def test_a_stored_picture_needs_no_browser(folder: Path) -> None:
+    text = (folder / ARCHITECTURE).read_text(encoding="utf-8")
+    names = list(drawings([text]))
+    assert names
+    for name in names:
+        _write(folder, name, PICTURE)
+    found = of_run(folder, run_state(True), TITLES)
+    assert found is not None
+    (document,) = (one for one in standard() if one.file == ARCHITECTURE)
+    paper = design_paper(found, document)
+    with zipfile.ZipFile(io.BytesIO(paper.data)) as file:
+        kept = [file.read(name) for name in file.namelist() if "/media/" in name]
+    assert kept == [PICTURE] * text.count("```mermaid")
+
+
+def test_the_pictures_follow_the_drawings(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[set[str]] = []
+
+    def photograph(wanted: Mapping[str, str]) -> dict[str, bytes]:
+        asked.append(set(wanted))
+        return dict.fromkeys(wanted, PICTURE)
+
+    monkeypatch.setattr(pages, "photograph", photograph)
+    pages.draw(folder)
+    first = {p.name for p in (folder / PICTURES).iterdir()}
+    pages.draw(folder)
+    # A picture that is there isn't taken again.
+    assert len(asked) == 1 and len(asked[0]) == len(first) > 0
+    path = folder / ARCHITECTURE
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace("```mermaid\n", "```mermaid\n%% Changed\n"), encoding="utf-8"
+    )
+    pages.draw(folder)
+    second = {p.name for p in (folder / PICTURES).iterdir()}
+    assert second != first
+    texts = [p.read_text(encoding="utf-8") for p in folder.glob("documents/*.md")]
+    assert second == {name.rsplit("/", 1)[1] for name in drawings(texts)}
 
 
 def _files(folder: Path) -> dict[str, bytes]:
@@ -212,7 +262,7 @@ def _order(folder: Path, out: Path) -> list[str]:
 def test_the_command_writes_the_files(
     folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(cli, "_photograph", _photograph)
+    monkeypatch.setattr(cli, "photograph", _photograph)
     out = tmp_path / "out"
     assert main(_order(folder, out)) == 0
     assert len(list(out.glob("*.docx"))) == 4

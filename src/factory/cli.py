@@ -59,7 +59,13 @@ from factory.new_app import KITS, copy_kit, first_map, new_app, trial_app
 from factory.notice import teams_message
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import listed, maven_projects
-from factory.pages import LOOK_MINUTES, open_in_browser, was_changed
+from factory.pages import (
+    LOOK_MINUTES,
+    has_drawings,
+    open_in_browser,
+    photograph,
+    was_changed,
+)
 from factory.pending import code_order
 from factory.records import Records
 from factory.scan import SETTINGS, Scan, Scans, load_settings, report, scan
@@ -624,7 +630,8 @@ def work(options: argparse.Namespace) -> None:
         return
     result = run_agent(runner, folder)
     log.info("%s", result.problem or f"Finished in {result.turns} turns.")
-    values = {"pages": was_changed(folder), "again": looks_again(folder)}
+    pages = was_changed(folder) or has_drawings(folder)
+    values = {"pages": pages, "again": looks_again(folder)}
     write_outputs(options.outputs, {k: str(v).lower() for k, v in values.items()})
 
 
@@ -704,26 +711,9 @@ def design_documents(options: argparse.Namespace) -> None:
             "Gate 2."
         )
     options.out.mkdir(parents=True, exist_ok=True)
-    for paper in design_set.design_set(found, _photograph):
+    for paper in design_set.design_set(found, photograph):
         (options.out / paper.file).write_bytes(paper.data)
         log.info("%s: %s decisions are needed", paper.file, paper.to_decide)
-
-
-def _photograph(drawings: Mapping[str, str]) -> Mapping[str, bytes]:
-    """Pictures of the drawings. Without a browser there are none, but tables."""
-    try:
-        # Only some machines have the browser library.
-        from playwright.sync_api import Error
-
-        from factory.browser import photograph
-    except ImportError as error:
-        log.warning("The drawings become tables, for there is no browser: %s", error)
-        return {}
-    try:
-        return photograph(drawings)
-    except Error as error:
-        log.warning("The drawings become tables, for no browser works here: %s", error)
-        return {}
 
 
 def proposed(options: argparse.Namespace) -> None:

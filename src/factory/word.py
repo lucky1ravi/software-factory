@@ -49,6 +49,8 @@ DRAWN, HIGHEST_DRAWN = 0.0106, 21.0
 NEW_LINE = re.compile(r"\s*<br\s*/?>\s*|(?<=\S)\s+(?=\u2610)")
 # A light ground sets code apart from the text.
 CODE_GROUND = '<w:shd w:val="clear" w:color="auto" w:fill="F4F6FA"/>'
+# This paragraph stays on the same page as the next one.
+KEEP = "<w:keepNext/>"
 # A table with more columns than this gets smaller letters.
 MANY_COLUMNS = 5
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -207,6 +209,7 @@ def _packed(
         file.writestr("word/_rels/document.xml.rels", links + "</Relationships>")
         file.writestr("word/styles.xml", _styles())
         file.writestr("word/numbering.xml", _numbering(pages.lists))
+        file.writestr("word/settings.xml", _settings(with_contents=around is not None))
         file.writestr("word/document.xml", document)
         for number, name in enumerate(pages.used, 1):
             file.writestr(f"word/media/{number}.png", pages.pictures[name])
@@ -220,7 +223,10 @@ def _size(png: bytes) -> tuple[int, int]:
 
 
 def _contents(headings: Sequence[tuple[int, str]]) -> Iterator[str]:
-    """The list of chapters. A click goes there, and Word can add page numbers."""
+    """The list of chapters. A click goes there. The reader's Word fills in the pages.
+
+    Only the program that lays out the pages knows their numbers, so each is a field.
+    """
     last = len(headings)
     for mark, (depth, text) in enumerate(headings, 1):
         start = end = ""
@@ -232,11 +238,22 @@ def _contents(headings: Sequence[tuple[int, str]]) -> Iterator[str]:
             )
         if mark == last:
             end = _FIELD.format("end")
+        page = _field(rf"PAGEREF _part{mark} \h", "")
         yield (
-            f'<w:p><w:pPr><w:pStyle w:val="Contents{depth}"/></w:pPr>{start}'
+            f'<w:p><w:pPr><w:pStyle w:val="TOC{depth}"/></w:pPr>{start}'
             f'<w:hyperlink w:anchor="_part{mark}" w:history="1">{_run(text)}'
+            f"<w:r><w:tab/></w:r>{page}"
             f"</w:hyperlink>{end}</w:p>"
         )
+
+
+def _field(name: str, shown: str) -> str:
+    """Something that Word works out itself, and what stands there until then."""
+    return (
+        f"{_FIELD.format('begin')}<w:r><w:instrText "
+        f'xml:space="preserve"> {name} </w:instrText></w:r>'
+        f"{_FIELD.format('separate')}{_run(shown)}{_FIELD.format('end')}"
+    )
 
 
 def _header(title: str) -> str:
@@ -244,17 +261,10 @@ def _header(title: str) -> str:
 
 
 def _footer(text: str) -> str:
-    def number(name: str) -> str:
-        return (
-            f"{_FIELD.format('begin')}<w:r><w:instrText "
-            f'xml:space="preserve"> {name} </w:instrText></w:r>'
-            f"{_FIELD.format('separate')}{_run('1')}{_FIELD.format('end')}"
-        )
-
     return (
         f'<w:ftr {_NAMES}><w:p><w:pPr><w:pStyle w:val="Edge"/></w:pPr>{_run(text)}'
-        f"<w:r><w:tab/></w:r>{_run('Page ')}{number('PAGE')}{_run(' of ')}"
-        f"{number('NUMPAGES')}</w:p></w:ftr>"
+        f"<w:r><w:tab/></w:r>{_run('Page ')}{_field('PAGE', '1')}{_run(' of ')}"
+        f"{_field('NUMPAGES', '1')}</w:p></w:ftr>"
     )
 
 
@@ -324,7 +334,9 @@ def _blocks(markdown: str, pages: _Pages) -> Iterator[str]:
                 )
         elif line.strip() and not re.match(r"^\s*(?:---+|\*\*\*+)\s*$", line):
             style = "Note" if line.startswith(">") else "Normal"
-            yield _paragraph(line.lstrip("> ").strip(), style)
+            following = next((one for one in lines[at + 1 :] if one.strip()), "")
+            leads = bool(ROW.match(following) or PICTURE.match(following))
+            yield _paragraph(line.lstrip("> ").strip(), style, leads=leads)
         at += 1
 
 
@@ -335,8 +347,12 @@ def _paragraph(
     plain: bool = False,
     kind: int = 1,
     last: bool = False,
+    leads: bool = False,
 ) -> str:
-    """One paragraph. The last one of a list or of code keeps the next text away."""
+    """One paragraph. The last one of a list or of code keeps the next text away.
+
+    One that leads to a table or a picture stays on the same page with it.
+    """
     numbered = ""
     if style.startswith("List"):
         numbered = (
@@ -344,7 +360,7 @@ def _paragraph(
         )
     below = '<w:spacing w:after="160"/>' if last else ""
     runs = _run(text) if plain else "".join(_runs(text))
-    looks = f'<w:pStyle w:val="{style}"/>{numbered}{below}'
+    looks = f'<w:pStyle w:val="{style}"/>{KEEP if leads else ""}{numbered}{below}'
     return f"<w:p><w:pPr>{looks}</w:pPr>{runs}</w:p>"
 
 
@@ -384,9 +400,12 @@ def _table(rows: list[list[str]], heading: bool) -> str:
             shade = '<w:shd w:val="clear" w:fill="E8EBF1"/>' if head else ""
             lines = NEW_LINE.split(f"**{cell}**" if head and cell else cell)
             text = "<w:r><w:br/></w:r>".join("".join(_runs(one)) for one in lines)
+            # The head never stands alone at the foot of a page.
+            keep = KEEP if head else ""
             cells.append(
                 f'<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{shade}</w:tcPr>'
-                f'<w:p><w:pPr><w:pStyle w:val="{style}"/></w:pPr>{text}</w:p></w:tc>'
+                f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{keep}</w:pPr>{text}</w:p>'
+                "</w:tc>"
             )
         # A row stays on one page, and the first one comes back on each.
         repeat = "<w:cantSplit/><w:tblHeader/>" if head else "<w:cantSplit/>"
@@ -435,8 +454,9 @@ def _styles() -> str:
     ) -> str:
         # Word knows its own headings by these names, for its list of chapters.
         known = re.sub(r"^Heading(\d)$", r"heading \1", name)
+        known = re.sub(r"^TOC(\d)$", r"toc \1", known)
         above = f' w:before="{before}"' if before else ""
-        keep = "<w:keepNext/>" if size > 22 or name == "Picture" else ""
+        keep = KEEP if size > 22 or name == "Picture" else ""
         depth = re.fullmatch(r"Heading(\d)", name)
         level = f'<w:outlineLvl w:val="{int(depth[1]) - 1}"/>' if depth else ""
         return (
@@ -471,8 +491,8 @@ def _styles() -> str:
         style("CoverTitle", 60, blue, 120),
         style("CoverText", 26, "", 120),
         style("CoverStatus", 24, "<w:b/>", 600),
-        style("Contents1", 22, "<w:b/>", 40, before=100),
-        style("Contents2", 21, "", 20, place='<w:ind w:left="400"/>'),
+        style("TOC1", 21, "<w:b/>", 20, before=60, look=_DOTS_RIGHT),
+        style("TOC2", 20, "", 0, look=_DOTS_RIGHT, place='<w:ind w:left="400"/>'),
     ]
     return (
         f'<w:styles xmlns:w="{NAMESPACE}"><w:docDefaults><w:rPrDefault><w:rPr>'
@@ -481,11 +501,23 @@ def _styles() -> str:
     )
 
 
+def _settings(*, with_contents: bool) -> str:
+    """Word works like today's version, and fills in the page numbers when it opens."""
+    update = '<w:updateFields w:val="true"/>' if with_contents else ""
+    return (
+        f'<w:settings xmlns:w="{NAMESPACE}">{update}<w:compat>'
+        '<w:compatSetting w:name="compatibilityMode" '
+        'w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>'
+        "</w:compat></w:settings>"
+    )
+
+
 def _numbering(lists: int) -> str:
     def levels(shape: str, mark: str) -> str:
         return "".join(
             f'<w:lvl w:ilvl="{n}"><w:start w:val="1"/><w:numFmt w:val="{shape}"/>'
             f'<w:lvlText w:val="{mark.format(n + 1)}"/><w:pPr>'
+            f'<w:tabs><w:tab w:val="left" w:pos="{(n + 1) * 567}"/></w:tabs>'
             f'<w:ind w:left="{(n + 1) * 567}" w:hanging="360"/></w:pPr></w:lvl>'
             for n in range(DEEPEST + 1)
         )
@@ -523,6 +555,9 @@ _NOTE = (
     '<w:pBdr><w:left w:val="single" w:sz="24" w:space="6" w:color="D9A441"/></w:pBdr>'
     '<w:shd w:val="clear" w:fill="FDF6E7"/>'
 )
+_DOTS_RIGHT = (
+    f'<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="{TEXT_WIDTH}"/></w:tabs>'
+)
 _TAB_RIGHT = f'<w:tabs><w:tab w:val="right" w:pos="{TEXT_WIDTH}"/></w:tabs>'
 _TYPES = (
     f'<Types xmlns="{_PACKAGE}/content-types">'
@@ -533,6 +568,7 @@ _TYPES = (
     f'<Override PartName="/word/document.xml" ContentType="{_WORD}.document.main+xml"/>'
     f'<Override PartName="/word/styles.xml" ContentType="{_WORD}.styles+xml"/>'
     f'<Override PartName="/word/numbering.xml" ContentType="{_WORD}.numbering+xml"/>'
+    f'<Override PartName="/word/settings.xml" ContentType="{_WORD}.settings+xml"/>'
 )
 _EDGE_TYPES = (
     f'<Override PartName="/word/header1.xml" ContentType="{_WORD}.header+xml"/>'
@@ -544,6 +580,7 @@ _DOCUMENT_LINKS = (
     f'<Relationships xmlns="{_PACKAGE}/relationships">'
     f'<Relationship Id="r1" Type="{_OFFICE}/styles" Target="styles.xml"/>'
     f'<Relationship Id="r2" Type="{_OFFICE}/numbering" Target="numbering.xml"/>'
+    f'<Relationship Id="r5" Type="{_OFFICE}/settings" Target="settings.xml"/>'
 )
 _EDGE_LINKS = (
     f'<Relationship Id="r3" Type="{_OFFICE}/header" Target="header1.xml"/>'

@@ -299,6 +299,27 @@ def _place(state: RunState, name: str, task: str) -> int:
     return next(i for i, step in steps if (step.name, step.task) == (name, task))
 
 
+# A design, and the four documents about it. A real set is far longer.
+_LOAN_DESIGN = {
+    "02-prd.md": "# Home loan calculator\n\n## Requirements\n\n### REQ-1: Monthly "
+    "payment\nWhat a customer pays each month.\n",
+    "05-architecture.md": "# Architecture\n\n## Parts\n\nOne page in the app. "
+    "Nothing is stored.\n",
+    "05-data-model.md": "# Data model\n\nNo new table.\n",
+}
+_LOAN_DOCUMENTS = {
+    "documents/solution-design.md": "# Solution design\n\n## The answer in short\n\n"
+    "Customers see what a home loan costs each month before they ask the bank.\n",
+    "documents/architecture.md": "# Architecture\n\n## The parts\n\n```mermaid\n"
+    "flowchart LR\n  A[Customer] --> B[Page]\n  B --> C[Rates]\n```\n",
+    "documents/database-design.md": "# Database design\n\n## The tables\n\nThe "
+    "calculator stores nothing, so there is no new table.\n",
+    "documents/data-protection-and-security.md": "# Data protection and security\n\n"
+    "## What is protected\n\nThe numbers a customer types never leave the phone.\n",
+    "05-additions.md": "# Added by the design documents\n\nNone\n",
+}
+
+
 def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -> None:
     """Task 1 is merged, and the Builder writes task 2."""
     state.position = _place(state, "builder", "T-002")
@@ -318,6 +339,8 @@ def _building(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) 
             REQUEST_FILE: "# Home loan calculator\n\nWork out what a loan costs.\n",
             "01-intake.yaml": "type: change\nsize: L\napp: smart-queue\n",
             "08-tasks.yaml": f"tasks:\n{listed}",
+            **_LOAN_DESIGN,
+            **_LOAN_DOCUMENTS,
         },
     )
     remote.busy.add(17)
@@ -385,6 +408,12 @@ def _merging(remote: FakeRemote, state: RunState, ago: Callable[[float], str]) -
         {
             REQUEST_FILE: "# Print the token on paper\n\nSome people have no phone.\n",
             "01-intake.yaml": "type: change\nsize: M\napp: smart-queue\n",
+            # It was designed before the factory wrote documents for clients.
+            "02-prd.md": "# Print the token on paper\n\n## Requirements\n\n### REQ-1: "
+            "Print\nStaff print a token with one press.\n",
+            "05-architecture.md": "# Architecture\n\nThe app sends the token to the "
+            "printer at the desk.\n",
+            "05-data-model.md": "# Data model\n\nNo new table.\n",
             "08-tasks.yaml": "tasks:\n  - id: T-001\n    title: Print one token\n"
             "  - id: T-002\n    title: Choose the printer\n",
             **fresh,

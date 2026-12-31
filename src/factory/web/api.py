@@ -337,6 +337,12 @@ def _reading(app: FastAPI, session: Session) -> None:
         headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{safe}"}
         return Response(data, media_type=MIME, headers=headers)
 
+    @app.get("/api/runs/{run_id}/design-documents")
+    def design_documents(request: Request, run_id: str) -> Response:
+        file, data = session.use(request).design_documents(run_id)
+        headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(file)}"}
+        return Response(data, media_type="application/zip", headers=headers)
+
     @app.get("/api/runs/{run_id}/prototype")
     def prototype(request: Request, run_id: str, name: str) -> Response:
         page = session.use(request).page(run_id, name)

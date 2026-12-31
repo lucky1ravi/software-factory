@@ -73,7 +73,7 @@ security-reviewer:
   usd: { S: 2, M: 2, L: 2 }
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [00-request.md]
-  also: [02-prd.md, industry.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, 05-*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, 09-security-scan.md, comments/*.md]
+  also: [02-prd.md, industry.md, 00-sources.md, sources/*, contract.md, code-map.md, starter.md, 05-*.md, documents/*.md, adr/*.md, 06-*.md, 08-tasks.yaml, 09-change.patch, 09-security-scan.md, comments/*.md]
   hands_over: [06-threat-model.md, 06-security-review.md]
   code: { reviews: builder }
 
@@ -84,7 +84,7 @@ test-designer:
   usd: { S: 2, M: 4, L: 4 }
   tools: [Read, Write, Edit, Bash]
   needs: [00-request.md, 01-intake.yaml]
-  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 02-prd.md, contract.md, code-map.md, screens.md, situations.md, prototype/parts/*, prototype/index.html, 05-*.md, 06-threat-model.md, 07-*.md, comments/*.md]
+  also: [industry.md, product-plan.md, 00-sources.md, sources/*, 02-prd.md, contract.md, code-map.md, screens.md, situations.md, prototype/parts/*, prototype/index.html, 05-*.md, documents/*.md, 06-threat-model.md, 07-*.md, comments/*.md]
   hands_over: [07-test-plan.md, 07-held-out.md]
   code: { changes: acceptance, run: acceptance, times: 3 }
 
@@ -95,7 +95,7 @@ task-planner:
   usd: { S: 1, M: 1, L: 1 }
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [02-prd.md, 07-test-plan.md]
-  also: [product-plan.md, contract.md, code-map.md, 05-*.md, adr/**, 06-threat-model.md, 08-tasks.yaml, comments/*.md]
+  also: [product-plan.md, contract.md, code-map.md, 05-*.md, documents/*.md, adr/**, 06-threat-model.md, 08-tasks.yaml, comments/*.md]
   hands_over: [08-tasks.yaml]
   code: { changes: nothing, plans: source }
 
@@ -125,6 +125,7 @@ builder:
     - prototype/pictures/laptop-*.png
     - prototype/pictures/phone-*.png
     - 05-*.md
+    - documents/*.md
     - adr/**
     - 06-security-review.md
     - 08-tasks.yaml
@@ -156,6 +157,7 @@ verifier:
     - prototype/pictures/laptop-*.png
     - prototype/pictures/phone-*.png
     - 05-*.md
+    - documents/*.md
     - 08-tasks.yaml
     - 09-change.patch
     - 09-test-results.md
@@ -181,6 +183,7 @@ release-engineer:
     - code-map.md
     - standards.md
     - 05-*.md
+    - documents/*.md
     - adr/**
     - 06-threat-model.md
     - 08-tasks.yaml
@@ -273,5 +276,5 @@ design-writer:
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [document-standard.yaml, 02-prd.md, 05-architecture.md, 05-data-model.md]
   also: [00-request.md, 00-answers.md, 00-sources.md, sources/*, industry.md, product-plan.md, standards.md, prices.yaml, contract.md, code-map.md, starter.md, prototype/pages.json, 05-*.md, adr/*.md, 06-threat-model.md, documents/*.md, comments/*.md]
-  hands_over: [documents/*.md, 05-additions.md]
+  hands_over: [documents/*.md, documents/pictures/*.png, 05-additions.md]
   code: { changes: nothing, optional: true }

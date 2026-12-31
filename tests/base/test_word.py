@@ -116,8 +116,8 @@ def test_a_formal_document_has_a_cover_contents_and_page_numbers() -> None:
     found = paragraphs(data)
     assert ("CoverTitle", "Architecture") in found
     assert ("Cell", "Wrote it.") in found
-    assert ("Contents1", "1  Parts") in found
-    assert ("Contents2", "1.1  Server") in found
+    assert ("TOC1", "1  Parts") in found
+    assert ("TOC2", "1.1  Server") in found
     assert ("Heading2", "1.1  Server") in found
     assert ("Note", "Open.") in found
     # A picture that isn't there still leaves its words.
@@ -161,3 +161,34 @@ def test_each_box_to_tick_has_its_own_line_in_a_table() -> None:
 def test_text_after_code_and_after_a_list_keeps_its_distance() -> None:
     body = _body("- one\n- two\n\n```sql\nSELECT 1;\nSELECT 2;\n```\nText.")
     assert body.count('w:after="160"') == 2
+
+
+def test_a_table_keeps_its_head_with_its_first_row_and_the_line_above() -> None:
+    data = word_file(
+        "Notes", [], "What follows.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |"
+    )
+    with zipfile.ZipFile(io.BytesIO(data)) as packed:
+        root = ElementTree.fromstring(packed.read("word/document.xml"))
+    kept = {
+        "".join(text.text or "" for text in one.iter(f"{W}t")): one.find(
+            f"{W}pPr/{W}keepNext"
+        )
+        is not None
+        for one in root.iter(f"{W}p")
+    }
+    assert {name: kept[name] for name in ("What follows.", "A", "B", "1", "2")} == {
+        **dict.fromkeys(("What follows.", "A", "B"), True),
+        **dict.fromkeys(("1", "2"), False),
+    }
+
+
+def test_the_contents_ask_word_for_the_page_of_each_chapter() -> None:
+    cover = Cover("Bench", "Design")
+    data = word_book(cover, "## Parts\n\nText.\n\n## End\n\nText.")
+    with zipfile.ZipFile(io.BytesIO(data)) as packed:
+        text = packed.read("word/document.xml").decode()
+        settings = packed.read("word/settings.xml").decode()
+    assert text.count("PAGEREF _part") == 2
+    assert "updateFields" in settings
+    with zipfile.ZipFile(io.BytesIO(word_file("Notes", [], "Text."))) as packed:
+        assert "updateFields" not in packed.read("word/settings.xml").decode()

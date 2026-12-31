@@ -16,7 +16,7 @@ from typing import Any
 
 import yaml
 
-from factory import ahead, asking, creating, earlier, limits, milestones
+from factory import additions, ahead, asking, creating, earlier, limits, milestones
 from factory import review as reviewing
 from factory import several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
@@ -113,6 +113,8 @@ GRACE = timedelta(minutes=10)
 # Getting an app's packages, and testing the change on a second machine.
 CODE_SECONDS = 45 * 60
 PROTOTYPER, DESIGN_JUDGE = "prototype-builder", "design-reviewer"
+# What only the agent for the design documents hands over.
+DOCUMENTS = "documents/*.md"
 FIRST_APPROVAL = "gate-1"
 # What an agent is told when it is started again, with pictures of its page.
 SECOND_LOOK = """\
@@ -598,11 +600,9 @@ class Engine:
             or any(one.name == DESIGN_JUDGE for one in state.route)
         ):
             return
-        state.route.insert(
-            state.position + 1, replace(judge, when=None, app=state.step.app)
+        state.insert_step(
+            replace(judge, when=None, app=state.step.app), state.position + 1
         )
-        for attempt in state.attempts:
-            attempt.position += attempt.position > state.position
         self.flow.log(state, CONTROL, "the Design Reviewer looks at the prototype too")
         # A limit that a person chose stays.
         limit = self.workflow.limits.runs[state.size]
@@ -911,6 +911,9 @@ class Engine:
         attempt.left = [
             f"{task}{found.text}" for found in findings if found.kind == "left"
         ]
+        if DOCUMENTS in spec.hands_over:
+            to_come = [step.name for step in state.route[state.position + 1 :]]
+            attempt.left += additions.nobody_builds(folder.work, to_come)
         return self._passed(state, attempt, folder, answer)
 
     def _put_off(
