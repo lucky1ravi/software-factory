@@ -20,6 +20,7 @@ from factory.errors import ConfigError, NotAllowedError
 from factory.flow import TASKS_FILE
 from factory.limits import longest
 from factory.new_app import slug_of
+from factory.review import CHOICES
 from factory.scores import score_cards
 from factory.state import Clock, utc_now
 from factory.uploads import BRANCH, Fetch, mark, pack
@@ -250,13 +251,34 @@ class Service:
             if (sha := run.files.get(name))
             for task in views.task_names(self.reader.blob(sha).decode(), app)
         )
+        # A file that isn't text shows the run as if it weren't there.
+        texts = {
+            name: self.reader.blob(sha).decode(errors="replace")
+            for name in views.list_files(run.state)
+            if (sha := run.files.get(name))
+        }
         detail = views.detail(
-            run, self.settings.factory, self.settings.workflow, self.me(), tasks
+            run,
+            self.settings.factory,
+            self.settings.workflow,
+            self.me(),
+            tasks,
+            texts,
+            tuple(a.name for a in self.settings.apps),
         )
         if detail.actions.create_app and (sha := run.files.get("00-request.md")):
             asked = creating.in_request(self.reader.blob(sha).decode())
             detail = replace(detail, new_app=asked)
         messages, busy = [], False
+        plain = views.for_people(texts)
+        typed = views.for_people(texts, typed=True)
+
+        def shown(comment: Comment) -> str:
+            # The factory repeats what the agents wrote for each other, and so does
+            # a message that the review put together.
+            ours = comment.by == FACTORY_LOGIN or CHOICES in comment.body
+            return plain(comment.body) if ours else typed(comment.body)
+
         if run.issue is not None:
             comments, working = _together(
                 partial(self.remote.comments, run.issue), self.remote.busy_issues
@@ -267,7 +289,7 @@ class Service:
                     "by": c.by,
                     "factory": c.by == FACTORY_LOGIN,
                     "at": c.at,
-                    "body": c.body,
+                    "body": shown(c),
                 }
                 for c in comments
             ]

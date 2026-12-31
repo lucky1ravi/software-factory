@@ -567,8 +567,19 @@ def share_of(folder: Path, apps: Collection[str] = ()) -> frozenset[str] | None:
     plan, request = folder / _PLAN, folder / REQUEST
     if not plan.is_file() or not request.is_file():
         return None
-    given = homes(plan.read_text(encoding="utf-8"))
-    module = module_of(request.read_text(encoding="utf-8"), apps)
+    return share_in(
+        plan.read_text(encoding="utf-8"), request.read_text(encoding="utf-8"), apps
+    )
+
+
+def share_in(
+    plan: str, request: str, apps: Collection[str] = ()
+) -> frozenset[str] | None:
+    """The same from the text of the plan and of the request, for the screens.
+
+    None when the plan settles no list, or when the request is none of its modules.
+    """
+    given, module = homes(plan), module_of(request, apps)
     if given is None or not module:
         return None
     return frozenset(number for number, home in given.items() if home == module)
@@ -916,3 +927,233 @@ def _named(numbers: list[str]) -> str:
     more = len(numbers) - _MOST_NAMED
     listed = ", ".join(numbers[:_MOST_NAMED])
     return f"{listed} and {more} more" if more > 0 else listed
+
+
+# From here on: how the list stands for one product, for the person at the first gate.
+# They read words, so no number of a point leaves this part. Nothing above uses it.
+
+# How a point stands: a requirement builds it, the person decided it, it waits, it
+# doesn't apply, the person took it out, or nobody dealt with it.
+BUILT, DECIDED, WAITS, UNFIT, OUT, OPEN = (
+    "built",
+    "decided",
+    "later",
+    "unfit",
+    "out",
+    "open",
+)
+# Where an issue of the reviewer can be, besides a requirement and a row of the list.
+_HEADINGS = (
+    "Goal",
+    "Users",
+    KIND,
+    "Targets",
+    "Assumptions",
+    "Requirements",
+    POINTS,
+    "Scope",
+    "Out of scope",
+    "Later",
+)
+_REQUIREMENT = re.compile(r"REQ-\d+(?:\.[a-z])?")
+_SENTENCE_END = re.compile(r"(?<=[.?!])\s+(?=[A-Z\"'(])")
+_BULLET = re.compile(r"\s*(?:[-*]|\d+\.) ")
+
+
+@dataclass(frozen=True)
+class Stand:
+    """How one point stands for one product, or one thing said about the product."""
+
+    # Its number, or the word of a row that describes the product.
+    number: str
+    # What it is, in a few words and in full.
+    name: str
+    expected: str
+    area: str
+    state: str
+    # The decision, the reason why not, or the requirements that build it.
+    words: str = ""
+    # Nobody said it, so a suggestion counts.
+    assumed: bool = False
+    # Why the reviewer doesn't believe it, if they don't.
+    doubt: str = ""
+
+
+@dataclass(frozen=True)
+class Standing:
+    """How the whole list stands for one product."""
+
+    points: tuple[Stand, ...]
+    # What is said about the product itself, which decides the points that count.
+    product: tuple[Stand, ...] = ()
+
+
+def short_name(expected: str) -> str:
+    """What a point expects in a few of its own words: its question or first clause."""
+    text = expected.replace("the person's own", "your own")
+    asks = "?" in text
+    first = (
+        text.partition("?")[0]
+        if asks
+        else _SENTENCE_END.split(text, maxsplit=1)[0].rstrip(".")
+    )
+    head, colon, _ = first.partition(": ")
+    if colon and len(head.split()) > 2:
+        first = head
+    head, such, examples = first.partition(", such as ")
+    # Examples in the middle of a sentence belong to it.
+    if such and (asks or ", " not in examples):
+        first = head
+    return f"{first}?" if asks else first
+
+
+def standing(
+    standard: Standard,
+    prd: str,
+    review: str = "",
+    share: Collection[str] | None = None,
+) -> Standing | None:
+    """How each point that counts stands in these requirements.
+
+    Nothing for requirements that don't say what kind of product it is: a change to
+    an existing app, or a product from before the list. `review` is the newest review
+    of the requirements. A row that it calls untrue is doubted. With a `share`, the
+    run builds one module of a planned product: only these points are its own, and
+    what else of the list it names itself. The plan gave the others to other modules.
+    """
+    text = readable(prd)
+    kind = {
+        row[0].casefold(): row
+        for row in table_rows(part(text, KIND) or "")
+        if len(row) == 3 and row[0].casefold() in standard.words
+    }
+    kind.pop(EVERY, None)
+    if not kind:
+        return None
+    doubts = _doubts(review)
+    product = tuple(
+        Stand(
+            word,
+            standard.means.get(word, word),
+            "",
+            "",
+            DECIDED,
+            row[1].strip(),
+            _ASSUMED.fullmatch(row[2].strip()) is not None,
+            doubts.get(word, ""),
+        )
+        for word, row in kind.items()
+    )
+    yes = {
+        word
+        for word, row in kind.items()
+        if (said_so := _YES_OR_NO.match(row[1])) and said_so[1].casefold() == "yes"
+    }
+    built: dict[str, list[str]] = {}
+    for item in requirements(prd):
+        for number in item.standard:
+            if item.title not in built.setdefault(number, []):
+                built[number].append(item.title)
+    rows = {
+        number: row
+        for row in table_rows(part(text, POINTS) or "")
+        if len(row) == 3
+        for number in POINT.findall(row[0])
+    }
+    points = []
+    for point in standard.for_product(yes):
+        named = point.number in built or point.number in rows
+        if share is not None and point.number not in share and not named:
+            continue
+        state, words, assumed_ = OPEN, "", False
+        if point.number in built:
+            state, words = BUILT, ", ".join(built[point.number])
+        elif point.number in rows:
+            _, how, source = rows[point.number]
+            state, words = _how(how)
+            assumed_ = _ASSUMED.fullmatch(source.strip()) is not None
+        points.append(
+            Stand(
+                point.number,
+                short_name(point.expected),
+                point.expected.replace("the person's own", "your own"),
+                point.area,
+                state,
+                words,
+                assumed_,
+                doubts.get(point.number, ""),
+            )
+        )
+    return Standing(tuple(points), product)
+
+
+def _how(cell: str) -> tuple[str, str]:
+    """What a row under "Standard" says: how the point stands, and the words to it."""
+    for pattern, state in ((_LATER, WAITS), (_TAKEN_OUT, OUT)):
+        if found := pattern.match(cell):
+            return state, cell[found.end() :].strip(" :.,-")
+    if found := _NOT_NEEDED.match(cell):
+        return UNFIT, found[1].strip()
+    return DECIDED, cell.strip()
+
+
+def _doubts(review: str) -> dict[str, str]:
+    """The rows that the reviewer calls untrue, each with the reason."""
+    found: dict[str, str] = {}
+    for row in table_rows(part(readable(review), POINTS) or ""):
+        if len(row) == 3 and row[1].strip().casefold() == "no":
+            for name in POINT.findall(row[0]) or [row[0].strip().casefold()]:
+                found[name] = row[2].strip()
+    return found
+
+
+def where(text: str, standard: Standard) -> tuple[list[str], str]:
+    """The places that an issue names before its first colon, and what it says.
+
+    The reviewer starts an issue with where it is, such as "S-27, Requirements:".
+    Any other text has no places, and is returned whole.
+    """
+    head, colon, rest = text.partition(": ")
+    items = [item.strip() for item in head.split(",")]
+    # A word that describes a product is written small, as in its row. With a
+    # capital letter it starts a sentence, or it is what a note is about.
+    places = {*standard.words, *_HEADINGS}
+    is_place = all(
+        POINT.fullmatch(item) or _REQUIREMENT.fullmatch(item) or item in places
+        for item in items
+    )
+    if not colon or not rest.strip() or not is_place:
+        return [], text
+    return items, rest
+
+
+def about_the_list(items: Collection[str], standard: Standard) -> list[str]:
+    """The rows of the list that an issue is about: points, and words for a product."""
+    return [item for item in items if POINT.fullmatch(item) or item in standard.words]
+
+
+def in_words(text: str, standard: Standard, places: bool = True) -> str:
+    """A text for a person: the words of a point in the place of its number.
+
+    Where an issue is says nothing to a person either. Only its requirements stay
+    there, as in every other report of a fault. With `places=False` the start of a
+    line stays as it is: what a person typed may only look like a place.
+    """
+    names = {point.number: short_name(point.expected) for point in standard.points}
+
+    def named(found: re.Match[str]) -> str:
+        name = names.get(found[0])
+        return f"\u201c{name}\u201d" if name else found[0]
+
+    lines = []
+    for line in text.split("\n"):
+        bullet = _BULLET.match(line)
+        start = bullet[0] if bullet else ""
+        items, rest = where(line[len(start) :], standard) if places else ([], "")
+        if items and (about_the_list(items, standard) or {KIND, POINTS} & {*items}):
+            kept = [item for item in items if _REQUIREMENT.fullmatch(item)]
+            rest = f"{', '.join(kept)}: {rest}" if kept else rest
+        else:
+            rest = line[len(start) :]
+        lines.append(start + POINT.sub(named, rest))
+    return "\n".join(lines)

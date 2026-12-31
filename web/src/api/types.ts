@@ -169,6 +169,8 @@ export interface Rule {
   text: string;
   title: string;
   parts: string[];
+  /** The whole of it as a person reads it, where that isn't `text`. */
+  plain?: string;
 }
 
 export interface Theme {
@@ -192,6 +194,45 @@ export interface Fault {
   screen: string;
   /** Nobody had seen it when a gate was approved the last time. */
   new: boolean;
+  /** The reports as a person reads them, where they aren't `texts`. */
+  plain?: string[];
+}
+
+/** One thing that products like this one are expected to have, and how it stands. */
+export interface Basic {
+  /** What it is, in a few words and in full. */
+  name: string;
+  expected: string;
+  area: string;
+  state: "built" | "decided" | "later" | "unfit" | "out" | "open";
+  /** The decision, the reason why not, or the requirements that build it. */
+  words: string;
+  /** Which of the questions is about it. -1 if none is. */
+  ask: number;
+}
+
+/** Something about these things that needs a word from a person. */
+export interface BasicAsk extends Omit<Basic, "ask"> {
+  /** Nobody said it, the reviewer doesn't believe it, or nobody dealt with it. */
+  why: "assumed" | "doubted" | "open";
+  /** What the reviewer says, for a person: one sentence, and the rest. */
+  title: string;
+  more: string;
+  /** The same as the agents wrote it, and where it stands. Both are for the agents. */
+  texts: string[];
+  place: string;
+}
+
+/** How a product stands against the list of what every product has. */
+export interface Basics {
+  /** One of these things, to say what kind of thing they are. Empty if none fits. */
+  example: string;
+  points: Basic[];
+  /** What is said about the product itself, which decides what it needs. */
+  product: Basic[];
+  asks: BasicAsk[];
+  /** These are the share of one part of a planned product, and not everything such a product has. */
+  part: boolean;
 }
 
 /** What to look at before a gate, sorted by how much it needs a person. */
@@ -200,6 +241,8 @@ export interface Review {
   targets: Target[];
   faults: Fault[];
   themes: Theme[];
+  /** Only at the first gate of a new product. */
+  basics?: Basics | null;
 }
 
 export interface Detail {

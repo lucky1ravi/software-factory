@@ -45,7 +45,7 @@ Do this whenever you got `product-standard.md`. Nobody asks for the things on th
 
 You decide where a thing is built. The person decides what they want. An offered point is theirs to tick and an asked point is theirs to decide, so don't settle one yourself: give it to the module that would build it, and that module's questions offer or ask it. Where a file already answers one, write the answer under `## Decisions` in the person's words, so that the module can quote your plan and nobody asks twice. The list's first point, who uses the product and whether it takes money, is what your table under "Kind of product" says: give it to the first module, and say both in one sentence under `## Decisions`.
 
-In `15-modules.yaml`, each module names its points under `standard`, and its `request` says in plain words what it brings from the list. A program compares the modules with your table, and refuses a point that counts and has no home.
+In `15-modules.yaml`, each module names its points under `standard`, and its `request` says in plain words what it brings from the list. Of an offered or an asked point, a module's "In" line and its `request` say that it is offered or asked there, such as "offers a file for the accountant", and never that it is built: nobody has chosen it yet. A program compares the modules with your table, and refuses a point that counts and has no home.
 
 **Write the table for the person who owns the product and doesn't build software**, as you would explain it to them at a table:
 
@@ -62,9 +62,9 @@ You know the app from `code-map.md`, from `earlier-work.md` and from what the pe
 
 For each point that counts, the second cell says one of these:
 
-- `Has it`. The third cell has the file and the exact words that show it, such as `code-map.md, "exact words"`. Copy a piece without a `|` in it, because that sign ends a cell.
+- `Has it`. The third cell has the file and the exact words that show it, such as `code-map.md, "exact words"`. Copy a piece without a `|` in it, because that sign ends a cell. A point that asks a question, such as which ways of sending there are besides email, is had when the files show the answer as it is today. Write that answer behind it, as in `Has it: email only`.
 - `Missing: M3`. The files describe that part of the app, and the thing isn't there. Name the module that adds it. This counts for an offered and an asked point too: the person decides by keeping the module or striking it, and the module's own questions ask what is theirs to decide.
-- `Its own way:` and what the app does instead. The third cell has the file and the words that show it. What the app does counts, so plan no module for it. An app where people sign in with their company's account has no password to forget, for example.
+- `Its own way:` and what the app does instead. The third cell has the file and the words that show it. What the app does counts, so plan no module for it. This is only for an app that reaches what the point is for by another road. A plain answer to a point's question is `Has it`. An app where people sign in with their company's account has no password to forget, for example.
 - `Can't tell:` and what somebody would have to look at, when the files say nothing about that part of the app. This is an honest answer, and better than a guess in either direction.
 - `Doesn't apply:` and the reason.
 

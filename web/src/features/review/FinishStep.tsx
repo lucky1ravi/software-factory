@@ -10,7 +10,7 @@ import { reviewLink, runLink } from "../../router";
 import Rows, { type Row } from "../flow/Rows";
 import Title from "../flow/Title";
 import AppTests from "../run/AppTests";
-import { asText, changes, chosen, faultsOf, isDecided, message, placeOf, whoCorrects, type Picked } from "./picked";
+import { answered, asksOf, asText, changes, chosen, faultsOf, isAnswered, isDecided, message, placeOf, whoCorrects, type Picked } from "./picked";
 import { copyText, saveText } from "./share";
 import WhyAgain from "./WhyAgain";
 
@@ -32,7 +32,8 @@ export default function FinishStep({ detail, picked, waits, onChange, onApproveA
   const { review, actions, summary, app_tests, question } = detail;
   const [said, setSaid] = useState("");
   const orders = changes(review, picked);
-  const open = review.decisions.filter((_, at) => !isDecided(picked, at)).length;
+  const asks = asksOf(review);
+  const open = review.decisions.filter((_, at) => !isDecided(picked, at)).length + asks.filter((_, at) => !isAnswered(picked, at)).length;
   const text = asText(detail, picked);
   const canSendBack = Boolean(actions.approve) && orders.length > 0;
 
@@ -62,9 +63,19 @@ export default function FinishStep({ detail, picked, waits, onChange, onApproveA
       link: done ? "Change" : "Decide",
     };
   });
+  // What a person said about a standard feature is a decision like the others.
+  const features = asks.map((ask, at): Row => {
+    const done = isAnswered(picked, at);
+    return {
+      title: ask.title || ask.name,
+      words: done ? answered(review, picked, at) : "Not decided yet",
+      href: reviewLink(summary.id, placeOf(review, "Basic", at)),
+      link: done ? "Change" : "Decide",
+    };
+  });
   // The decisions have their own list, and what a person writes here stands in its field.
   const rest = orders
-    .filter((one) => one.part !== "Decide" && one.part !== "Finish")
+    .filter((one) => one.part !== "Decide" && one.part !== "Basic" && one.part !== "Finish")
     .map((one): Row => ({ title: one.title, words: one.words, href: reviewLink(summary.id, placeOf(review, one.part)), link: "Change" }));
   return (
     <>
@@ -74,8 +85,8 @@ export default function FinishStep({ detail, picked, waits, onChange, onApproveA
           <div className="one-by-one space-y-6">
             <WhyAgain text={question} />
             {app_tests && <AppTests {...app_tests} />}
-            <Rows title="Your decisions" rows={decisions} />
-            <Rows title={decisions.length > 0 ? "Also to change" : "To change"} rows={rest} />
+            <Rows title="Your decisions" rows={[...decisions, ...features]} />
+            <Rows title={decisions.length + features.length > 0 ? "Also to change" : "To change"} rows={rest} />
             <label className="block font-semibold">
               Anything else that should change?
               <textarea rows={2} value={picked.more} onChange={(event) => onChange({ more: event.target.value })} className="mt-1 font-normal" />

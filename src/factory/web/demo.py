@@ -7,13 +7,25 @@ import json
 import re
 import struct
 import zlib
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta
+from pathlib import Path
 
+from factory.errors import ConfigError
 from factory.lessons import LESSONS_FILE, Lesson
-from factory.review import as_notes
+from factory.notes import ASSUMPTION
+from factory.review import as_notes, open_point
 from factory.routes import RouteStep
+from factory.standard import (
+    ALWAYS,
+    EVERY,
+    IN_A_RUN,
+    STANDARD_FILE,
+    assumed,
+    read_standard,
+    short_name,
+)
 from factory.state import (
     Approval,
     Attempt,
@@ -486,14 +498,16 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
         tried("spec-critic", 2, 45, 0.51, ("03-spec-review.md",)),
         tried("prototype-builder", 3, 35, 1.08, ("prototype/index.html",)),
     ]
-    fresh.attempts[1].notes = [*_TARGETS, *_ASSUMPTIONS]
+    todo = _todo(known.factory.home / STANDARD_FILE)
+    fresh.attempts[1].notes = [*_TARGETS, *_ASSUMPTIONS, *todo.notes]
     fresh.attempts[2].notes = [*as_notes({"decide": _DECIDE, "themes": _THEMES})]
     fresh.attempts[3].left = [
         "REQ-2; signup: The field for the password shows what somebody types."
     ]
     fresh.open_points = [
         "REQ-1; list: The page promises something that isn't true yet. Without "
-        "internet it says that a task was saved. Say that it is saved later."
+        "internet it says that a task was saved. Say that it is saved later.",
+        *todo.opened,
     ]
     fresh.position = next(
         i for i, step in enumerate(fresh.route) if step.name == "gate-1"
@@ -508,9 +522,10 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             "01-intake.yaml": "type: new_product\nsize: M\napp: null\n",
             "02-brief.md": "# A to-do list\n\n## Goal\nEach person sees what is left "
             "to do.\n",
-            "02-prd.md": _TODO_REQUIREMENTS,
-            "03-spec-review.md": "# Review of the requirements\n\n## Issues\nNone\n",
+            "02-prd.md": todo.requirements,
+            "03-spec-review.md": todo.review,
             "prototype/index.html": _TODO_SCREENS,
+            **todo.files,
         },
     )
 
@@ -709,7 +724,8 @@ _ROWS = "\n".join(
         r"Target: (.+?): (.+) \(measured: (.+)\)(.*)", "\n".join(_TARGETS)
     )
 )
-# As long as a real document, so that one can see how it reads.
+# As long as a real document, so that one can see how it reads. The three places
+# are for what the list of what every product has adds to it.
 _TODO_REQUIREMENTS = f"""# A to-do list for the team
 
 ## Goal
@@ -722,7 +738,7 @@ on a phone on the way. Nobody has to ask around in the morning who takes care of
 - Team member: adds tasks, ticks them off and deletes them. What somebody ticks off on
   the phone is ticked off on their laptop too, within a few seconds.
 - Owner: does the same, and also adds people and takes them out when they leave.
-
+{{kind}}
 ## Targets
 
 | Topic | Target | How it is measured | From |
@@ -760,11 +776,196 @@ right.
 
 - REQ-3.a: Given a task, when somebody ticks it off, then the others see it as done
   within 5 seconds, without loading the page again.
-
+{{built}}{{settled}}
 ## Not included
 
 - Due dates and reminders. The team decides about them after the first month.
 """
+# What the request and the answers say about the to-do list, by the words of the list
+# of what every product has. Nobody said whether it takes money. Any other word: no.
+_IS_IT = {
+    "accounts": ("Yes", "Your request"),
+    "company": ("Yes", "Your answer"),
+    "sells": ("No", "Assumed"),
+    "messages": ("Yes", "Your answer"),
+    "services": ("Yes", "Your answer"),
+}
+# What a person decided about a point of that list, or what stands for them. Nobody
+# said which other systems it works with.
+_SETTLED = {
+    "S-1": ("The 12 people of your own team", "Your request"),
+    "S-23": ("Taken out", "Your answer"),
+    "S-24": ("Doesn't apply: nobody approves anything in a to-do list", "Your answer"),
+    "S-32": (
+        "Doesn't apply: the only emails are the invitation and the link for a "
+        "forgotten password, and an account needs both",
+        "Your answer",
+    ),
+    "S-34": ("Doesn't apply: no advertising is sent", "Your answer"),
+    "S-35": ("Email only", "Your answer"),
+    "S-36": ("Doesn't apply: there is no news to collect", "Your answer"),
+    "S-47": ("12 people now, all at the same moment, and 30 in a year", "Your request"),
+    "S-48": (
+        "At most the last hour of work is lost, and it runs again within 4 hours",
+        "Your answer",
+    ),
+    "S-57": ("You help, by email, within 2 working days", "Your answer"),
+    "S-59": ("English only, and you check the words", "Your answer"),
+    "S-71": ("No chat bot", "Your answer"),
+    "S-74": ("No other system apart from the email service", "Assumed"),
+    "S-81": ("No older system: the list on paper is typed in by hand", "Your answer"),
+    "S-82": ("In India, and nothing leaves the country", "Your answer"),
+}
+# The names of the requirements that build the other points. A point that isn't named
+# here gets its own first words as the name.
+_BUILDS = {
+    "S-12": "Join by invitation",
+    "S-13": "A forgotten password",
+    "S-72": "Wrong tries in a row",
+    "S-75": "Where you are signed in",
+    "S-76": "No flood on the sign-in page",
+    "S-83": "Set up the connection to the email service",
+    "S-14": "A second step to sign in",
+    "S-15": "A lost phone",
+    "S-16": "Told about changes",
+    "S-17": "Change the email address",
+    "S-18": "Close an account",
+    "S-21": "The list of permissions",
+    "S-61": "Roles",
+    "S-62": "Groups",
+    "S-63": "Permissions come through roles only",
+    "S-64": "Changes to roles count at once",
+    "S-22": "Somebody is always in charge",
+    "S-25": "Daily changes without a developer",
+    "S-73": "Logo, languages and parts",
+    "S-26": "Emails that failed",
+    "S-29": "A record of who did what",
+    "S-65": "Record and monitoring run on their own",
+    "S-31": "The list of messages",
+    "S-33": "Sender and replies",
+    "S-66": "Set up the email service",
+    "S-53": "The list of services",
+    "S-55": "The first task without help",
+    "S-56": "Say that something is wrong",
+    "S-60": "Names and times of any country",
+}
+# A point that the list asks as a question is built in the words of its answer.
+_ANSWERS = {
+    "S-12": "Only people whom the owner invited by email can create an account",
+}
+# What the reviewer of the requirements doesn't believe, and what they say about it.
+_DOUBTED = "S-27"
+_PROBLEM = (
+    "You wrote that everybody should read on the first morning that the old list on "
+    "paper is gone. The requirements leave such a notice for later."
+)
+_FIX = "Add a requirement for it."
+_DOUBT = {
+    "where": f"{_DOUBTED}, Requirements",
+    "title": "The notice for everybody that you asked for is left out",
+    "what": f"{_PROBLEM} {_FIX}",
+}
+# The first of the requirements that the list adds.
+_FIRST_BUILT = 4
+
+
+@dataclass(frozen=True)
+class _Todo:
+    """The made-up to-do list, against the list of what every product has."""
+
+    requirements: str
+    review: str
+    # What the analyst assumed about that list, and what the reviewer wants changed.
+    notes: tuple[str, ...] = ()
+    opened: tuple[str, ...] = ()
+    files: Mapping[str, str] = field(default_factory=dict)
+
+
+def _table(head: str, rows: Sequence[Sequence[str]]) -> str:
+    lines = [head, "--- | --- | ---", *(" | ".join(row) for row in rows)]
+    return "".join(f"| {line} |\n" for line in lines)
+
+
+def _todo(path: Path) -> _Todo:
+    """The to-do list's requirements and their review, with this list settled.
+
+    A factory without the list, or with one that can't be read, shows the run as
+    before there was a list.
+    """
+    without = _Todo(
+        _TODO_REQUIREMENTS.format(kind="", built="", settled=""),
+        "# Review of the requirements\n\n## Issues\nNone\n",
+    )
+    try:
+        standard = read_standard(path)
+    except (ConfigError, OSError):
+        return without
+    if not standard.points:
+        return without
+    words = [word for word in standard.words if word != EVERY]
+    is_it = {word: _IS_IT.get(word, ("No", "Your answer")) for word in words}
+    yes = {word for word, (said, _) in is_it.items() if said == "Yes"}
+    built: list[str] = []
+    rows: list[tuple[str, ...]] = []
+    for point in standard.for_product(yes):
+        if point.number in _SETTLED:
+            rows.append((point.number, *_SETTLED[point.number]))
+        elif point.kind == ALWAYS or point.number in _BUILDS:
+            name = f"REQ-{_FIRST_BUILT + len(built)}"
+            title = _BUILDS.get(point.number) or short_name(point.expected)
+            says = _ANSWERS.get(point.number, point.expected).rstrip(".")
+            built.append(
+                f"\n### {name}: {title}\n\n{says}.\n\n- Standard: {point.number}\n"
+            )
+        else:
+            rows.append((point.number, "Later", "Your answer"))
+    requirements = _TODO_REQUIREMENTS.format(
+        kind="\n## Kind of product\n\n"
+        + _table("Word | Is it? | From", [(word, *is_it[word]) for word in words]),
+        built="".join(built),
+        settled="\n## Standard\n\n" + _table("Point | Settled | From", rows),
+    )
+    doubted = any(row[:2] == (_DOUBTED, "Later") for row in rows)
+    issue = [
+        f"### 1. Should fix: {_DOUBT['title']}",
+        f"- About: {_DOUBT['where']}",
+        f'- Line: 02-prd.md, "| {_DOUBTED} | Later |"',
+        f"- Problem: {_PROBLEM}",
+        f"- Fix: {_FIX}",
+    ]
+    checked = [
+        *((word, "yes", "The request and the answers say so") for word in words),
+        *(
+            (
+                (number, "no", "You asked for it on the first morning")
+                if doubted and number == _DOUBTED
+                else (number, "yes", "As you answered")
+            )
+            for number, *_ in rows
+        ),
+    ]
+    scope = [
+        (f"REQ-{number + 1}", "in", "The request or the list asks for it")
+        for number in range(_FIRST_BUILT - 1 + len(built))
+    ]
+    review = "\n".join(
+        [
+            "# Review of the requirements\n\n## Issues\n",
+            *(issue if doubted else ["None"]),
+            "\n## Scope\n",
+            _table("Requirement | Scope | Why", scope),
+            "## Standard\n",
+            _table("Row | True | Why", checked),
+        ]
+    )
+    return _Todo(
+        requirements,
+        review,
+        tuple(f"{ASSUMPTION}{line}" for line in assumed(standard, requirements)),
+        (open_point(_DOUBT),) if doubted else (),
+        {IN_A_RUN: path.read_text(encoding="utf-8")},
+    )
+
 
 # Like a real prototype, it opens each screen by its name after the #.
 _TODO_SCREENS = """<!doctype html>

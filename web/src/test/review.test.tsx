@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import type { Detail, Message, Review } from "../api/types";
-import { asText, changes, message, OWN, record, start, stepsOf, whoCorrects } from "../features/review/picked";
+import type { Basics, Detail, Message, Review } from "../api/types";
+import { asText, changes, message, OWN, record, sentenceOf, start, stepsOf, whoCorrects } from "../features/review/picked";
 import { readRoute, reviewLink } from "../router";
 import { DETAIL as BASE, goTo, heading, homeOf, openApp, press, SUMMARY, talk, viewOf } from "./openApp";
 
@@ -537,4 +537,174 @@ test("the text to keep has everything, also what was not touched", () => {
     "To put right: It is cut off.", "Stays for now: No limit. Also reported: No limits", "## Signing in", "REQ-3, Sign in: 8 characters",
   ];
   for (const line of all) expect(text).toContain(line);
+});
+
+/** What every product like this one has, as the first gate of a new product gets it. */
+const BASICS: Basics = {
+  example: "a way back for a forgotten password",
+  points: [
+    { name: "A forgotten password is replaced through a link", expected: "A forgotten password is replaced through a link. It works once.", area: "Accounts", state: "built", words: "A forgotten password", ask: -1 },
+    { name: "Who may join?", expected: "Who may join: only by invitation, or everybody by themselves?", area: "Accounts", state: "built", words: "Join by invitation", ask: -1 },
+    { name: "When somebody leaves, their open work goes to somebody else", expected: "When somebody leaves, their open work goes to somebody else", area: "Who may do what", state: "out", words: "", ask: -1 },
+    { name: "A notice for everybody", expected: 'A notice for everybody, such as "Closed on Monday"', area: "For whoever is in charge", state: "later", words: "", ask: 1 },
+    { name: "Which ways besides email?", expected: "Which ways besides email: SMS, or WhatsApp?", area: "Messages", state: "decided", words: "Email only", ask: -1 },
+    { name: "Advertising only after a yes", expected: "Advertising only after a yes", area: "Messages", state: "unfit", words: "no advertising is sent", ask: -1 },
+    { name: "Bring in what one has from Excel", expected: "Bring in what one has from Excel", area: "Data", state: "later", words: "", ask: -1 },
+    { name: "Which other systems must it work with?", expected: "Which other systems must it work with, such as a calendar?", area: "Services of others", state: "decided", words: "No other system", ask: 2 },
+  ],
+  product: [
+    { name: "Do people sign in?", expected: "", area: "", state: "decided", words: "Yes", ask: -1 },
+    { name: "Does it take money?", expected: "", area: "", state: "decided", words: "No", ask: 0 },
+  ],
+  asks: [
+    { name: "Does it take money?", expected: "", area: "", state: "decided", words: "No", why: "assumed", title: "", more: "", texts: [], place: "sells" },
+    {
+      name: "A notice for everybody", expected: 'A notice for everybody, such as "Closed on Monday"', area: "For whoever is in charge", state: "later", words: "", why: "doubted",
+      title: "The notice that you asked for is left out.", more: "You asked for it on the first morning.",
+      texts: ["S-27, Requirements: The notice that you asked for is left out. You asked for it on the first morning."], place: "S-27",
+    },
+    { name: "Which other systems must it work with?", expected: "Which other systems must it work with, such as a calendar?", area: "Services of others", state: "decided", words: "No other system", why: "assumed", title: "", more: "", texts: [], place: "S-74" },
+  ],
+  part: false,
+};
+const NEW: Review = { ...REVIEW, basics: BASICS };
+const PRODUCT: Detail = { ...DETAIL, review: NEW };
+
+test("a new product gets its standard features after the decisions: all at a glance, then one question at a time", () => {
+  expect(stepsOf(NEW).map((step) => step.part)).toEqual(["Look", "Decide", "Decide", "Basics", "Basic", "Basic", "Basic", "Numbers", "Faults", "Details", "Finish"]);
+  // Without a question there is the one step.
+  expect(stepsOf({ ...NEW, basics: { ...BASICS, asks: [] } }).filter((step) => step.part.startsWith("Basic"))).toEqual([{ part: "Basics", at: 0 }]);
+});
+
+test("one sentence says how the standard features stand, with only the parts that there are", () => {
+  expect(sentenceOf(BASICS)).toBe(
+    "Products like this one are expected to have 8 basic things, such as a way back for a forgotten password. 2 are built in, 1 is as you decided, " +
+      "2 need a word from you, 1 is left for later, 1 doesn't fit this product and you took 1 out. 1 more question is about the product itself.",
+  );
+  const built = BASICS.points.filter((one) => one.state === "built");
+  expect(sentenceOf({ example: "", points: built, product: [], asks: [], part: false })).toBe("Products like this one are expected to have 2 basic things. 2 are built in.");
+});
+
+test("one part of a planned product says that it brings its share, and that the plan gave the rest to other parts", () => {
+  const built = BASICS.points.filter((one) => one.state === "built");
+  expect(sentenceOf({ example: BASICS.example, points: built, product: [], asks: [], part: true })).toBe(
+    "This part of the product brings 2 basic things that products like this one are expected to have, such as a way back for a forgotten password. " +
+      "The plan gives the others to other parts. 2 are built in.",
+  );
+});
+
+test("the standard features are folded by area, and nothing on the page is a code", async () => {
+  open(PRODUCT);
+  await goTo(/^Standard features/);
+  await heading("Standard features: 3 need a word from you");
+  expect(screen.getByText(/^Products like this one are expected to have 8 basic things/)).toBeInTheDocument();
+  const areas = within(screen.getByRole("main")).getAllByRole("heading", { level: 2 }).map((one) => one.textContent);
+  expect(areas).toEqual(["About the product itself", "Accounts", "Who may do what", "For whoever is in charge", "Messages", "Data", "Services of others"]);
+  // The same line opens an area and closes it again.
+  const accounts = screen.getByText("Accounts").closest("details")!;
+  expect(accounts).not.toHaveAttribute("open");
+  await userEvent.click(screen.getByText("Accounts"));
+  expect(accounts).toHaveAttribute("open");
+  expect(within(accounts).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["A forgotten password is replaced through a linkBuilt in", "Who may join?Join by invitationBuilt in"]);
+  await userEvent.click(screen.getByText("Accounts"));
+  expect(accounts).not.toHaveAttribute("open");
+  const rows = (area: string) => within(screen.getByText(area).closest("details")!).getAllByRole("listitem").map((row) => row.textContent);
+  expect(rows("About the product itself")).toEqual(["Do people sign in?Yes", "Does it take money?Answer it: Does it take money?Assumed: No"]);
+  expect(rows("Who may do what")).toEqual(["When somebody leaves, their open work goes to somebody elseYou took it out"]);
+  expect(rows("For whoever is in charge")).toEqual(["A notice for everybodyLeft for laterAnswer it: A notice for everybodyReviewer doubts it"]);
+  expect(rows("Messages")).toEqual(["Which ways besides email?Email onlyYou decided", "Advertising only after a yesno advertising is sentDoesn't fit"]);
+  expect(rows("Services of others")).toEqual(["Which other systems must it work with?No other systemAnswer it: Which other systems must it work with?Assumed"]);
+  expect(screen.getByRole("link", { name: "Answer it: A notice for everybody" })).toHaveAttribute("href", "#/run/0012-x/review/5");
+  expect(screen.getByRole("main").textContent).not.toMatch(/S-\d/);
+});
+
+test("each standard feature that needs a word is asked by itself, and the answers go to the agents", async () => {
+  const { sent } = open(PRODUCT);
+  await goTo(/^Standard features/);
+  await press("Next");
+  // What nobody said: one click says that the guess is right.
+  await heading("Does it take money?");
+  expect(screen.getAllByText("Standard features: question 1 of 3")[0]).toBeInTheDocument();
+  expect(screen.getByText("The guess").nextElementSibling).toHaveTextContent("No");
+  expect(screen.getAllByRole("radio").map((one) => one.closest("label")?.textContent)).toEqual(["That's rightKeep it as it is1", "Change itSay what it should be2"]);
+  expect(screen.getByText("0 of 5 decisions made")).toBeInTheDocument();
+  await userEvent.keyboard("1");
+  expect(screen.getByRole("radio", { name: /That's right/ })).toBeChecked();
+  expect(screen.getByText("1 of 5 decisions made")).toBeInTheDocument();
+  await press("Next");
+  // What the reviewer doubts is put right unless a person says otherwise, as a fault is.
+  await heading("The notice that you asked for is left out.");
+  expect(screen.getByText("Standard feature").nextElementSibling).toHaveTextContent('A notice for everybody, such as "Closed on Monday"');
+  expect(screen.getByText("What the reviewer says").nextElementSibling).toHaveTextContent("You asked for it on the first morning.");
+  expect(screen.getByText("How it is now").nextElementSibling).toHaveTextContent("Left for later");
+  expect(screen.getByRole("radio", { name: /Put it right/ })).toBeChecked();
+  await userEvent.click(screen.getByRole("radio", { name: /Leave it as it is/ }));
+  await press("Next");
+  await heading("Which other systems must it work with?");
+  expect(screen.getByText("The question in full").nextElementSibling).toHaveTextContent("Which other systems must it work with, such as a calendar?");
+  await userEvent.click(screen.getByText("Change it"));
+  await userEvent.keyboard("Our calendar too");
+  expect(screen.getByRole("main").textContent).not.toMatch(/S-\d/);
+  await goTo(/^Your decision/);
+  await heading("2 decisions are still open");
+  expect(texts("Your decisions").slice(2)).toEqual([
+    "Does it take money?That's rightChange", "The notice that you asked for is left out.Leave it as it isChange", "Which other systems must it work with?Our calendar tooChange",
+  ]);
+  expect(texts("Also to change")).toEqual(["Fault to put rightIt is cut off.Change"]);
+  await press("Send back with 2 changes");
+  await heading("Sent back with 2 changes");
+  // Only here a standard feature has its number: the agents know it by that.
+  expect(sent().text.split("\n")).toEqual([
+    "Please change these points. Everything else stays as it is.",
+    "1. S-74: Which other systems must it work with? Our calendar too (it was: No other system)",
+    "2. Put this right. REQ-1; list: It is cut off. Ask me@​example.org.",
+    "",
+    "This is decided, so don't bring it up again:",
+    "- Does it take money? No",
+    "- A notice for everybody: stays as it is (Left for later)",
+  ]);
+});
+
+test("what the reviewer doubts goes back with its report, once, and an approval records what stays", () => {
+  const picked = { ...start(NEW), faults: {} };
+  expect(changes(NEW, picked).map((one) => one.order)).toEqual([
+    "Put this right. S-27, Requirements: The notice that you asked for is left out. You asked for it on the first morning.",
+  ]);
+  // One report about two features is one order.
+  const twice = { ...BASICS, asks: [...BASICS.asks, { ...BASICS.asks[1]!, name: "People switch off what they don't need", place: "S-32" }] };
+  expect(changes({ ...NEW, basics: twice }, { ...start({ ...NEW, basics: twice }), faults: {} })).toHaveLength(1);
+  const kept = { ...picked, basics: { 0: 0, 1: 1, 2: OWN }, basicsOwn: { 2: "Our calendar too" } };
+  expect(record(NEW, kept)).toBe("decided: Does it take money? No; A notice for everybody: stays as it is (Left for later)");
+  expect(record(NEW, kept, true)).toBe(
+    "decided: Does it take money? No; A notice for everybody: stays as it is (Left for later). approved without: Which other systems must it work with? Our calendar too",
+  );
+  expect(message(NEW, { ...picked, basics: { 0: OWN }, basicsOwn: { 0: "Yes, 5 euros a month" } })).toContain("1. sells: Does it take money? Yes, 5 euros a month (it was: No)");
+});
+
+test("the first step says how many standard features there are, and how many need a word", async () => {
+  open(PRODUCT);
+  await heading("First, try it");
+  expect(screen.getByText(/look through 8 standard features \(3 need a word from you\), 2 numbers, 2 known faults and 1 small rule, and change only what is wrong\.$/)).toBeInTheDocument();
+});
+
+test("the text to keep has the standard features and what was said about them", () => {
+  const text = asText(PRODUCT, { ...start(NEW), basics: { 0: 0, 1: 0 } });
+  expect(text).toContain("## Standard features\n\nProducts like this one are expected to have 8 basic things");
+  expect(text).toContain("- Does it take money? That's right");
+  expect(text).toContain("- The notice that you asked for is left out. Put it right");
+  expect(text).toContain("- Which other systems must it work with? Not decided. Now: No other system");
+});
+
+test("a person reads a fault and a rule in words, and the agents get what they wrote", async () => {
+  const fault = { ...REVIEW.faults[0]!, texts: ["REQ-9: S-13 has no test. S-14 has none either."], plain: ["REQ-9: “A forgotten password” has no test. “A second step” has none either."], title: "“A forgotten password” has no test.", more: "“A second step” has none either.", screen: "" };
+  const rule = { text: "S-35: email only", plain: "Email only", title: "", parts: ["Email only"] };
+  const review = { ...REVIEW, decisions: [], faults: [fault, { ...REVIEW.faults[1]!, plain: ["REQ-2: No limit for “A second step”.", "REQ-2: no limits"] }], themes: [{ ...REVIEW.themes[0]!, rules: [rule] }] };
+  open({ ...DETAIL, review });
+  await goTo(/^Known faults/);
+  await heading("2 known faults. Which should be put right?");
+  // The first says nothing more than its title, so it has nothing to open. The second does.
+  expect(screen.getByText("REQ-2: No limit for “A second step”.")).toBeInTheDocument();
+  expect(screen.getByRole("main").textContent).not.toMatch(/S-\d/);
+  expect(changes(review, start(review)).map((one) => one.order)).toEqual(["Put this right. REQ-9: S-13 has no test. S-14 has none either."]);
+  expect(asText({ ...DETAIL, review }, start(review))).toContain("- Email only\n");
 });

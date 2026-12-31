@@ -38,7 +38,7 @@ export default function DetailsStep({ review, picked, onChange }: Props) {
   if (points > 0) about = `Read ${points === 1 ? "this" : "these"} before you decide.`;
   if (points > 0 && rules > 0) about = "Read the points first. The agents chose the small rules, so open only what you care about.";
   const word = wanted.trim().toLowerCase();
-  const finds = (rule: Rule) => rule.text.toLowerCase().includes(word);
+  const finds = (rule: Rule) => (rule.plain || rule.text).toLowerCase().includes(word);
   const themes = review.themes
     .map((theme) => ({
       ...theme,
