@@ -31,6 +31,16 @@ from factory.documents import (
     was_replaced,
 )
 from factory.notes import ASSUMPTION, TARGET
+from factory.standard import (
+    IN_A_RUN,
+    KIND,
+    POINTS,
+    Standard,
+    brief_problems,
+    built_in,
+    prd_problems,
+    read_standard,
+)
 
 BRIEF = "02-brief.md"
 SOURCES, INTAKE = "00-sources.md", "01-intake.yaml"
@@ -52,7 +62,7 @@ TOPICS = (
 WITH_A_NUMBER = TOPICS[:5]
 SETTLED = "Size and rules"
 # These grow with the questions, and there may be as many as are needed.
-NOT_COUNTED = ("Questions", SETTLED, "Decisions")
+NOT_COUNTED = ("Questions", SETTLED, "Decisions", KIND, POINTS)
 ASKED = re.compile(r"questions? \d+(?:(?:, | and |, and )\d+)*", re.IGNORECASE)
 NOT_NEEDED = re.compile(r"(?:doesn['\u2019]t|does not) apply\W+\w+", re.IGNORECASE)
 PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
@@ -77,7 +87,11 @@ def check(given: CheckInput) -> list[Finding]:
         case "needs_answer":
             questions = len(given.answer.get("questions") or [])
             return _fixes(
-                [*_brief(given.files, questions), *_topics(given.files, questions)]
+                [
+                    *_brief(given.files, questions),
+                    *_topics(given.files, questions),
+                    *_asked(given.files, questions),
+                ]
             )
         case "done":
             problems = _fixes(
@@ -85,6 +99,7 @@ def check(given: CheckInput) -> list[Finding]:
                     *_brief(given.files, 0),
                     *_prd(given.files),
                     *_targets(given.files),
+                    *_settled(given.files),
                     *_every_source(given.files),
                 ]
             )
@@ -134,6 +149,32 @@ def _is_new(folder: Path) -> bool:
     path = folder / INTAKE
     form = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
     return isinstance(form, dict) and form.get("type") == "new_product"
+
+
+def _list(folder: Path) -> Standard | None:
+    """What every product has, as this run got it at its start.
+
+    Only a new product settles the whole list. An existing app gets nothing by itself.
+    """
+    path = folder / IN_A_RUN
+    return read_standard(path) if path.is_file() and _is_new(folder) else None
+
+
+def _asked(folder: Path, questions: int) -> Iterator[str]:
+    """For a new product, the person decides its kind and what hangs on it."""
+    standard, path = _list(folder), folder / BRIEF
+    # Later questions are about the answers. What they leave open shows in the end.
+    if standard is None or not path.is_file() or (folder / ANSWERS).is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    yield from brief_problems(standard, text, questions, folder, BRIEF)
+
+
+def _settled(folder: Path) -> Iterator[str]:
+    """For a new product, no point of the list is passed over without a word."""
+    standard, path = _list(folder), folder / PRD
+    if standard is not None and path.is_file():
+        yield from prd_problems(standard, path.read_text(encoding="utf-8"), folder)
 
 
 def _topics(folder: Path, questions: int) -> Iterator[str]:
@@ -273,12 +314,15 @@ def _prd(folder: Path) -> Iterator[str]:
     for name, count in Counter(item.name for item in found).items():
         if count > 1:
             yield f"{name} is used {count} times. Every requirement needs its own ID."
+    standard = _list(folder)
+    # What every product has needs no person who asked for it.
+    own = built_in(standard, text) if standard else set()
     for item in found:
-        yield from _requirement(item, folder)
+        yield from _requirement(item, folder, item.name in own)
 
 
-def _requirement(item: Requirement, folder: Path) -> Iterator[str]:
-    yield from _sources(item, folder)
+def _requirement(item: Requirement, folder: Path, built_in: bool) -> Iterator[str]:
+    yield from _sources(item, folder, built_in)
     if not SCREEN.search(item.body):
         yield f'{item.name} needs a line "- Screen: yes" or "- Screen: no".'
     if len(item.checks) < 2:
@@ -298,12 +342,13 @@ def _requirement(item: Requirement, folder: Path) -> Iterator[str]:
 def _wording(item: Requirement) -> Iterator[str]:
     """The requirement and its checks. What a person said may stay vague."""
     for line in item.body.splitlines():
-        if line.strip() and not line.startswith(("- Source:", "- Screen:")):
+        marks = ("- Source:", "- Screen:", "- Standard:")
+        if line.strip() and not line.startswith(marks):
             yield line
 
 
-def _sources(item: Requirement, folder: Path) -> Iterator[str]:
-    if not item.sources:
+def _sources(item: Requirement, folder: Path, built_in: bool) -> Iterator[str]:
+    if not item.sources and not built_in:
         yield f'{item.name} needs a line like: - Source: 00-request.md, "exact words"'
     for name, words in item.sources:
         attached = ATTACHED.fullmatch(name)

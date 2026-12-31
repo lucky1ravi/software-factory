@@ -12,6 +12,9 @@ CHECK = re.compile(r"^- (REQ-\d+)\.([a-z]): (.+)$", re.MULTILINE)
 # REQ-1.a in a title, or req_1_a in the name of a method.
 CHECK_NAME = re.compile(r"req[-_ ]?(\d+)[._]?([a-z])(?![a-z])", re.IGNORECASE)
 SUGGESTED = re.compile(r"^- Suggested: (.+)$", re.MULTILINE)
+# A point of the list of what every product has, and the line that names it.
+POINT = re.compile(r"\bS-\d+\b")
+STANDARD = re.compile(r"^- Standard:(.*)$", re.MULTILINE)
 REQUEST, ANSWERS, PRD = "00-request.md", "00-answers.md", "02-prd.md"
 # The intake form and the brief are written by agents, so they prove nothing.
 SPOKEN = re.compile(
@@ -55,6 +58,15 @@ class Requirement:
     def suggested(self) -> list[str]:
         """The rules in it that no person gave."""
         return SUGGESTED.findall(self.body)
+
+    @property
+    def standard(self) -> list[str]:
+        """The points of the list of what every product has that it meets."""
+        return [
+            number
+            for line in STANDARD.findall(self.body)
+            for number in POINT.findall(line)
+        ]
 
 
 _PROPOSAL = re.compile(r"^### \d+\. .+$", re.MULTILINE)
@@ -161,6 +173,21 @@ def is_linked_page(path: Path) -> bool:
 
 def was_replaced(words: str, answers: str) -> bool:
     """Whether these words stand only in suggestions that got another answer."""
+    valid, replaced = _sorted_out(answers)
+    in_replaced = any(said(words, text) for text in replaced)
+    return in_replaced and not any(said(words, text) for text in valid)
+
+
+def accepted(words: str, answers: str) -> bool:
+    """Whether a person said these words, or accepted the suggestion that has them.
+
+    Words that stand only among the choices of a question were offered, not chosen.
+    """
+    return any(said(words, text) for text in _sorted_out(answers)[0])
+
+
+def _sorted_out(answers: str) -> tuple[list[str], list[str]]:
+    """What counts as said, and the questions whose suggestion got another answer."""
     valid: list[str] = []
     replaced: list[str] = []
     for reply in REPLIES.split(answers)[1:]:
@@ -173,10 +200,9 @@ def was_replaced(words: str, answers: str) -> bool:
         valid.append(own)
         for number, question in questions:
             # A question that isn't mentioned was skipped, and that accepts it.
-            accepted = ACCEPTS.match(by_number.get(number, "yes"))
-            (valid if accepted else replaced).append(question)
-    in_replaced = any(said(words, text) for text in replaced)
-    return in_replaced and not any(said(words, text) for text in valid)
+            took_it = ACCEPTS.match(by_number.get(number, "yes"))
+            (valid if took_it else replaced).append(question)
+    return valid, replaced
 
 
 def table_rows(text: str) -> Iterator[list[str]]:
