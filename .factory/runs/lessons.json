@@ -3104,6 +3104,33 @@
    "case": "lesson-tests/L115",
    "test": "ready",
    "test_note": ""
+  },
+  {
+   "id": "L116",
+   "agent": "prototype-builder",
+   "app": null,
+   "kind": "avoid",
+   "text": "tasks, tasks-offline, tasks-changed, tasks-not-saved, tasks-full: Problem: Messages, a three-row form for a new task, views, search, filters and order come before the first task, which starts about 890 px down. The page that people open every morning looks like a form. Fix: On a phone, make adding a task one line with a \"+\" button, and show the due date only once the person is in the box. Put the search and one \"Filter\" button (Due, Shared and Order in a sheet, with the number set) in one row. Show one message at a time in at most two lines, the most urgent first, with \"1 more\". With one messa",
+   "said": "tasks, tasks-offline, tasks-changed, tasks-not-saved, tasks-full: Problem: Messages, a three-row form for a new task, views, search, filters and order come before the first task, which starts about 890 px down. The page that people open every morning looks like a form. Fix: On a phone, make adding a task one line with a \"+\" button, and show the due date only once the person is in the box. Put the search and one \"Filter\" button (Due, Shared and Order in a sheet, with the number set) in one row. Show one message at a time in at most two lines, the most urgent first, with \"1 more\". With one message showing, at least three tasks must be visible at 375 x 812 px without scrolling.; users, messages, coupons, user-history, payments, user-payments, user: Problem: Each card repeats all columns as label and value in two narrow halves. Dates and reasons break over two to four lines, the state stands last, and only about three users or payments fit on a screen. The latest actions of one user have lost their heading. Fix: Give each list its own card without column labels. User: photo, name, email, plan at the right, then tasks and last sign-in, state only when blocked. Payment: name, amount and state at the right, then plan, kind, day and coupon. Message: name and time, the reason across the full width, then way and kind. Coupon: code and state, what it gives, then use and end. History: action at the left, day and time at the right, on one line. No date may break, and short lists keep their heading.; tasks, tasks-full, shared: Problem: Asha has 74 tasks, 49 of them done, and up to 1,000 are planned, but each must be deleted through its own menu and question. It hurts most when the plan is full and the page says \"delete another\". Fix: Add \"Select\" to the row with the filters, with a box that can't be confused with the tick for \"done\", \"Select all on this page\" and the number selected. Own tasks: \"Tick\", \"Untick\" and \"Delete\". Shared tasks: \"Remove from my list\", and \"Tick\" only where allowed. Delete asks once, with the number and how many are shared. When the plan is full, add \"See done tasks\" to the message.",
+   "by": "design-reviewer",
+   "at": "2026-12-31T03:07:42+00:00",
+   "run_id": "0254-a-simple-to-do-list",
+   "status": "waiting",
+   "decided_by": null,
+   "decided_at": null,
+   "everywhere": false,
+   "client": false,
+   "repeats": 0,
+   "key": "tasks, tasks-offline, tasks-changed, tasks-not-saved, tasks-full: problem: messages, a three-row form for a new task, views, search, filters and order come before the first task, which starts about # ",
+   "never": "",
+   "always": "",
+   "like": "L18",
+   "examples": [],
+   "example_app": null,
+   "example_run": "",
+   "case": "lesson-tests/L116",
+   "test": "ready",
+   "test_note": ""
   }
  ]
 }

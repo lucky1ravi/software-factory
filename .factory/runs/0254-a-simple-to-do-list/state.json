@@ -239,8 +239,8 @@
    "app": null
   }
  ],
- "position": 4,
- "status": "working",
+ "position": 3,
+ "status": "ready",
  "type": "new_product",
  "size": "M",
  "app": null,
@@ -1603,15 +1603,17 @@
    "limit_usd": 10,
    "limit_seconds": 3600,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2026-12-31T03:07:42+00:00",
+   "usd": 4.9313806,
+   "turns": 149,
+   "session": "70212373-aea9-46e1-bfbb-5d228f833576",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "04-design-review.md": "83a952dc2445cf3a7fd935ebab9a14a0f11fdb0a1f0cbdd94b92f851dcca1f28"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -1619,9 +1621,18 @@
  ],
  "approvals": [],
  "first_approvals": [],
- "rounds": {},
+ "rounds": {
+  "prototype-builder and design-reviewer": 1
+ },
  "failures": {},
- "to_fix": [],
+ "to_fix": [
+  "tasks, tasks-offline, tasks-changed, tasks-not-saved, tasks-full: Problem: Messages, a three-row form for a new task, views, search, filters and order come before the first task, which starts about 890 px down. The page that people open every morning looks like a form. Fix: On a phone, make adding a task one line with a \"+\" button, and show the due date only once the person is in the box. Put the search and one \"Filter\" button (Due, Shared and Order in a sheet, with the number set) in one row. Show one message at a time in at most two lines, the most urgent first, with \"1 more\". With one message showing, at least three tasks must be visible at 375 x 812 px without scrolling.",
+  "shared, news, user-delete: Problem: Breaks lesson L90 and repeats points 1 and 4 of the first gate. On a laptop \"Shared with me\" splits the longest address before \"org\"; on a phone it splits too. In notifications on a phone even short addresses split inside the sentence, and so does the address in the question before deleting a user. Fix: Widen the owner's column on a laptop from 310 to at least 340 px. On a phone, put the address on its own line from the left edge of the card. In notifications, give it a small line of its own across the card. In the question before deleting, use slightly smaller text on a phone. Check with venkatanarasimha.subramanian@example.org at 375 px.",
+  "users, messages, coupons, user-history, payments, user-payments, user: Problem: Each card repeats all columns as label and value in two narrow halves. Dates and reasons break over two to four lines, the state stands last, and only about three users or payments fit on a screen. The latest actions of one user have lost their heading. Fix: Give each list its own card without column labels. User: photo, name, email, plan at the right, then tasks and last sign-in, state only when blocked. Payment: name, amount and state at the right, then plan, kind, day and coupon. Message: name and time, the reason across the full width, then way and kind. Coupon: code and state, what it gives, then use and end. History: action at the left, day and time at the right, on one line. No date may break, and short lists keep their heading.",
+  "plan-waiting, plan-offline: Problem: Breaks lesson L37. While a payment for Pro waits, \"Buy Pro\" is still the big blue button beside \"Go on paying\", so people may fear a second charge. Without internet, \"Cancel the plan\", \"Go to Free\" and \"Move to Max\" look ready to use but are refused after the click. Fix: While a payment waits, show a switched-off \"Payment is waiting\" on Pro, switch off \"Buy Max\", and leave \"Go on paying\" as the only blue button. Without internet, switch off all three buttons with the line \"Needs internet\". Keep the refusal if a click still gets through.",
+  "tasks, tasks-full, shared: Problem: Asha has 74 tasks, 49 of them done, and up to 1,000 are planned, but each must be deleted through its own menu and question. It hurts most when the plan is full and the page says \"delete another\". Fix: Add \"Select\" to the row with the filters, with a box that can't be confused with the tick for \"done\", \"Select all on this page\" and the number selected. Own tasks: \"Tick\", \"Untick\" and \"Delete\". Shared tasks: \"Remove from my list\", and \"Tick\" only where allowed. Delete asks once, with the number and how many are shared. When the plan is full, add \"See done tasks\" to the message.",
+  "sign-in, admin-sign-in: Problem: Breaks lesson L37. The code fills in email and password whenever the sign-in page is drawn, also after \"Sign out\", so the next person at the device could sign in with one click (read in the code, not clicked). Fix: Fill in the sample values only when the prototype is first opened. After \"Sign out\", both fields are empty on both sign-in pages. The sample passwords can stand in the dark prototype bar."
+ ],
  "open_points": [],
  "broke": [
   "L17",
@@ -1634,7 +1645,9 @@
   "L18",
   "L37"
  ],
- "learning": [],
+ "learning": [
+  "L116"
+ ],
  "warned": [],
  "log": [
   {
