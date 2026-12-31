@@ -1,7 +1,7 @@
 # The plan: a factory that delivers enterprise products
 
 **This is the only plan for this work.** It joins the plans of 29 and 30 December 2026, which you
-approved. The steps are done one after the other, in this order. What was checked, and what was
+approved, with your changes of 31 December. The steps are done one after the other, in this order. What was checked, and what was
 not, is in `backlog.md`.
 
 **How we work through it**
@@ -13,21 +13,23 @@ not, is in `backlog.md`.
 4. Every step says what happens to existing projects, and how errors and special cases are
    handled. Where that is missing below, it is added before the step starts.
 
-Cost is not weighed for now. It is optimised later, when the factory is mature.
+Cost is not weighed for now. It is optimised later, when the factory is mature. **So no agent keeps a
+tight limit on money, turns or time** (see "Limits on a run").
 
 # The steps
 
 | Step | What | Agents | State | Why at this place |
 | --- | --- | --- | --- | --- |
-| 1 | Ask before assuming | 2 | Built | Done |
-| 2 | Prototypes that a client would accept | 4, 17 | In test, pull request 256 | You see the result before the merge |
-| 3 | The same screens in finished products | 5, 7, 8, 9, 10 | Plan approved | Without it a good prototype becomes a plain app |
+| 1 | Ask before assuming | 2 | **Done** | |
+| 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
+| 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Under way**, pull request 257 | Without it a good prototype becomes a plain app |
 | 4 | The product standard | 2, 3 | Plan approved | Everything after it hangs on what a product must have |
 | 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
 | 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
 | 8 | A design that lasts | 5, 6, new 18 | Not started | Before a large product is designed |
-| 9 | What every product starts with | starter kits | Not started | Then request 254 can be built from sound parts |
+| 9a | Ready-made parts that request 254 needs | starter kits | Not started | Then request 254 can be built from sound parts |
+| 9b | Several customer companies, ready to be run, and the other parts | starter kits | Not started | Before a product is sold to companies, and before the first release |
 | 10 | Every change right | 6, 7, 8, 9, 10, new 19 | Not started | Before request 254 is built |
 | 11 | The finished product as a whole | 6, 10, 17 | Not started | With request 254 as the first real case |
 | 12 | The first real release | 11 | Not started | The factory has never released a product |
@@ -35,10 +37,10 @@ Cost is not weighed for now. It is optimised later, when the factory is mature.
 | 14 | After the release | 12, 13, 14 | Not started | When there is something real to run |
 | 15 | The factory itself, and what is left | 16, the app | Not started | Moves up before the team or a client uses the factory |
 
-**Request 254 waits at Gate 1.** After step 2, send it back once to see the new prototype. Then it
-waits for steps 4 and 5, which add what the standard finds missing and cut it into milestones. It
-is built after step 10, as the first product made with all of this. If you want to see it sooner,
-it can be built after step 3.
+**Request 254** went back to the Prototype Builder on 31 December, to get its new prototype. After
+Gate 1 it waits for steps 4 and 5, which add what the standard finds missing and cut it into
+milestones. It is built after step 10, as the first product made with all of this. If you want to
+see it sooner, it can be built after step 3.
 
 One rule starts at once and needs no step: **when you refuse something, it becomes a test** of the
 agent that should have noticed.
@@ -52,7 +54,7 @@ A product may be called finished only when all of this is **proved**, not only w
 | 1 | does everything that was asked, for every kind of user | A journey in a real browser for each requirement with a screen, a test for each of the others | Gates 3, 4 |
 | 2 | looks and works like software that people pay for | The Design Reviewer, on the prototype **and** on the finished product | Gates 1, 4 |
 | 3 | stays fast with the real number of people and years of data | A load test sized from your answers, with signed-in people who read and write | Gate 4 |
-| 4 | lets nobody see or change what isn't theirs | Threats closed by tests, attacks tried on the running product, a test by people before clients use it | Gates 2, 3, 4 |
+| 4 | lets nobody see or change what isn't theirs, and keeps every customer company apart | Every call tried as another role and as another company, threats closed by tests, attacks tried on the running product, a test by people before clients use it | Gates 2, 3, 4 |
 | 5 | follows the law on personal data | Each duty has a screen, a job or a named person, and a test where a program can test it | Gates 1, 2, 4 |
 | 6 | survives a failure: a server, a provider, a bad release, lost data | Failures caused on purpose, and a backup really restored | Gate 4 |
 | 7 | says when something is wrong before a customer does | An alarm for each target, set off on purpose | Gate 4 |
@@ -63,6 +65,53 @@ A product may be called finished only when all of this is **proved**, not only w
 **The rule for small apps stays:** every app is measured against the whole list. What doesn't
 apply is named in one line with its reason ("No sign-in: one person, on one device"). So nothing
 is skipped without a word, and a small app isn't padded.
+
+# One product for several customer companies
+
+Software that is sold to companies usually serves many of them from one installation ("multi-tenant").
+Each company sees only its own people, data and settings, as if the product were made for it. The
+factory must be able to build that, so it is part of every step, not something added at the end.
+
+**Today:** new products with a server already keep each company's data apart, in the database itself.
+But only the first company is set up, there is **one company login for the whole product**, and an
+admin adds and removes each person by hand.
+
+**Who gets it:** the analyst asks early who the product is for: one person, your own company, several
+customer companies, or the public. It is decided before the design, because it is expensive to change
+later. An app for one person or one company says "doesn't apply" with the reason.
+
+**The usual design:** one installation and one database, where every row belongs to a company and the
+database itself refuses the rest. A database or a key of its own for one customer is an option, for a
+contract that asks for it.
+
+| What | What it means |
+| --- | --- |
+| Customer companies | The owner adds, blocks and closes a company, and invites its first admin, without a developer |
+| **A login for each customer** | Each company connects its own login, such as Microsoft, Google or Okta (OpenID Connect or SAML). It must first prove that the email domain is its own, so that nobody signs in to another company. People without such a login still use a password and a second factor. An admin can get in when the company's login is broken |
+| People who join and leave | They come, change and go with the customer's own list of people (SCIM). Whoever leaves is signed out at once, and their work is handed over |
+| One person in several companies | Chooses the company, and never sees two mixed |
+| Settings of each company | Name, logo, roles, languages, which features are on |
+| Plans and bills of each company | Number of people, use, limits, invoice |
+| Help from our side | Our own people see a customer's data only with that customer's yes, for a limited time, and it is recorded where the customer can read it |
+| Leaving | All data of one company can be exported, deleted and restored without touching another |
+| Fair use | One customer's rush doesn't slow the others |
+
+The company also goes with everything that isn't a screen: files, search, exports, messages, work in
+the background, stored copies and logs. That is where such products usually leak.
+
+| Step | What it adds for this |
+| --- | --- |
+| 3 | Lists never show another company's data |
+| 4 | The question who the product is for, and the points above in the product standard |
+| 5 | Companies, roles and logins are decided first, for all milestones |
+| 6 | A line on the proof list for each point above |
+| 8 | The design says how companies are kept apart, and the security review attacks exactly that |
+| 9b | All of it as a ready-made part |
+| 10 | Every call is tried with an account of another company |
+| 11 | Load with many companies, one of them very large, and the attack from one company on another |
+| 12 | A new feature can be switched on for one company first |
+| 13 | The document on data protection shows how companies are kept apart. An admin's guide for customers |
+| 14 | Alarms, use and faults for each company |
 
 # What we learned, and why the first plan was not enough
 
@@ -85,12 +134,13 @@ is good: the new judge found all seven of your points by itself.
 apps start with, on 30 December:
 
 - The architect is told that the best design is "the smallest one", to assume "a small company"
-  when numbers are missing, and to ask at most 3 questions. It has US$4 for any size of product.
+  when numbers are missing, and to ask at most 3 questions.
 - The security reviewer may name at most 10 threats, for a to-do list and for a bank.
-- The Builder is told to make "the smallest change", with US$3 for a task. Nobody reviews the code
-  itself: the Verifier is told that style, names and other ways to write it are no issue.
+- The Builder is told to make "the smallest change". Nobody reviews the code itself: the Verifier is told that style, names and other ways to write it are no issue.
 - The load test calls three addresses **without signing in**, so it mostly measures how fast the
   app says "please sign in".
+- Most agents still have tight limits on money, turns and minutes for one try. They are removed now
+  ("Limits on a run").
 - The checks look at one task at a time. Nobody looks at the finished product as a whole.
 - A new product starts with sign-in, two roles, a team page and a history. Request 254 also needs
   sign-up, an owner's area, plans, payments, coupons, refunds, receipts, email, SMS, WhatsApp,
@@ -101,7 +151,7 @@ apps start with, on 30 December:
 
 # Step 1. Ask before assuming
 
-Agents: 2. State: built.
+Agents: 2. State: **done**.
 
 The analyst settles nine topics for every new product (users, busiest hour, growth, speed,
 downtime, data about people, how long it is kept, laws, devices), without a limit on questions.
@@ -109,19 +159,20 @@ Gate 1 shows targets and assumptions one at a time.
 
 # Step 2. Prototypes that a client would accept
 
-Agents: 4, 17. State: in test, pull request 256.
+Agents: 4, 17. State: **done**. Merged on 31 December (pull request 256). You accepted the new to-do
+prototype the same day.
 
 - `.factory/screens.md` is the standard, with ready-made parts, hundreds of made-up entries, a
   second look, a program that uses every page, and an independent judge with up to 4 rounds.
-- **Done when:** from the requirements of request 254 the agent makes a prototype about as good as
-  the sample that you were shown, without seeing it, and you say so. Also tried: an existing app,
-  a website and a phone app.
+- **Tried with:** a to-do list, an app that exists, and a website. Known weak points are in
+  `backlog.md`.
 
 # Step 3. The same screens in finished products
 
-Agents: 5, 7, 8, 9, 10. State: plan approved.
+Agents: 5, 7, 8, 9, 10. State: **under way** in pull request 257, not merged. What is built and what
+is still open is in `backlog.md`.
 
-**Plan approved on 30 December.** The prototype decides how a product looks and the normal way
+The prototype decides how a product looks and the normal way
 through. It is the **least** a product must have, not the whole.
 
 What gets built:
@@ -185,6 +236,7 @@ New file: `.factory/product-standard.md`, 50 to 60 points in these areas, each w
 
 | Area | What is expected without anyone asking |
 | --- | --- |
+| Customer companies | Who the product is for. For several companies: everything in "One product for several customer companies" |
 | Accounts | Sign-up or invitation, confirmed email, forgotten password, second step for owners, list of open sessions, closing the account |
 | Roles | Who may do what as one table, someone to hand over to, no single person who can lock everyone out |
 | Owner's area | Figures, people, settings, what failed, what needs action. No developer needed for daily work |
@@ -205,8 +257,8 @@ Each point is one of three kinds:
 | Offered | Export, invitations | You tick what you want, one question for each area. No answer means "Later" |
 | Asked | Costs money, more personal data, sends messages, the law | Asked separately, as today |
 
-- **The kind of product decides what comes up:** a small tool, for one's own company, for
-  customers, or one that sells. You confirm it first. A calculator sees about 5 points.
+- **The kind of product decides what comes up:** a small tool, for one's own company, for several
+  customer companies, for the public, or one that sells. You confirm it first. A calculator sees about 5 points.
 - **Product Analyst (2):** settles every point that applies, for each kind of user: first day,
   normal day, bad day, last day. "Doesn't apply" needs a reason, and a program refuses gaps.
 - **Spec Critic (3):** are the reasons true, and what would this user miss in the first month?
@@ -238,7 +290,8 @@ mistake in the design spoils all of it.
 - **Intake & Router:** judges the size again after the questions, when it is really known. Today
   it is judged once, from the first line.
 - **Product Planner:** above about 20 requirements it proposes milestones, each a product that
-  somebody can use, with the shared things (accounts, roles, data, look) decided first for all.
+  somebody can use, with the shared things (companies, accounts, roles, data, look) decided first
+  for all.
   Its tests today only check that it finishes. It gets real ones: a good cut and three bad ones.
 - The prototype shows the **whole** product. The milestones say what is built when.
 - **Done when:** request 254 sent again as a test is cut into milestones that you agree with.
@@ -283,7 +336,6 @@ comes.
 - **Existing projects:** the to-do list gets journeys for what it does today, after your yes. The
   other apps get them for what their next change touches, after "Get starter fixes". Android and
   other kinds of apps keep today's rules.
-- **Limits for one try:** Test Designer 250 turns and 2 hours, Builder 150 turns and 90 minutes.
 - **Done when:** the to-do app's own features are clicked through on every change, and each of 12
   faults put in on purpose is caught.
 
@@ -295,12 +347,13 @@ Agents: 5, 6, new 18. State: not started.
 
 - **Sized from the targets,** not from "the smallest" or "a small company". Still nothing without
   a reason: each part names the target or requirement that needs it. Too much is a fault as well.
-- **As many questions as it needs,** like the analyst, and limits that fit the size of product.
+- **As many questions as it needs,** like the analyst.
 - **New headings,** each short and each on the proof list:
   - what happens when each part or provider fails, and what people see then
   - how much data in one and in three years, and the calls that get slow first
   - work in the background: retries, no double sending, what is left over after a crash
-  - how data is kept apart between companies and people
+  - how customer companies are kept apart, also in files, search, messages, background work and
+    logs, and how each one signs in; then how people within a company are
   - how long it may be down and how much may be lost, and how the design reaches that
   - what is measured, which alarm belongs to which target
   - how data is moved in from an older system, and how it gets out
@@ -314,6 +367,9 @@ Agents: 5, 6, new 18. State: not started.
 - No limit of 10 threats. The serious ones first, the rest folded away.
 - **A table of rights:** every role against every call. A program turns it into tests that try
   each forbidden combination. This is among the most common holes in business software.
+- **Another company:** the same table once more, with an account of another customer for every call,
+  file, export and link. It also attacks the logins: a false domain, one customer's login used for
+  another, a person who has left.
 - **Privacy:** which data, why, where, how long, who sees it, which provider in which country, and
   what happens after a leak. Each duty of the pack gets a line on the proof list.
 - Money, files, links in emails and calls from other systems get their own lists of attacks.
@@ -328,32 +384,52 @@ Today only security is judged. A design that is slow, fragile or too large passe
   message sent twice, a change of data that stops the old version, a provider without a plan for
   failure, a missing index, a part too many) it finds at least five, and passes a good one.
 
-# Step 9. What every product starts with
+# Step 9a. Ready-made parts that request 254 needs
 
 Agents: starter kits. State: not started.
 
-## Business parts
-
-Each is ready, tested and secure, and is **left out** unless the product needs it.
+Each part is ready, tested and secure, and is **left out** unless the product needs it. They are
+built in this order:
 
 | Part | What it holds |
 | --- | --- |
-| Accounts for the public | Sign-up, confirmed email, sessions on several devices, closing an account. Today only an admin can add people |
+| Accounts for the public | Sign-up, confirmed email, sessions on several devices, closing an account. Today only an admin can add people. A person can belong to no company, one or several, so that step 9b fits without a rebuild |
 | Owner's area | A sign-in of its own, people, blocking, settings, what failed |
-| Roles and rights | More than today's two, from the table of rights (step 8) |
 | Work in the background | At a set time, once only, with retries and a list of what failed |
 | Messages | Email, notifications, SMS and WhatsApp behind one switch for each person, with a limit and a record |
 | Plans and payments | Plans, limits, coupons, renewals, failed payments, refunds, receipts, and matching with the provider |
-| Files | Upload with a virus check, size limits, private links. The web firewall now refuses more than 8 KB |
-| Import and export | Large files in the background, with a report of faulty lines |
-| Privacy | Consent, see and erase one's data, deleting after a set time |
-| Languages | Texts apart from code, time zones, money |
+| Privacy | Notice and contact, consent, see and erase one's data, deleting after a set time |
 | Work without internet | Keeping changes, sending them later, and what happens when two people changed the same |
 
-- Order: what request 254 needs first (accounts, owner's area, background work, messages, plans
-  and payments).
 - Each provider (payment, SMS, WhatsApp) sits behind a plug with a stand-in, so everything can be
   tested without an account. You choose the providers.
+- **Existing projects:** nothing is added by itself. An app takes a part when a request needs it.
+- **Done when:** each part works in a small sample app, also when its provider is down, and the
+  requirements of request 254 need no other part that several products would share.
+
+# Step 9b. Several customer companies, ready to be run, and the other parts
+
+Agents: starter kits. State: not started.
+
+## Several customer companies
+
+Built first in this step. Everything in the table of "One product for several customer companies",
+as one ready-made part:
+
+1. Customer companies, their first admin, and their settings.
+2. A login for each customer, with proof of the domain.
+3. People who join and leave, from the customer's own list.
+4. Roles and rights: more than today's two, for each company, from the table of rights (step 8).
+5. Plans and bills for each company, on top of step 9a.
+6. Help from our side with the customer's yes, and the record of it.
+7. Export, delete and restore one company, and limits for fair use.
+
+- **Existing projects:** nothing changes by itself. Bench Tracker and Room Booking stay for one
+  company. Making an existing app ready for several is a request of its own, with a test that all
+  data ends up in the right company.
+- **Done when:** on one installation two companies sign in with two different logins, somebody who
+  is removed at the customer is out of the product, every call with an account of the other company
+  is refused, and one company is exported, deleted and restored while the other goes on working.
 
 ## Ready to be run
 
@@ -366,19 +442,27 @@ Each is ready, tested and secure, and is **left out** unless the product needs i
 - The product's own web address with encryption all the way.
 - Automatic checks for code quality, and for packages that become unsafe **after** the release.
 
+## The other parts
+
+| Part | What it holds |
+| --- | --- |
+| Files | Upload with a virus check, size limits, private links. The web firewall now refuses more than 8 KB |
+| Import and export | Large files in the background, with a report of faulty lines |
+| Languages | Texts apart from code, time zones, money |
+
 # Step 10. Every change right
 
 Agents: 6, 7, 8, 9, 10, new 19. State: not started.
 
 ## Tests for what usually goes wrong: Test Designer (7)
 
-- Every forbidden combination of the table of rights (step 8).
+- Every forbidden combination of the table of rights (step 8), and every call with an account of
+  another customer company.
 - Two people at the same moment, a double click, the same call twice, a provider that is slow or
   down, the end of a month, another time zone, very long names, the largest amount of data.
 - Money: sums over many made-up orders must match to the last coin.
 - **How good are the tests?** A program breaks the code in many small ways. Tests that don't
   notice go back. That says more than counting tested lines.
-- Limits by size: a real run needed 100 turns and 58 minutes, and one try may use 80 and 45.
 
 ## Tasks that fit the design: Task Planner (8)
 
@@ -391,7 +475,7 @@ Agents: 6, 7, 8, 9, 10, new 19. State: not started.
 
 - **Builder:** "the smallest change that is really right" stays for fixes. For new features the
   yardstick is the approved design and prototype, complete, with its failures and empty states.
-  Larger limits, a second look at its own screens as pictures, and ready-made parts first.
+  A second look at its own screens as pictures, and ready-made parts first.
 - **Code Reviewer:** reads each change as the colleague who has to change it next year: wrong
   place, doubled code, slow calls to the database in a loop, errors that vanish, missing logs, a
   package too many. Up to 3 rounds. It doesn't judge taste.
@@ -425,13 +509,14 @@ This was in the first plan already.
 - Signed-in people who read **and** write, as many as the busiest hour, with the data of two
   years. Then twice as many, to see what breaks first. Then the target load for hours, to find
   leaks.
+- A product for several companies: many of them at once, one very large, and no one slows the others.
 - A one-page app is timed on a slowed-down phone.
 - With a test environment on AWS also there, at full size.
 - **Done when:** an app that misses a target can't pass, and a report says what was measured.
 
 ## Attacked on purpose: Security Reviewer (6)
 
-- A scanner that really attacks, signed in as each role, on a throwaway installation. Today's only
+- A scanner that really attacks, signed in as each role and as another customer company, on a throwaway installation. Today's only
   looks, and doesn't attack.
 - The agent tries each threat of the design on the running product.
 - Before the first client: the test by people in `penetration-test.md`. Its findings become
@@ -448,7 +533,8 @@ Agents: 11. State: not started.
 - Practised on staging, by a program, for each release: going back, restoring a backup into a new
   database, one copy failing, a provider failing, each alarm. With the time it took, against the
   targets.
-- New features can be switched on for a few people first, and off without a release.
+- New features can be switched on for a few people or one customer company first, and off without a
+  release.
 - Data is changed in steps, so that the old version keeps working.
 
 ## The sign-off report
@@ -470,8 +556,9 @@ once, with document control (version, history, prepared, reviewed, approved).
 | Solution design | Client, management | Scope and what is left out, milestones and how they are accepted, who uses what, integrations, scale, risks and decisions |
 | Architecture | Engineers | Targets and how each is measured, the parts and flows, identity, deployment, failure and recovery, monitoring, decisions |
 | Database design | Engineers | Every table and column, keys, indexes, personal data, size, how long it is kept, backup |
-| Data protection and security | Client's security team | What is at stake, attackers, how data is kept apart, keys, rights, laws, what happens after a leak, what risk remains |
+| Data protection and security | Client's security team | What is at stake, attackers, how customer companies and people are kept apart, logins, keys, rights, laws, what happens after a leak, what risk remains |
 | User guide | Every kind of user | The main tasks with pictures from the real product, made anew with each release |
+| Customer admin's guide | Admins of a customer company, only if there are several | Connecting the company's login, people, roles, settings, export, leaving |
 | Operator's handbook | Whoever runs it | Alarms and what to do for each, release, going back, restoring, keys, contacts |
 | API description | Other teams | Every call with an example, only if others call it |
 
@@ -491,7 +578,8 @@ Agents: 12, 13, 14. State: not started.
   packages, certificates and budgets. Today a person pastes them in.
 - S1 and S2 reach a person at once, with the page of the handbook that fits. Afterwards: a short
   report on what happened and what prevents it.
-- Each month for each product: were the targets kept, what did it cost, what grew.
+- Each month for each product, and for each customer company in it: were the targets kept, what did
+  it cost, what grew.
 - Feedback from users becomes requests, sorted, for you to choose from.
 
 ## Handed over, and learned from: Handover & Learning (12)
@@ -533,12 +621,11 @@ A company also asks whether the factory is safe to use.
 
 ## Apps that no kit fits: Project Starter (16)
 
-It gets the same list (steps 3 and 9) and says for each point what its project has, and what a
+It gets the same list (steps 3, 9a and 9b) and says for each point what its project has, and what a
 person must add. Without that, "Something else" is offered for small tools only, and says so.
 
 ## Left over from earlier plans
 
-- The rest of the business parts of step 9.
 - Milestones side by side, and the copy of a product's documents in its own project
   (`milestones-plan.md`).
 - More AI providers (`ai-providers-plan.md`). Each one still needs your yes.
@@ -575,7 +662,8 @@ everyday words. A person you name signs. For risky products, two.
 Not by our own word. After step 14:
 
 1. **Three products from start to end:** the to-do product with plans and payments (request 254),
-   a change to an existing one (Bench Tracker), and a new kind that no agent was tuned on.
+   a change to an existing one (Bench Tracker), and a new kind that no agent was tuned on, used by
+   at least two customer companies with their own logins.
 2. **All ten points** of the table at the top are proved for each, on the proof list.
 3. **Faults put in on purpose** at every stage: at least 9 of 10 are caught before Gate 4.
 4. **Somebody else judges:** a person who builds such products for a living gets product, code and
@@ -591,8 +679,9 @@ attack test, and the final yes.
 | What | Needed for | From when |
 | --- | --- | --- |
 | An AWS account, and a yes to the monthly cost | Step 12, half of step 11 | Step 12, better earlier: it takes time |
-| Providers for payments, SMS and WhatsApp | Step 9 | Step 9. Stand-ins work until then |
-| A web address (domain) | Steps 9 and 12 | Step 12 |
+| Providers for payments, SMS and WhatsApp | Step 9a | Step 9a. Stand-ins work until then |
+| Two test company logins, such as Microsoft and Google | Step 9b | Step 9b. A stand-in works until then |
+| A web address (domain) | Steps 9b and 12 | Step 12 |
 | Someone who knows the law on personal data | Steps 4 and 13 | Before real users |
 | People for an attack test | Step 11 | Before the first client |
 | Company accounts for GitHub, Claude and AWS | Step 15 | Before the team starts |
@@ -607,12 +696,27 @@ attack test, and the final yes.
 | The order of the steps | As above. A client with a date would move steps 12 and 15 up |
 | The plans of step 3 and step 4 | Approved |
 
+# Decided on 31 December 2026
+
+| Question | Decision |
+| --- | --- |
+| Is step 2 done? | Yes, merged and accepted |
+| Tight limits on money, turns and time for an agent? | Removed for every agent, now |
+| Step 9 in one piece? | No. 9a is what request 254 needs, 9b is the rest |
+| Products for several customer companies, each with its own login? | Yes, in every step |
+
 # Limits on a run
 
-US$150 and 24 hours for a small run, US$600 and 90 hours for a medium one, US$2,500 and 240 hours
-for a large one, US$5,000 for all runs of a day. The limits **for one try** of an agent are the
-ones that still cut work short. Each step sets them for its agents from measured runs. The guards
-against going round in circles stay: 3 tries, and the same failure twice stops the run.
+**No tight limits for any agent.** This is a change of its own, made now and not step by step. It is
+not in the factory yet.
+
+- The limits on money, turns and minutes for one try go away for all agents, or become so wide that
+  they never cut work short. Until now only the Prototype Builder had room.
+- The limits on what an agent may say go too: 3 questions from the Architect, 10 threats from the
+  Security Reviewer, 10 issues from the Verifier. The most serious still come first.
+- A whole run already has wide limits, and they stay wide.
+- What stays are the guards against going round in circles: 3 tries, and the same failure twice
+  stops the run.
 
 # Not in this plan
 
