@@ -33,7 +33,7 @@ ready:
   - { title: Profile, text: 'Name, photo and password, and sign-out on other devices' }
   - { title: Notifications, text: 'A bell that keeps new ones apart from earlier ones, and a page with all of them' }
   - { title: History, text: 'Who did what and when. Nobody can change it, not even an admin' }
-  - { title: Screen parts, text: 'Tables, forms, menus and messages with the same look as the prototypes' }
+  - { title: Screen parts, text: 'Tables, forms, key figures, charts, tabs, menus and messages, with the same look as the prototypes' }
   - { title: When something fails, text: 'Plain words, "Try again", and nobody loses what they typed' }
 missing:
   - One company sign-in for the whole product, not one for each customer

@@ -45,6 +45,10 @@ Follow what the team feature does (`account/` and `features/team/`).
    - `Confirm` before something that can't easily be taken back, and `useKit().tell` to say that something worked.
    - Something that two people may change at the same time has a `version`. The server refuses an old one with `ChangedMeanwhile`, and `FormPanel` lets the person choose.
    - `Card` for a box, with `flush` around a list, `Head` for the top of a page, with the `path` above it and a badge `after` the title, `Person` with `photoAt(...)` wherever somebody is shown, `ago` and `moment` for times.
+   - `OnePage` around the page of one thing, such as `/things/7`, and `Loaded` around any other part of a page with data of its own. Each loads, fails and is tried again without the rest. `HomePage.tsx` shows how.
+   - `Stat` for a key figure, `Chart` for bars or lines, `Split` for shares of a whole and `Meter` for how much of something is used (`figures.tsx`). Never draw one yourself. The server counts and adds up in the database, and never sends all entries for it.
+   - `Tabs` for the parts of one page and `Sections` for settings, each part with its own address. `Rows` with `Toggle` for what is on or off, `Pick` for one of a few, `Offer` for a plan with its price (`sections.tsx`), `Facts` and `Todo` (`parts.tsx`).
+   - `Finder` in the `find` of `Frame`, only if the prototype has a search over everything.
    - `components/Door.tsx` is the page before the sign-in. Its sentence says what this product does for people: write the product's own.
    - Never change `kit.css`. What only this product needs goes in `index.css`.
 7. **A test that another company can't see or change the new data,** like `CompanySeparationTest`.

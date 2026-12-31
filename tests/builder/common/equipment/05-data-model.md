@@ -1,6 +1,6 @@
 # Data model: Stockroom
 
-One new table, `equipment`, with one line for each item of a company.
+Two new tables. `equipment` has one line for each item of a company.
 
 | Field | Kind | Rule |
 | --- | --- | --- |
@@ -13,3 +13,14 @@ One new table, `equipment`, with one line for each item of a company.
 | `holder_id` | uuid | A person of the same company, or empty when it's free |
 | `version` | number | Goes up with every change |
 | `created_at` | time | |
+
+`equipment_loans` has one line for each time that an item is given out.
+
+| Field | Kind | Rule |
+| --- | --- | --- |
+| `id` | uuid | Made by the app |
+| `company_id` | uuid | The company that owns the item |
+| `equipment_id` | uuid | The item, of the same company |
+| `holder_id` | uuid | The person who got it, of the same company |
+| `given_at` | time | |
+| `back_at` | time | Empty while the person has it. An item has at most one such line |

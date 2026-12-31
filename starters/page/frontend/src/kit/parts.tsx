@@ -123,6 +123,50 @@ export function Head({ title, text, path, after, children }: HeadProps) {
   );
 }
 
+/** Facts below each other. Text that somebody typed keeps its lines. */
+export function Facts({ rows }: { rows: [title: string, value: ReactNode][] }) {
+  return (
+    <dl className="k-facts">
+      {rows.map(([title, value]) => (
+        <div key={title}>
+          <dt>{title}</dt>
+          <dd style={typeof value === "string" ? { whiteSpace: "pre-line" } : undefined}>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+interface Due {
+  id: string | number;
+  icon: IconName;
+  tone?: "good" | "warn" | "bad" | "main";
+  title: string;
+  text?: ReactNode;
+  /** What to do about it, such as one small button. */
+  acts?: ReactNode;
+}
+
+/** What needs this person now, the most urgent first. It goes in a <Card flush>. */
+export function Todo({ rows }: { rows: Due[] }) {
+  return (
+    <ul className="k-todo">
+      {rows.map(({ id, icon, tone = "", title, text, acts }) => (
+        <li key={id}>
+          <span className={`k-pic ${tone}`}>
+            <Icon name={icon} />
+          </span>
+          <div>
+            <b>{title}</b>
+            {text && <small>{text}</small>}
+          </div>
+          {acts}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 interface NoteProps {
   tone?: "warn" | "bad" | "";
   icon?: IconName;

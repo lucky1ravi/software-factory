@@ -6,7 +6,8 @@ import { Card } from "../../kit/Card";
 import { Confirm } from "../../kit/Confirm";
 import { FormPanel } from "../../kit/FormPanel";
 import { useKit } from "../../kit/Kit";
-import { Action, Head } from "../../kit/parts";
+import { Action, Facts, Head } from "../../kit/parts";
+import { Row, Rows } from "../../kit/sections";
 import { PhotoCard } from "./PhotoCard";
 
 type Open = "name" | "password" | "devices" | null;
@@ -52,42 +53,27 @@ export function ProfilePage({ me }: { me: Me }) {
             </Action>
           }
         >
-          <dl className="k-facts">
-            <div>
-              <dt>Name</dt>
-              <dd>{me.name}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{me.email}</dd>
-            </div>
-            <div>
-              <dt>Role</dt>
-              <dd>{me.role === "ADMIN" ? "Admin" : "Member"}</dd>
-            </div>
-          </dl>
+          <Facts
+            rows={[
+              ["Name", me.name],
+              ["Email", me.email],
+              ["Role", me.role === "ADMIN" ? "Admin" : "Member"],
+            ]}
+          />
         </Card>
         <Card title="Sign-in">
-          <div className="k-rows">
-            <div>
-              <div>
-                <b>Password</b>
-                <p>After a change, your other devices have to sign in again.</p>
-              </div>
+          <Rows>
+            <Row title="Password" text="After a change, your other devices have to sign in again.">
               <Action small onClick={() => setOpen("password")}>
                 Change password
               </Action>
-            </div>
-            <div>
-              <div>
-                <b>Other devices</b>
-                <p>For a lost phone, or a computer where you forgot to sign out.</p>
-              </div>
+            </Row>
+            <Row title="Other devices" text="For a lost phone, or a computer where you forgot to sign out.">
               <Action small onClick={() => setOpen("devices")}>
                 Sign out other devices
               </Action>
-            </div>
-          </div>
+            </Row>
+          </Rows>
         </Card>
       </div>
       {open === "name" && (

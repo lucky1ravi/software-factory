@@ -27,6 +27,9 @@ Nothing yet.
    - `FormPanel` to add or change something. It checks the fields, and asks before typed text is lost.
    - `Confirm` before something that can't easily be taken back, and `useKit().tell` to say that something worked, with "Undo" where that is possible.
    - `Card` (with `flush` around a list), `Head` (with the `path` above the page, and a badge `after` the title), `Empty`, `Note`, `Badge` and `Action` for the rest, `ago` and `moment` for times.
+   - `Stat` for a key figure, `Chart` for bars or lines, `Split` for shares of a whole and `Meter` for how much of something is used (`figures.tsx`). Never draw one yourself.
+   - `Tabs` for the parts of one page and `Sections` for settings, each part with its own address. `Rows` with `Toggle` for what is on or off, `Pick` for one of a few, `Offer` for a plan with its price (`sections.tsx`), `Facts` and `Todo` (`parts.tsx`).
+   - `Finder` in the `find` of `Frame`, only if the prototype has a search over everything.
    - `useKept` for whatever stays in the browser. Show its `problem` on the page. Its `change` throws when the browser is full: `FormPanel`, `Confirm` and `Menu` tell the person, and any other button calls it inside `useKit().attempt`. Say "Saved" only after it.
    - Never change `kit.css`. What only this product needs goes in `index.css`.
 4. Every field has a label, and every error says what to do, in words and not by colour alone.

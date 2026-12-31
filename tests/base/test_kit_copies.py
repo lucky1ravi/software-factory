@@ -12,7 +12,7 @@ FACTORY = Path(__file__).parents[2]
 SERVER = FACTORY / "starters/web/frontend/src/kit"
 PAGE = FACTORY / "starters/page/frontend/src/kit"
 # What needs a server, or needs that there is none.
-OWN = {"DataTable.tsx", "photo.ts", "kit.test.tsx"}
+OWN = {"DataTable.tsx", "Loaded.tsx", "photo.ts", "kit.test.tsx", "loaded.test.tsx"}
 OWN |= {"ListTable.tsx", "kept.ts", "place.ts", "page.test.tsx"}
 
 

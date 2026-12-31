@@ -21,7 +21,7 @@ stack:
   - { part: Tests, tool: axe, does: Checks that everyone can use the page, file: e2e/package.json, find: '"@axe-core/playwright": "([^"]+)"' }
   - { part: Going online, tool: Terraform, does: Describes the storage and the network on AWS, file: infra/versions.tf, find: 'required_version = "([^"]+)"' }
 ready:
-  - { title: Screen parts, text: 'Tables with search, filters and pages, forms, menus and messages, with the same look as the prototypes' }
+  - { title: Screen parts, text: 'Tables with search, filters and pages, forms, key figures, charts, tabs, menus and messages, with the same look as the prototypes' }
   - { title: Menu, text: 'Appears with the second page, folds away, and is at the bottom on a phone' }
   - { title: Keeps what is typed, text: 'Stays in the browser, and says so when it could not be saved' }
   - { title: Safety, text: The page can load and send only its own things. No outside scripts and no trackers }

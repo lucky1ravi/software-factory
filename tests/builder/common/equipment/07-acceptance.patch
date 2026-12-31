@@ -1,9 +1,9 @@
 diff --git a/backend/src/test/java/com/wissen/product/acceptance/EquipmentTest.java b/backend/src/test/java/com/wissen/product/acceptance/EquipmentTest.java
 new file mode 100644
-index 0000000..0b0f82c
+index 0000000..1f26a1d
 --- /dev/null
 +++ b/backend/src/test/java/com/wissen/product/acceptance/EquipmentTest.java
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,114 @@
 +package com.wissen.product.acceptance;
 +
 +import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -96,13 +96,34 @@ index 0000000..0b0f82c
 +        api.perform(get("/api/equipment/" + item).with(as(admin))).andExpect(jsonPath("$.holderId").isEmpty());
 +        api.perform(get("/api/me/equipment").with(as(member))).andExpect(jsonPath("$.found").value(0));
 +    }
++
++    @Test
++    void req_6_the_overview_counts() throws Exception {
++        SignedInUser admin = company("Counts");
++        give(admin, add(admin, "EQ-1", "ThinkPad 14"), user(admin.companyId(), Role.MEMBER));
++        add(admin, "EQ-2", "Pixel 9");
++        api.perform(get("/api/equipment/overview").with(as(admin))).andExpect(status().isOk())
++                .andExpect(jsonPath("$.all").value(2)).andExpect(jsonPath("$.out").value(1))
++                .andExpect(jsonPath("$.months.length()").value(12))
++                .andExpect(jsonPath("$.months[11].given").value(1));
++    }
++
++    @Test
++    void req_7_a_who_had_an_item() throws Exception {
++        SignedInUser admin = company("Remembers");
++        String item = add(admin, "EQ-1", "ThinkPad 14");
++        give(admin, item, user(admin.companyId(), Role.MEMBER));
++        api.perform(get("/api/equipment/" + item + "/history").with(as(admin))).andExpect(status().isOk())
++                .andExpect(jsonPath("$.found").value(1)).andExpect(jsonPath("$.rows[0].holder").value("MEMBER"))
++                .andExpect(jsonPath("$.rows[0].from").isNotEmpty()).andExpect(jsonPath("$.rows[0].until").isEmpty());
++    }
 +}
 diff --git a/frontend/src/acceptance/equipment.test.tsx b/frontend/src/acceptance/equipment.test.tsx
 new file mode 100644
-index 0000000..8eb96b4
+index 0000000..f00277c
 --- /dev/null
 +++ b/frontend/src/acceptance/equipment.test.tsx
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,170 @@
 +import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 +import { render, screen, waitFor, within } from "@testing-library/react";
 +import userEvent from "@testing-library/user-event";
@@ -126,6 +147,12 @@ index 0000000..8eb96b4
 +const item = (id: string, number: string, name: string, holder: (typeof TEAM)[number] | null = null): Item => ({
 +  id, number, name, kind: "LAPTOP", note: "", version: 0, holderId: holder?.id ?? null, holder: holder?.name ?? null,
 +});
++/** How often items were given out, in each month of 2026. */
++const GIVEN = [3, 5, 2, 6, 4, 7, 1, 8, 5, 9, 6, 11];
++const LOANS = [
++  { id: "l2", holder: "Ben Okafor", from: "2026-11-02T09:00:00Z", until: null },
++  { id: "l1", holder: "Asha Rao", from: "2026-03-10T09:00:00Z", until: "2026-10-30T15:00:00Z" },
++];
 +let me: (typeof TEAM)[number];
 +let items: Item[];
 +let calls: { call: string; body: Record<string, unknown> }[];
@@ -161,6 +188,12 @@ index 0000000..8eb96b4
 +  if (method === "POST" && address === "/api/equipment") {
 +    items = [...items, { ...item(`n${items.length}`, "", ""), ...body }];
 +    return answer(201, { id: `n${items.length - 1}` });
++  }
++  if (address === "/api/equipment/overview") {
++    return answer(200, { all: 40, out: 25, months: GIVEN.map((given, n) => ({ month: `2026-${String(n + 1).padStart(2, "0")}`, given })) });
++  }
++  if (what === "history" && one) {
++    return page(LOANS);
 +  }
 +  if (address.startsWith("/api/equipment/")) {
 +    if (!one) {
@@ -244,4 +277,20 @@ index 0000000..8eb96b4
 +  expect(await screen.findByText("EQ-1")).toBeTruthy();
 +  expect(screen.queryByText("EQ-2")).toBeNull();
 +  await waitFor(() => expect(sent("GET /api/me/equipment").length).toBeGreaterThan(0));
++});
++
++it("REQ-6 shows the overview", async () => {
++  open("/overview", []);
++  for (const number of ["40", "25", "15"]) {
++    expect(await screen.findByText(number)).toBeTruthy();
++  }
++  expect(screen.getByRole("heading", { name: "Given out each month" })).toBeTruthy();
++});
++
++it("REQ-7.a shows who had an item", async () => {
++  const user = open("/equipment/a", [item("a", "EQ-1", "ThinkPad 14")]);
++  await user.click(await screen.findByRole("link", { name: /Who had it/ }));
++  expect(await screen.findByText("Ben Okafor")).toBeTruthy();
++  expect(screen.getByText("Asha Rao", { selector: "main *" })).toBeTruthy();
++  expect(window.location.hash).toBe("#/equipment/a/history");
 +});

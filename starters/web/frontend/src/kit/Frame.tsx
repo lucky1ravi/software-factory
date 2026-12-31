@@ -17,6 +17,8 @@ interface Props {
   places: Place[];
   /** The address after the # where the person is now. */
   now: string;
+  /** At the top left: a <Finder>, if the product has a search over everything. */
+  find?: ReactNode;
   /** At the top right, such as the bell and the account. */
   top?: ReactNode;
   children: ReactNode;
@@ -60,7 +62,7 @@ const isHere = (place: Place, now: string) =>
   (!!place.under && now.startsWith(`${place.under}/`));
 
 /** The frame around all pages: the menu at the side, on a phone at the bottom, and the top. */
-export function Frame({ product, places, now, top, children }: Props) {
+export function Frame({ product, places, now, find, top, children }: Props) {
   const phone = usePhone();
   const [folded, setFolded] = useState(remembered);
   const several = places.length > 1;
@@ -123,6 +125,7 @@ export function Frame({ product, places, now, top, children }: Props) {
                 <div>{product}</div>
               </div>
             )}
+            {find}
             <span style={{ flex: 1 }} />
             {top}
           </header>

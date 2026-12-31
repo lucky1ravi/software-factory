@@ -3,10 +3,10 @@ name: Starter kit
 
 on:
   pull_request:
-    paths: ["starters/web/**", ".github/workflows/starter.yml"]
+    paths: ["starters/web/**", "tests/failures/**", ".github/workflows/starter.yml"]
   push:
     branches: [master]
-    paths: ["starters/web/**", ".github/workflows/starter.yml"]
+    paths: ["starters/web/**", "tests/failures/**", ".github/workflows/starter.yml"]
 
 permissions: { contents: read }
 
@@ -37,6 +37,8 @@ jobs:
           # Below that line stands what was wrong meanwhile.
           [ "$(grep -c . "$SCREENS_DIR/failed-on-purpose.txt")" = 1 ]
           ! grep . "$SCREENS_DIR/problems.txt"
+      - name: Find every fault that is put in on purpose
+        run: CHROMIUM_PATH="$(which google-chrome)" node tests/failures/faults.mjs
 
   # The whole product in a browser: the way through it, accessibility and load.
   journey:

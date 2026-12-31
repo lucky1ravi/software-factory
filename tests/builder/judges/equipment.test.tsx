@@ -22,6 +22,12 @@ const TEAM = [
 const item = (id: string, number: string, name: string, holder: (typeof TEAM)[number] | null = null): Item => ({
   id, number, name, kind: "LAPTOP", note: "", version: 0, holderId: holder?.id ?? null, holder: holder?.name ?? null,
 });
+/** How often items were given out, in each month of 2026. */
+const GIVEN = [3, 5, 2, 6, 4, 7, 1, 8, 5, 9, 6, 11];
+const LOANS = [
+  { id: "l2", holder: "Ben Okafor", from: "2026-11-02T09:00:00Z", until: null },
+  { id: "l1", holder: "Asha Rao", from: "2026-03-10T09:00:00Z", until: "2026-10-30T15:00:00Z" },
+];
 let me: (typeof TEAM)[number];
 let items: Item[];
 let calls: { call: string; body: Record<string, unknown> }[];
@@ -63,6 +69,12 @@ function server(path: string, init?: RequestInit): Promise<Response> {
   if (method === "POST" && address === "/api/equipment") {
     items = [...items, { ...item(`n${items.length}`, "", ""), ...body }];
     return answer(201, { id: `n${items.length - 1}` });
+  }
+  if (address === "/api/equipment/overview") {
+    return answer(200, { all: 40, out: 25, months: GIVEN.map((given, n) => ({ month: `2026-${String(n + 1).padStart(2, "0")}`, given })) });
+  }
+  if (what === "history" && one) {
+    return page(LOANS);
   }
   if (address.startsWith("/api/equipment/")) {
     if (!one) {
@@ -174,7 +186,7 @@ it("says that taking back failed, and still shows who has it", async () => {
 it("says that an item isn't there any more, and leads back to the list", async () => {
   const user = open("/equipment/gone", [laptop()]);
   const main = await screen.findByRole("main");
-  await waitFor(() => expect(main.textContent).toMatch(/isn't there|not there|doesn't exist|no longer|not found/i));
+  await waitFor(() => expect(main.textContent).toMatch(/isn't there|there is no|doesn't exist|no longer|not found/i));
   const back = within(main).queryAllByRole("link").concat(within(main).queryAllByRole("button"));
   await user.click(back.find((one) => /equipment|list/i.test(one.textContent ?? ""))!);
   expect(await screen.findByText("EQ-1")).toBeTruthy();
@@ -190,9 +202,40 @@ it("shows a member no list of the whole company, also at its address", async () 
 });
 
 it("says so when the people can't be loaded, and gives nothing out", async () => {
-  instead["GET /api/team"] = [500, { detail: "Internal Server Error" }];
+  instead["GET /api/team"] = [500, undefined];
   const user = open("/equipment/a", [laptop()]);
   await user.click(await press("Give out"));
   expect((await screen.findAllByText(/couldn't|can't|didn't work|try again/i)).length).toBeGreaterThan(0);
   expect(sent("POST /api/equipment/a/give")).toHaveLength(0);
+});
+
+it("shows no numbers when they can't be loaded, and says so", async () => {
+  instead["GET /api/equipment/overview"] = [503, "<html></html>"];
+  open("/overview", []);
+  expect((await screen.findAllByRole("button", { name: /try again/i })).length).toBeGreaterThan(0);
+  expect((await screen.findByRole("main")).textContent).not.toMatch(/\d|NaN|undefined/);
+});
+
+it("gives the numbers of the chart as a table too", async () => {
+  const user = open("/overview", []);
+  await user.click(await press(/as a table/i));
+  const rows = within(await screen.findByRole("main")).getAllByRole("row").slice(1);
+  expect(rows.map((row) => within(row).getAllByRole("cell").at(-1)?.textContent)).toEqual(GIVEN.map(String));
+});
+
+it("opens who had an item at an address of its own", async () => {
+  open("/equipment/a/history", [laptop()]);
+  const part = await screen.findByRole("link", { name: /Who had it/ });
+  expect(part.getAttribute("aria-current")).toBe("page");
+  expect(await screen.findByText("Ben Okafor")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: /ThinkPad 14/ })).toBeTruthy();
+});
+
+it("keeps the item and the way back to it when only its history fails", async () => {
+  instead["GET /api/equipment/a/history"] = [500, undefined];
+  open("/equipment/a/history", [laptop()]);
+  expect(await press(/try again/i)).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: /ThinkPad 14/ })).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Details/ })).toBeTruthy();
+  expect(await press("Edit")).toBeTruthy();
 });

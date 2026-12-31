@@ -33,16 +33,24 @@ const MOST_CALLS = 6;
 const seen = (page) =>
   page.evaluate(() => {
     const shown = (e) => e.checkVisibility() && e.innerText.trim();
+    // What the page says beside its buttons: "Save" again after "Saving…" is no message.
+    const said = [];
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const inside = texts.currentNode.parentElement;
+      const words = texts.currentNode.data.trim();
+      if (words && !inside.closest("button, script, style") && inside.checkVisibility()) said.push(words);
+    }
     return {
+      said,
       text: document.body.innerText,
       busy: [...document.querySelectorAll('[aria-busy="true"]')].some((e) => e.checkVisibility()),
       told: [...document.querySelectorAll('[role="alert"]')].some(shown),
       typed: [...document.querySelectorAll("input, textarea")]
         .filter((e) => !["checkbox", "radio", "file", "search", "hidden"].includes(e.type) && e.value)
         .map((e) => e.value),
-      buttons: [...document.querySelectorAll("button")].map((e) => e.innerText.trim()),
       menu: [...document.querySelectorAll("nav")].some((e) => e.checkVisibility()),
-      title: [...document.querySelectorAll("h1")].some(shown),
+      title: [...document.querySelectorAll("h1")].map(shown).find(Boolean) ?? "",
       asks: !!document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]'),
     };
   });
@@ -65,7 +73,7 @@ const changes = (request) => request.method() !== "GET";
 /** What is wrong with any page, whatever failed. */
 function wrong(now, before, errors) {
   if (errors.length) return `the page stops with an error: ${errors[0]}`;
-  if (lines(now.text).join("").length < 20) return "the page is empty";
+  if (lines(now.text).join("").length < 20 && !now.told && !WAITS.test(now.text)) return "the page is empty";
   const technical = now.text.match(TECHNICAL)?.[0];
   if (technical && !before.text.includes(technical)) return `it shows the technical text "${technical}"`;
   return "";
@@ -102,7 +110,7 @@ async function reading(context, address, before, how, only) {
     do {
       await page.waitForTimeout(400);
       now = await seen(page);
-      problem = wrong(now, before, errors) || (how.status !== 401 && lost(now, before)) || silent(now, before, only);
+      problem = wrong(now, before, errors) || (how.status !== 401 && lost(now, before, only)) || silent(now, before, only);
     } while (problem && !errors.length && Date.now() < end);
     return hit ? problem : "";
   } finally {
@@ -111,13 +119,17 @@ async function reading(context, address, before, how, only) {
 }
 
 /** A call that fails must not take the rest of the page away. */
-function lost(now, before) {
+function lost(now, before, only) {
   if (before.menu && !now.menu) return "the whole page is gone, also its menu";
-  return before.title && !now.title ? "the whole page is gone, also its title" : "";
+  // The name of one thing comes with its data, so it can only go together with them.
+  const name = JSON.stringify(before.title).slice(1, -1);
+  const brought = [...before.answers].some(([path, text]) => (!only || path === only) && text.includes(name));
+  return before.title && !now.title && !brought ? "the whole page is gone, also its title" : "";
 }
 
-/** Numbers and times go on by themselves, such as "5 minutes ago". */
-const steady = (text) => lines(text).map((line) => line.replace(/\d+/g, "#"));
+/** Numbers and times go on by themselves: "just now" is soon "1 minute ago". */
+const PAST = /\b(?:just now|yesterday|(?:\d+|an?) (?:second|minute|hour|day)s? ago)\b/gi;
+const steady = (text) => lines(text).map((line) => line.replace(PAST, "#").replace(/\d+/g, "#"));
 
 /**
  * A screen that lost its content has to say why. When only one call failed, a small part may
@@ -165,10 +177,7 @@ async function changing(context, base, run, how) {
       if (at < 0) return "what the person typed is lost";
       kept.splice(at, 1);
     }
-    // A button that says "Save" again after "Saving…" is no message.
-    const old = [...lines(asked.text), ...now.buttons];
-    if (!lines(now.text).some((line) => !old.includes(line))) return "it doesn't say that something went wrong";
-    return "";
+    return now.said.some((words) => !asked.said.includes(words)) ? "" : "it doesn't say that something went wrong";
   } finally {
     await page.close();
   }
@@ -182,12 +191,17 @@ export async function failOnPurpose(context, base, screens, walks) {
     const address = new URL(href, base).href;
     const page = await open(context, []);
     const calls = new Set();
+    const answers = new Map();
     page.on("request", (request) => {
       if (isAsked(request) && !changes(request)) calls.add(new URL(request.url()).pathname);
     });
+    page.on("response", async (response) => {
+      const path = new URL(response.url()).pathname;
+      if (calls.has(path)) answers.set(path, await response.text().catch(() => ""));
+    });
     // A page that only changes its "#" isn't loaded again, so each one gets a page of its own.
     await page.goto(address, { waitUntil: "networkidle" });
-    const before = await seen(page);
+    const before = { ...(await seen(page)), answers };
     await page.close();
     READING.forEach(([what, how], turn) => {
       jobs.push([`${words}, when ${what}`, () => reading(context, address, before, how), turn + 1]);

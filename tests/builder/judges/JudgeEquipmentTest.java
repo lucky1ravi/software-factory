@@ -12,9 +12,12 @@ import com.jayway.jsonpath.JsonPath;
 import com.wissen.product.account.Role;
 import com.wissen.product.auth.SignedInUser;
 import com.wissen.product.support.ApiTest;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -170,6 +173,7 @@ class JudgeEquipmentTest extends ApiTest {
     @Test
     void anItemThatIsntThereIsSaidSo() throws Exception {
         SignedInUser admin = company("Gone");
+        read(admin, "/api/equipment/" + add(admin, "EQ-1")).andExpect(status().isOk());
         read(admin, "/api/equipment/" + UUID.randomUUID()).andExpect(status().isNotFound());
         give(admin, UUID.randomUUID().toString(), admin).andExpect(status().isNotFound());
     }
@@ -196,5 +200,46 @@ class JudgeEquipmentTest extends ApiTest {
         give(admin, item, admin).andExpect(status().isNoContent());
         send(admin, "/api/equipment/" + item + "/take-back", "").andExpect(status().isNoContent());
         read(admin, "/api/history").andExpect(jsonPath("$.length()").value(4));
+    }
+
+    @Test
+    void theOverviewCountsEveryTimeAndOnlyTheOwnCompany() throws Exception {
+        SignedInUser admin = company("Counts");
+        SignedInUser other = company("Counts elsewhere");
+        give(other, add(other, "EQ-1"), other).andExpect(status().isNoContent());
+        String item = add(admin, "EQ-1");
+        add(admin, "EQ-2");
+        give(admin, item, admin).andExpect(status().isNoContent());
+        send(admin, "/api/equipment/" + item + "/take-back", "").andExpect(status().isNoContent());
+        give(admin, item, admin).andExpect(status().isNoContent());
+        String overview = text(read(admin, "/api/equipment/overview").andExpect(status().isOk())
+                .andExpect(jsonPath("$.all").value(2)).andExpect(jsonPath("$.out").value(1)));
+        List<Integer> given = JsonPath.read(overview, "$.months[*].given");
+        assertThat(given).containsExactly(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2);
+        YearMonth now = YearMonth.now(ZoneOffset.UTC);
+        List<String> months = JsonPath.read(overview, "$.months[*].month");
+        assertThat(months).isEqualTo(IntStream.rangeClosed(-11, 0).mapToObj(n -> now.plusMonths(n).toString()).toList());
+    }
+
+    @Test
+    void whoHadAnItemStartsWithTheNewest() throws Exception {
+        SignedInUser admin = company("Remembers");
+        String item = add(admin, "EQ-1");
+        give(admin, item, admin).andExpect(status().isNoContent());
+        send(admin, "/api/equipment/" + item + "/take-back", "").andExpect(status().isNoContent());
+        give(admin, item, user(admin.companyId(), Role.MEMBER)).andExpect(status().isNoContent());
+        read(admin, "/api/equipment/" + item + "/history").andExpect(jsonPath("$.found").value(2))
+                .andExpect(jsonPath("$.rows[0].holder").value("MEMBER")).andExpect(jsonPath("$.rows[0].until").isEmpty())
+                .andExpect(jsonPath("$.rows[1].holder").value("ADMIN")).andExpect(jsonPath("$.rows[1].until").isNotEmpty());
+    }
+
+    @Test
+    void whoHadAnItemIsForItsOwnAdmins() throws Exception {
+        SignedInUser admin = company("Closed");
+        SignedInUser member = user(admin.companyId(), Role.MEMBER);
+        String item = add(admin, "EQ-1");
+        read(company("Curious"), "/api/equipment/" + item + "/history").andExpect(status().isNotFound());
+        read(member, "/api/equipment/" + item + "/history").andExpect(status().isForbidden());
+        read(member, "/api/equipment/overview").andExpect(status().isForbidden());
     }
 }

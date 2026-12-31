@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./parts";
@@ -126,6 +127,26 @@ export function Kit({ children }: { children: ReactNode }) {
   );
 }
 
+/** While a box lies over the page, the keyboard starts in it. Afterwards it goes back to where it was. */
+export function useCover(box: RefObject<HTMLElement | null>, first: string): HTMLElement | null {
+  const { layer, cover } = useKit();
+  useEffect(() => {
+    const before = document.activeElement;
+    const uncover = cover();
+    (box.current?.querySelector<HTMLElement>(first) ?? box.current)?.focus();
+    return () => {
+      uncover();
+      // The page can only take the keyboard again after it's drawn as usable.
+      window.setTimeout(() => {
+        if (before instanceof HTMLElement && before.isConnected) {
+          before.focus();
+        }
+      });
+    };
+  }, [cover, box, first]);
+  return layer;
+}
+
 interface OverProps {
   title: string;
   text?: ReactNode;
@@ -138,25 +159,10 @@ interface OverProps {
 
 /** Something that opens over the page. Escape closes it, and the keyboard goes back to where it was. */
 export function Over({ title, text, panel, onClose, children, foot }: OverProps) {
-  const { layer, cover } = useKit();
   const box = useRef<HTMLDivElement>(null);
+  const layer = useCover(box, ".k-body input, .k-body select, .k-body textarea");
   const close = useRef(onClose);
   close.current = onClose;
-  useEffect(() => {
-    const before = document.activeElement;
-    const uncover = cover();
-    const first = box.current?.querySelector<HTMLElement>(".k-body input, .k-body select, .k-body textarea");
-    (first ?? box.current)?.focus();
-    return () => {
-      uncover();
-      // The page can only take the keyboard again after it's drawn as usable.
-      window.setTimeout(() => {
-        if (before instanceof HTMLElement && before.isConnected) {
-          before.focus();
-        }
-      });
-    };
-  }, [cover]);
   if (!layer) {
     return null;
   }
