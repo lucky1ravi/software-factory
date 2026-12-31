@@ -252,7 +252,9 @@
   "since": "2026-12-31T06:36:28+00:00",
   "note": "",
   "back_to": null,
-  "reminded": []
+  "reminded": [
+   "approver"
+  ]
  },
  "stop_reason": null,
  "attempts": [
@@ -3081,6 +3083,11 @@
    "at": "2026-12-31T06:36:28+00:00",
    "by": "control program",
    "what": "waits: gate gate-1"
+  },
+  {
+   "at": "2026-12-31T18:13:59+00:00",
+   "by": "control program",
+   "what": "sent a reminder"
   }
  ],
  "pulls": {},
