@@ -6,7 +6,8 @@ not, is in `backlog.md`.
 
 **How we work through it**
 
-1. One step at a time. The next one starts when you have accepted the one before.
+1. One step at a time. The next one starts when you have accepted the one before. Only
+   step 13a runs beside step 3, because the two touch nothing in common.
 2. At the start of a step I show you only what is new since this plan, on one screen. You say yes.
 3. At its end you see the result yourself, I say what was checked and what wasn't, and I ask
    before the merge.
@@ -33,7 +34,8 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 10 | Every change right | 6, 7, 8, 9, 10, new 19 | Not started | Before request 254 is built |
 | 11 | The finished product as a whole | 6, 10, 17 | Not started | With request 254 as the first real case |
 | 12 | The first real release | 11 | Not started | The factory has never released a product |
-| 13 | The documents | 12, a program | Not started | When there is something real to describe |
+| 13a | The four design documents | a program | **Under way** | A client reads them before building starts. It touches nothing that step 3 changes, so it runs beside it |
+| 13b | The other documents, and all of them kept true | 12, a program | Not started | When there is something real to describe |
 | 14 | After the release | 12, 13, 14 | Not started | When there is something real to run |
 | 15 | The factory itself, and what is left | 16, the app | Not started | Moves up before the team or a client uses the factory |
 
@@ -310,7 +312,7 @@ that didn't happen.
   you see it at the gate. "A person must check it" stays on the list until that person has.
 - You see it as one sentence ("212 of 214 proved, 2 need you"), then those two. Never as a list of
   214.
-- The sign-off report (step 12) and the documents (step 13) are made from it.
+- The sign-off report (step 12) and the documents (steps 13a and 13b) are made from it.
 
 # Step 7. Every requirement clicked through in a browser
 
@@ -544,12 +546,13 @@ requirements with results, speed, security, privacy, recovery, what is open, wha
 whom, and who signed. Production is refused without it and a person's UAT answer. UAT comes with a
 script: who tries what, with which account, and what should happen.
 
-# Step 13. The documents
+# Step 13a. The four design documents
 
-Agents: 12, a program. State: not started.
+Agents: a program. State: **under way**, beside step 3. Moved forward on 31 December.
 
-This was in the first plan already. Made from what the agents already write, so facts are written
-once, with document control (version, history, prepared, reviewed, approved).
+A client reads these before building starts, so they are made for Gate 2. A program makes them from
+what the agents have written, so facts are written once. Each has a cover, document control (version,
+history, prepared, reviewed, approved), contents and page numbers.
 
 | Document | For | What it holds |
 | --- | --- | --- |
@@ -557,13 +560,27 @@ once, with document control (version, history, prepared, reviewed, approved).
 | Architecture | Engineers | Targets and how each is measured, the parts and flows, identity, deployment, failure and recovery, monitoring, decisions |
 | Database design | Engineers | Every table and column, keys, indexes, personal data, size, how long it is kept, backup |
 | Data protection and security | Client's security team | What is at stake, attackers, how customer companies and people are kept apart, logins, keys, rights, laws, what happens after a leak, what risk remains |
+
+- Pictures of the prototype's screens are added. Drawings of the design come with step 8.
+- **Gaps are shown:** a topic that no agent has written about says so in its place, and the document
+  lists all of them. Step 8 fills most, because the Architect and the Security Reviewer then write
+  about more.
+- **Existing projects:** the documents can be made for any request that has a design. Nothing in a
+  project changes.
+- **Done when:** you put the four next to a set that you consider good, and accept them.
+
+# Step 13b. The other documents, and all of them kept true
+
+Agents: 12, a program. State: not started.
+
+| Document | For | What it holds |
+| --- | --- | --- |
 | User guide | Every kind of user | The main tasks with pictures from the real product, made anew with each release |
 | Customer admin's guide | Admins of a customer company, only if there are several | Connecting the company's login, people, roles, settings, export, leaving |
 | Operator's handbook | Whoever runs it | Alarms and what to do for each, release, going back, restoring, keys, contacts |
 | API description | Other teams | Every call with an example, only if others call it |
 
-- The factory can write Word files already, without pictures and without a package. Pictures of
-  the design and the screens are added.
+- The four design documents are updated to match the real product.
 - A program compares them with the code: a table or a call that isn't in the document stops the
   release.
 - **Done when:** you put them next to a set that you consider good, and accept them.
@@ -584,7 +601,7 @@ Agents: 12, 13, 14. State: not started.
 
 ## Handed over, and learned from: Handover & Learning (12)
 
-- Updates the documents of step 13 instead of writing separate ones, and checks them against the
+- Updates the documents of steps 13a and 13b instead of writing separate ones, and checks them against the
   code.
 - **Every "no" of a person becomes a test.** When you refuse something, the refused work and your
   words go into the test set of the agent that should have noticed. The Design Reviewer was proved
@@ -704,6 +721,7 @@ attack test, and the final yes.
 | Tight limits on money, turns and time for an agent? | Removed for every agent |
 | Step 9 in one piece? | No. 9a is what request 254 needs, 9b is the rest |
 | Products for several customer companies, each with its own login? | Yes, in every step |
+| The design documents only after the first release? | No. The four design documents are made now, beside step 3, and the rest after the release |
 
 # Limits on a run
 
