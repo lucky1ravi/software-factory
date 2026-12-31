@@ -306,6 +306,24 @@ def test_a_new_file_that_leans_on_a_removed_part_is_left_out(tmp_path: Path) -> 
     assert not (app / f"{java}/apps/Filter.java").exists()
 
 
+def test_the_helpers_of_the_tour_come_only_with_the_tour(tmp_path: Path) -> None:
+    before, now = tmp_path / "before", tmp_path / "now"
+    old, new = 'go("Start")\n', 'import "./failures.mjs";\ngo("Start")\n'
+    for folder, text in ((before, old), (now, new)):
+        (folder / "e2e").mkdir(parents=True)
+        (folder / "e2e/tour.mjs").write_text(text, encoding="utf-8")
+    (now / "e2e/failures.mjs").write_text("fail()\n", encoding="utf-8")
+    kept, own = tmp_path / "kept", tmp_path / "own"
+    for app, text in ((kept, old), (own, 'mine("Start")\n')):
+        (app / "e2e").mkdir(parents=True)
+        (app / "e2e/tour.mjs").write_text(text, encoding="utf-8")
+
+    files = ("e2e/failures.mjs", "e2e/tour.mjs")
+    assert merge(before, now, kept) == Update(changed=files)
+    assert merge(before, now, own) == Update(left=files)
+    assert not (own / "e2e/failures.mjs").exists()
+
+
 def test_a_test_tool_that_expects_the_starter_fits_it_to_the_app(
     tmp_path: Path,
 ) -> None:
