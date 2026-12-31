@@ -106,20 +106,53 @@ export async function get<T>(path: string): Promise<T> {
   return (await call(path, {})) as T;
 }
 
-async function send<T>(method: "POST" | "PUT" | "DELETE", path: string, data?: unknown): Promise<T> {
+async function send<T>(
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  data?: unknown,
+  more: Record<string, string> = {},
+): Promise<T> {
   const file = data instanceof Blob;
   return (await call(path, {
     method,
     headers: {
       "Content-Type": file ? data.type : "application/json",
       "X-XSRF-TOKEN": antiForgeryToken(),
+      ...more,
     },
     body: file ? data : data === undefined ? undefined : JSON.stringify(data),
   })) as T;
 }
 
-export function post<T>(path: string, data?: unknown): Promise<T> {
-  return send("POST", path, data);
+/** So long the same thing sent again counts as another try, not as a second one. */
+const SAME_FOR = 10 * 60 * 1000;
+const open = new Map<string, { key: string; since: number }>();
+
+/** 16 random bytes. `crypto.randomUUID` is missing on a page without HTTPS. */
+function newKey(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Sends something new. A double click, or another try after a lost answer, has the same
+ * key as before, and with `Once` the server then does it only once.
+ */
+export async function post<T>(path: string, data?: unknown): Promise<T> {
+  const what = `${path} ${JSON.stringify(data)}`;
+  const before = open.get(what);
+  const mine = before && Date.now() - before.since < SAME_FOR ? before : { key: newKey(), since: Date.now() };
+  open.set(what, mine);
+  try {
+    const answer = await send<T>("POST", path, data, { "Idempotency-Key": mine.key });
+    open.delete(what);
+    return answer;
+  } catch (error) {
+    // Without a clear answer it may have worked, so the next try has to be the same call.
+    if (!(error instanceof ApiError && mayPass(error))) {
+      open.delete(what);
+    }
+    throw error;
+  }
 }
 
 /** Changes something that is there. Send the version that the person saw, see ChangedMeanwhile. */

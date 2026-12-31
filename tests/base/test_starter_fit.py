@@ -97,6 +97,18 @@ def test_a_test_waits_with_the_page_that_it_looks_at(tmp_path: Path) -> None:
     assert done == Update((), (test, page))
 
 
+def test_a_server_test_waits_with_the_feature_beside_it(tmp_path: Path) -> None:
+    team = f"{JAVA}/team/Team.java"
+    test = "backend/src/test/java/com/wissen/product/team/AddTest.java"
+    done, _ = _update(
+        tmp_path,
+        {team: "class Team {}\n", test: "class AddTest {}\n"},
+        {team: "class Team { int a; }\n", test: 'class AddTest { "/api/team" }\n'},
+        {team: "class Team { int own; }\n"},
+    )
+    assert done == Update((), (team, test))
+
+
 def test_a_file_goes_only_when_nothing_was_held_back(tmp_path: Path) -> None:
     """What was in it may have moved to a file that the app can't take."""
     me, profile, users = (f"{JAVA}/{n}.java" for n in ("Me", "Profile", "Users"))

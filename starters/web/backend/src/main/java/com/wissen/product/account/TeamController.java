@@ -4,6 +4,7 @@ import com.wissen.product.account.AccountRepository.Line;
 import com.wissen.product.account.AccountRepository.Order;
 import com.wissen.product.account.AccountRepository.Wanted;
 import com.wissen.product.auth.SignedInUser;
+import com.wissen.product.data.Once;
 import com.wissen.product.web.PageOf;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -52,6 +54,7 @@ public class TeamController {
     }
 
     private final TeamService team;
+    private final Once once;
 
     @GetMapping
     List<Member> members(@AuthenticationPrincipal SignedInUser user) {
@@ -83,9 +86,10 @@ public class TeamController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Added add(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody NewMember member) {
-        return new Added(team.add(user.companyId(), user.id(), member.email(), member.name(),
-                member.role(), member.temporaryPassword()));
+    Added add(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody NewMember member,
+            @RequestHeader(name = Once.KEY, required = false) String key) {
+        return once.call(user, key, member, Added.class, () -> new Added(team.add(user.companyId(),
+                user.id(), member.email(), member.name(), member.role(), member.temporaryPassword())));
     }
 
     @PostMapping("/{id}/reset-sign-in")

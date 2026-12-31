@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.wissen.product.auth.SignedInUser;
+import com.wissen.product.data.Once;
 import com.wissen.product.support.ApiTest;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -17,10 +18,14 @@ import org.springframework.test.web.servlet.ResultActions;
 class TeamTest extends ApiTest {
 
     private ResultActions add(SignedInUser admin, String email) throws Exception {
+        return add(admin, email, UUID.randomUUID().toString());
+    }
+
+    private ResultActions add(SignedInUser admin, String email, String key) throws Exception {
         String body = """
                 {"email":"%s","name":"Asha","role":"MEMBER","temporaryPassword":"temporary-words-1"}
                 """.formatted(email);
-        return api.perform(post("/api/team").with(as(admin)).with(csrf())
+        return api.perform(post("/api/team").with(as(admin)).with(csrf()).header(Once.KEY, key)
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
@@ -34,6 +39,19 @@ class TeamTest extends ApiTest {
         api.perform(get("/api/history").with(as(admin)))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].action").value("added a user"));
+    }
+
+    @Test
+    void theSameCallSentAgainAddsNobodyTwiceAndGetsTheSameAnswer() throws Exception {
+        SignedInUser admin = company("Twice");
+        String key = UUID.randomUUID().toString();
+        String email = "asha-" + key + "@example.com";
+        String first = add(admin, email, key).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String second = add(admin, email, key).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(second).isEqualTo(first).contains("id");
+        api.perform(get("/api/history").with(as(admin))).andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test

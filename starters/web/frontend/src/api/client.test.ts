@@ -48,6 +48,47 @@ describe("the calls to the server", () => {
     await expect(get("/api/team")).rejects.toThrow("isn't available right now");
   });
 
+  function keys(fetch: ReturnType<typeof answers>): string[] {
+    return fetch.mock.calls.map((call) => call[1].headers["Idempotency-Key"]);
+  }
+
+  it("send the same key again after a lost answer, and a new one for something new", async () => {
+    const fetch = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fetch.mockImplementation(() => Promise.resolve(new Response("{}")));
+    vi.stubGlobal("fetch", fetch);
+    await expect(post("/api/orders", { a: 1 })).rejects.toThrow();
+    await post("/api/orders", { a: 1 });
+    await post("/api/orders", { a: 1 });
+    await post("/api/orders", { a: 2 });
+    const [lost, again, another, other] = keys(fetch);
+    expect(lost).toMatch(/^[0-9a-f]{32}$/);
+    expect(again).toBe(lost);
+    expect(new Set([again, another, other]).size).toBe(3);
+  });
+
+  it("send one key for a double click", async () => {
+    const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response("{}")));
+    vi.stubGlobal("fetch", fetch);
+    await Promise.all([post("/api/orders", { b: 1 }), post("/api/orders", { b: 1 })]);
+    expect(new Set(keys(fetch)).size).toBe(1);
+  });
+
+  it("make a new key when the server refused, or after ten minutes", async () => {
+    const refused = vi.fn().mockImplementation(() => Promise.resolve(new Response("{}", { status: 409 })));
+    vi.stubGlobal("fetch", refused);
+    await expect(post("/api/orders", { c: 1 })).rejects.toThrow();
+    await expect(post("/api/orders", { c: 1 })).rejects.toThrow();
+    expect(new Set(keys(refused)).size).toBe(2);
+    vi.useFakeTimers();
+    const lost = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", lost);
+    await expect(post("/api/orders", { d: 1 })).rejects.toThrow();
+    vi.advanceTimersByTime(11 * 60 * 1000);
+    await expect(post("/api/orders", { d: 1 })).rejects.toThrow();
+    vi.useRealTimers();
+    expect(new Set(keys(lost)).size).toBe(2);
+  });
+
   it("ask again only when the fault may pass", () => {
     expect([NO_ANSWER, 500, 503].map((s) => mayPass(new ApiError(s, "")))).toEqual([true, true, true]);
     expect([401, 403, 404, 409].map((s) => mayPass(new ApiError(s, "")))).toEqual(

@@ -181,6 +181,9 @@ def _leans_on_what_is_not_there(
 ) -> bool:
     """Whether a fix uses something new that the app's copy of another file lacks."""
     text = _text(app / name)
+    if "/src/test/" in name and any(_package(name) == _package(n) for n in left):
+        # It may look at the feature through its address, without naming its class.
+        return True
     fresh = set(WORD.findall(text)) - set(WORD.findall(_decoded(own)))
     for other in _others(now, name):
         if _read(now / other) == _read(app / other):

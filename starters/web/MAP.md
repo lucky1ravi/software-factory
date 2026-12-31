@@ -29,14 +29,15 @@ Each person belongs to one company. A company never sees another company's data.
 
 Follow what the team feature does (`account/` and `features/team/`).
 
-1. **A new migration** (the next free number, `V6__name.sql` or later). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
-   - Add made-up rows for a new table to `backend/src/test/resources/db/sample/V6.sql` (the same number as the migration). `UpgradeTest` runs the migrations one at a time on a database with these rows, and fails when a later one can't run on them, or loses or alters one. A migration that means to do that says so in its file: `-- changes data: <table>`.
+1. **A new migration** (the next free number, `V7__name.sql` or later). Every table of company data gets a `company_id`, row level security with the `own_company` policy, and only the grants that the app needs for `${appUser}`. Never change a migration that exists.
+   - Add made-up rows for a new table to `backend/src/test/resources/db/sample/V7.sql` (the same number as the migration). `UpgradeTest` runs the migrations one at a time on a database with these rows, and fails when a later one can't run on them, or loses or alters one. A migration that means to do that says so in its file: `-- changes data: <table>`.
    - For a new screen with a list, add two or three made-up records to `e2e/tour-data.mjs`, through the app's own API. The person who approves sees pictures of every screen in the menu; a screen that the menu doesn't lead to goes in `moreScreens` there. Add the address that the screen reads to `scan_paths` in `e2e/targets.json`, so that it is looked at for weak points behind sign-in.
    - For a screen that you add or change, add or change its walk in `e2e/walks.mjs`: what a person does there, and what shows that it worked. The factory runs the walks on the started app. It also opens every screen and repeats every walk while the server's answers fail on purpose (`e2e/failures.mjs`): the page has to say so in everyday words, keep what was typed, and never look as if it had worked.
 2. **All database work runs inside `CompanyScope`.** The company comes from who is signed in, never from the request.
 3. **Every change of data adds a line to `History`,** in the same `CompanyScope`.
    Whoever has to know about it is told with `Notifications.tell`, in the same `CompanyScope`. The title says who did what, and `link` leads there.
 4. **Who may call it** is set in `SecurityConfig`. What isn't named there is refused.
+   A `POST` that adds, sends or pays something runs inside `Once`, as adding a person does: the same call sent again, by a double click or after a lost answer, does nothing twice and gets the first answer. The screens send the key by themselves. What leaves the app, such as an email or a payment, isn't undone with the database: do it after `Once`, and give the other side a key of its own.
 5. **Errors** that a person may see are `AppException`. Input is checked with validation annotations on a record.
 6. **Screens** get a route in `App.tsx` and a link in `Layout.tsx`. Build them from `src/kit/`, the same parts as in the prototype:
    - `DataTable` for every list. The server cuts it into pages (`PageOf`), because a list grows.
