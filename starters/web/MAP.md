@@ -41,11 +41,12 @@ Follow what the team feature does (`account/` and `features/team/`).
 5. **Errors** that a person may see are `AppException`. Input is checked with validation annotations on a record.
 6. **Screens** get a route in `App.tsx` and a link in `Layout.tsx`. Build them from `src/kit/`, the same parts as in the prototype:
    - `DataTable` for every list. The server cuts it into pages (`PageOf`), because a list grows.
-   - `FormPanel` to add or change something. It shows what the server refuses at the field, and asks before typed text is lost.
+   - `FormPanel` to add or change something. It shows what the server refuses at the field, and asks before typed text is lost. A text that is longer than its `most` is refused with a reason, never cut, so give the same number as in the server's check.
    - `Confirm` before something that can't easily be taken back, and `useKit().tell` to say that something worked.
-   - Something that two people may change at the same time has a `version`. The server refuses an old one with `ChangedMeanwhile`, and `FormPanel` lets the person choose.
+   - Something that two people may change at the same time has a `version`. The server refuses an old one with `ChangedMeanwhile`, and `FormPanel` lets the person choose. That needs its `onMine`, as in `PersonForms.tsx`: without it, every next try is refused again.
    - `Card` for a box, with `flush` around a list, `Head` for the top of a page, with the `path` above it and a badge `after` the title, `Person` with `photoAt(...)` wherever somebody is shown, `ago` and `moment` for times.
-   - `OnePage` around the page of one thing, such as `/things/7`, and `Loaded` around any other part of a page with data of its own. Each loads, fails and is tried again without the rest. `HomePage.tsx` shows how, as long as it's there.
+   - `OnePage` around the page of one thing, such as `/things/7`, and `Loaded` around any other part of a page with data of its own. Each loads, fails and is tried again without the rest. `HomePage.tsx` shows how, as long as it's there. Where neither fits, show `Waiting` while something loads, never an empty page.
+   - Every page asks the server the way that `api/queries.ts` sets for all. Without internet the page says so, and after a change whose answer got lost, all lists look again by themselves. Never give one page a way of its own.
    - The page after signing in is the index route in `App.tsx`. `features/home/` only stands in for the product's own first page. When that one is built, it takes over, and the folder goes.
    - `Stat` for a key figure, `Chart` for bars or lines, `Split` for shares of a whole and `Meter` for how much of something is used (`figures.tsx`). Never draw one yourself. The server counts and adds up in the database, and never sends all entries for it.
    - `Tabs` for the parts of one page and `Sections` for settings, each part with its own address. `Rows` with `Toggle` for what is on or off, `Pick` for one of a few, `Offer` for a plan with its price (`sections.tsx`), `Facts` and `Todo` (`parts.tsx`).

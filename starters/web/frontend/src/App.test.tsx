@@ -183,7 +183,7 @@ describe("signing in while going to another app and back", () => {
     await awayAndBack();
     screen.getByText("AAAA-BBBB-CCCC-DDDD");
     await userEvent.click(screen.getByRole("button", { name: "I have saved them" }));
-    await screen.findByRole("heading", { name: "Welcome, Asha" });
+    await screen.findByRole("button", { name: /^Account of Asha/ });
   });
 });
 

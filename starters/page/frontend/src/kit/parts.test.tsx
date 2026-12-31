@@ -131,8 +131,8 @@ describe("the keyboard", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove all" }));
     await user.click(screen.getByRole("button", { name: "Remove all" }));
     await user.click(screen.getByRole("button", { name: "Yes" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Files" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Files" })));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
