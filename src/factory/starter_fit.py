@@ -161,6 +161,8 @@ class _Update:
             return self._step_clashes(name, step)
         if not self.app.has(name):
             return self._is_missed(name)
+        if self._says_twice(name):
+            return True
         kind = PurePosixPath(name).name
         if kind in LISTS:
             # The two describe one list. A tool refuses them when they differ.
@@ -189,6 +191,17 @@ class _Update:
                 )
             )
         return name.endswith(NAMES_FILES) and self._names_a_missing_file(name)
+
+    def _says_twice(self, name: str) -> bool:
+        """Whether a file with changes of both now says the same thing twice.
+
+        Each may have added it at another place. For git those are two additions.
+        """
+        text, own, now = self.app.text(name), self._own(name), self.now.text(name)
+        if not own or text == now:
+            return False
+        again = code.twice(name, text)
+        return bool(again - code.twice(name, own) - code.twice(name, now))
 
     def _is_missed(self, name: str) -> bool:
         """Whether the app still needs a file that the starter has taken away."""
@@ -236,7 +249,8 @@ class _Update:
             same = [n for n in self.now.names if n.startswith(f"{steps}V{step[2]}__")]
             return not all(self.app.has(n) for n in same)
         if self.taken[name] is not None:
-            return False
+            # The app's databases have taken it, and it must stay as it was then.
+            return True
         own = [
             (int(found[1]), other)
             for other in self.app.names

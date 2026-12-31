@@ -222,7 +222,16 @@ def asking(call: str, own: str = "void a() {}") -> str:
     return f"class Me {{\n    void ask(Door d) {{ {call} }}\n\n    {own}\n}}\n"
 
 
+def problem(*added: str, first: str = "") -> str:
+    """A class to which both sides add something, each at another place."""
+    given = "    Problem(int a) {}\n\n    void middle() {}\n\n    void last() {}\n"
+    return f"class Problem {{\n{first}{given}{''.join(added)}}}\n"
+
+
 DOOR = f"{JAVA}/auth/Door.java"
+BASE = f"{STEPS}/V1__base.sql"
+SHOWS = "const a = 1;\nshow(a);\nshow(a);\nshow(a);\n"
+VARIABLES = 'variable "a" {}\n\n\n\nvariable "b" {}\n'
 CASES = {
     "a note of its own in the README holds nothing else back": Case(
         {"README.md": "one\n", PAGE: "old();\n"},
@@ -369,6 +378,51 @@ CASES = {
         {f"{JAVA}/news/Cleanup.java": "@Component\nclass Cleanup {}\n"},
         {f"{JAVA}/items/Cleanup.java": "@Component\nclass Cleanup {}\n"},
         left=(f"{JAVA}/news/Cleanup.java",),
+    ),
+    "nothing is there twice, though each added it at another place": Case(
+        {
+            ME: problem(),
+            PAGE: SHOWS,
+            SETTINGS: "mail:\n  from: a\n  to: b\n  copy: c\n",
+            "infra/main.tf": VARIABLES,
+        },
+        {
+            ME: problem("    Problem(int b, final String field) {}\n"),
+            PAGE: f"{SHOWS}const late = 2;\n",
+            SETTINGS: "mail:\n  from: a\n  to: b\n  copy: c\n  name: d\n",
+            "infra/main.tf": f'{VARIABLES}variable "c" {{}}\n',
+        },
+        {
+            ME: problem(first="    Problem(int b, String code) {}\n\n"),
+            PAGE: f"const late = 3;\n{SHOWS}",
+            SETTINGS: "mail:\n  name: e\n  from: a\n  to: b\n  copy: c\n",
+            "infra/main.tf": f'variable "c" {{}}\n{VARIABLES}',
+        },
+        left=(ME, PAGE, SETTINGS, "infra/main.tf"),
+    ),
+    "the same name at another place is not twice": Case(
+        {
+            ME: problem(),
+            PAGE: SHOWS,
+            SETTINGS: "mail:\n  from: a\nroom:\n  to: b\n  copy: c\n",
+        },
+        {
+            ME: problem("    Problem(int b, String[] names) { int x; }\n"),
+            PAGE: f"{SHOWS}if (a) {{ const b = 2; }}\n",
+            SETTINGS: "mail:\n  from: a\nroom:\n  to: b\n  copy: c\n  name: d\n",
+        },
+        {
+            ME: problem(first="    Problem(int b, String name) { int x; }\n\n"),
+            PAGE: f"const b = 3;\n{SHOWS}",
+            SETTINGS: "mail:\n  name: e\n  from: a\nroom:\n  to: b\n  copy: c\n",
+        },
+        changed=(ME, PAGE, SETTINGS),
+    ),
+    "a step that the app's databases have taken never changes": Case(
+        {BASE: "create table people (id uuid);\n"},
+        {BASE: "create table people (id uuid, name text);\n"},
+        {},
+        left=(BASE,),
     ),
     "a table is made once": Case(
         {f"{STEPS}/V1__base.sql": "create table people (id uuid);\n"},

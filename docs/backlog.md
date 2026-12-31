@@ -345,6 +345,8 @@ Checked without Claude:
 - "Get starter fixes" on the real older starters: they get every fix. On 94 copies, each changed in
   another place: all of them still compile, no address is answered twice and none is missing. GitHub
   now also tries it on the five real apps with each change of the starters, and runs their tests.
+  The first time, this found a fault that my copies didn't have: Bench Tracker and the starter had
+  each added the same constructor, and its server no longer compiled. Now such a fix stays out.
 - The same on local copies of the five apps: all their page tests and server tests pass.
   What they give to a browser stays the same, except that the style sheets of the one-page apps get
   rules that no page uses.

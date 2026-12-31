@@ -67,6 +67,7 @@ jobs:
           mkdir "$SCREENS_DIR"
           mvn -q -B -f backend/pom.xml test -Dtest='*ScreenTour' -Dsurefire.failIfNoSpecifiedTests=false
           ls "$SCREENS_DIR"
-          # An older page may leave people alone when something fails. That's only told.
-          cat "$SCREENS_DIR/failed-on-purpose.txt"
+          # An older page may leave people alone when something fails. That's only told,
+          # and a tour of the app's own may not try it.
+          [ ! -f "$SCREENS_DIR/failed-on-purpose.txt" ] || cat "$SCREENS_DIR/failed-on-purpose.txt"
           ! grep . "$SCREENS_DIR/problems.txt"

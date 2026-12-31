@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import posixpath
 import re
+from collections import Counter
 from collections.abc import Collection, Iterator
 from functools import cache
 from pathlib import PurePosixPath
+
+import yaml
 
 SCREENS = (".ts", ".tsx", ".mjs")
 CODE = (".java", *SCREENS)
@@ -51,6 +54,13 @@ QUOTED = re.compile(r"""["'`]([^"'`\n]*)["'`]""")
 ROUTE = re.compile(r"""\bpath=["']([^"'*:]+)["']""")
 LINK = re.compile(r"""["'`]#?(/[a-z][\w-]*)["'`/?]""")
 PATTERN = re.compile(r"(?<=[\s(,:])/((?:[^/\\\n]|\\.)+)/[a-z]*(?=[\s),;}.])")
+
+# A name that a screen's file gives, or a bracket. `[a, setA] = …` gives two names.
+NAMED = re.compile(
+    r"([{}])|(?<!as )(?<!\()\b(const|let|function|class|enum|type|interface)\s+(\w+)"
+    r"|\b(?:const|let)\s*[\[{]([^=;]*)[\]}]\s*(?::[^=;]*)?="
+)
+BLOCK = re.compile(r'^(\w+(?: +"[^"]+")+) *\{', re.MULTILINE)
 
 TABLE = re.compile(
     r"\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(?:\w+\.)?(\w+)", re.IGNORECASE
@@ -325,6 +335,87 @@ def access(text: str, answered: str) -> str:
             if re.fullmatch(like.replace(r"\*", "[^/]*"), path):
                 return " ".join(wants.split())
     return ""
+
+
+# --- the same thing twice
+
+
+@cache
+def twice(name: str, text: str) -> frozenset[str]:
+    """What a file says a second time at the same place, which no tool takes."""
+    if name.endswith(".java"):
+        said = _declared(text)
+    elif name.endswith(SCREENS):
+        said = _named(text)
+    elif name.endswith((".yml", ".yaml")):
+        said = _keys(text)
+    else:
+        blocks = BLOCK.findall(text) if name.endswith(".tf") else []
+        said = ((0, block) for block in blocks)
+    return frozenset(one for (_, one), times in Counter(said).items() if times > 1)
+
+
+def _declared(text: str) -> Iterator[tuple[object, str]]:
+    """Each class, field and method of a class, by what it takes."""
+    code = NOT_BODY.sub("", ANNOTATION.sub(" ", plain(text)))
+    around: list[str] = []
+    for head, sign in re.findall(r"([^{};]*)([{};])", code):
+        kind = None
+        # Inside a method, the same name can stand in two places.
+        if "" not in around:
+            while GENERIC.search(head):
+                head = GENERIC.sub(" ", head)
+            kind, before = TYPE.search(head), head.partition("=")[0]
+            if kind:
+                yield tuple(around), kind[2]
+            elif method := re.search(r"(\w+)\s*\(", before):
+                takes = [part.split()[:-1] for part in _parts(before)]
+                types = (" ".join(t for t in one if t != "final") for one in takes)
+                yield tuple(around), f"{method[1]}({', '.join(types)})"
+            elif field := re.search(r"\b(?!static\b)(\w+)\s*$", before):
+                yield tuple(around), field[1]
+        if sign == "{":
+            around.append(kind[2] if kind else "")
+        elif sign == "}" and around:
+            around.pop()
+
+
+def _named(text: str) -> Iterator[tuple[object, str]]:
+    """Each name that a screen's file brings in or gives, by its block."""
+    for wanted, _ in SCREEN_IMPORT.findall(text):
+        parts = (one.split() for one in re.sub(r"[{}]", " ", wanted).split(","))
+        yield from ((0, part[-1]) for part in parts if part)
+    blocks, opened = [0], 0
+    for one in NAMED.finditer(plain(SCREEN_IMPORT.sub("", text))):
+        sign, how, name, several = one.groups()
+        if sign == "{":
+            opened += 1
+            blocks.append(opened)
+        elif sign and len(blocks) > 1:
+            blocks.pop()
+        elif name:
+            # A type and a value can share a name.
+            is_type = how in ("type", "interface")
+            yield blocks[-1], f"type {name}" if is_type else name
+        elif several:
+            names = re.findall(r"(\w+)\s*(?:,|$)", several)
+            yield from ((blocks[-1], each) for each in names)
+
+
+def _keys(text: str) -> Iterator[tuple[object, str]]:
+    """Each key of a list of settings, by what it stands under."""
+    try:
+        nodes = list(yaml.compose_all(text, yaml.SafeLoader))
+    except yaml.YAMLError:
+        yield from [(0, "not readable")] * 2
+        return
+    for at, node in enumerate(nodes):
+        if isinstance(node, yaml.SequenceNode):
+            nodes += node.value
+        elif isinstance(node, yaml.MappingNode):
+            for key, value in node.value:
+                yield at, str(key.value)
+                nodes.append(value)
 
 
 # --- pages, styles, words on the screens and tables
