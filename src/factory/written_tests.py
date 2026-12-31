@@ -11,6 +11,7 @@ no agent has seen.
 from __future__ import annotations
 
 import re
+import shutil
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
@@ -27,19 +28,28 @@ from factory.documents import SUGGESTED, assumptions, said, targets, under
 from factory.errors import ConfigError
 from factory.known_apps import Workshop
 from factory.notes import sort_notes
-from factory.pages import PAGE, look_at, open_in_browser
+from factory.pages import FOLDER as PROTOTYPE
+from factory.pages import join, look_at, open_in_browser
 from factory.pending import MERGED
 from factory.providers import Runner
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
 from factory.stepfolder import AgentResult, StepFolder, matches
-from factory.workbench import lay_out, run_agent, try_out
+from factory.workbench import improve, lay_out, looks_again, run_agent, try_out
 
 AT_ONCE = 3
 # Two sessions that run an app's tests keep a small machine busy.
 CODE_AT_ONCE = 2
-KEPT = ("*.md", "*.html", "*.patch", "10-*.yaml", "08-*.yaml")
+KEPT = (
+    "*.md",
+    "*.html",
+    "*.patch",
+    "10-*.yaml",
+    "08-*.yaml",
+    "parts/*.js",
+    "parts/*.css",
+)
 # No file of a run. It holds what a reviewer leaves to a person, for the grader.
 DECISIONS = "decisions.md"
 # An agent may ask again when answers conflict, but not for ever.
@@ -202,6 +212,9 @@ class Bench:
             lay_out(folder, copy)
         result = run_agent(self.claude, folder)
         open_in_browser(folder)
+        if looks_again(folder):
+            result = improve(self.claude, folder) or result
+            open_in_browser(folder)
         try_out(folder)
         return result
 
@@ -244,7 +257,12 @@ def _open(desk: Desk, cases: CaseSet, case: Case) -> str:
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    if PAGE in case.files:
+    # Every agent of a real run gets these too, unless the case has its own.
+    for path in desk.flow.workflow.shared:
+        if not (folder / path.name).exists():
+            shutil.copyfile(path, folder / path.name)
+    if any(name.startswith(f"{PROTOTYPE}/") for name in case.files):
+        join(folder)
         look_at(folder)
     desk.flow.settle(state, folder)
     desk.records.save(state)
@@ -265,12 +283,13 @@ def _steps(desk: Desk, cases: CaseSet) -> list[RouteStep]:
         for one in (step, *step.steps)
     ]
     if cases.then:
-        judge = next(
-            step
+        judges = {
+            step.name: replace(step, when=None)
             for step in steps
-            if step.name == cases.then and step.reviews == cases.agent
-        )
-        return [RouteStep("agent", cases.agent), replace(judge, when=None)]
+            if step.reviews == cases.agent
+        }
+        first = RouteStep("agent", cases.agent)
+        return [first, *(judges[name] for name in cases.then)]
     reviews = [step for step in steps if step.name == cases.agent and step.reviews]
     if not reviews:
         return [RouteStep("agent", cases.agent)]

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +15,21 @@ FOLDER = "prototype"
 PAGE = f"{FOLDER}/index.html"
 PICTURES = f"{FOLDER}/pictures"
 REPORT = f"{FOLDER}/pages.json"
+# What an agent writes. The program joins it with the kit into the one page.
+PARTS = f"{FOLDER}/parts"
+KIT = Path(__file__).parent / "kit"
+# Everything about the kit that an agent may read, by the name that it sees.
+KIT_FOLDER = "kit"
+# The time for one look at a prototype. Every button is clicked on a fresh page.
+LOOK_MINUTES = 45
+# What a prototype may do when somebody opens it in the app: run its own scripts, and
+# nothing else. The browser that tries it out follows the same rules, because a page
+# that works only without them would be broken for the person.
+PREVIEW_RULES = (
+    "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
+    "style-src 'unsafe-inline'; img-src data:; font-src data:; "
+    "frame-ancestors 'self'"
+)
 
 
 @dataclass(frozen=True)
@@ -25,6 +40,11 @@ class Screen:
     title: str
     role: str
     tags: tuple[str, ...] = ()
+    # Whether people sign in here, and whether it's the first page after that.
+    door: bool = False
+    home: bool = False
+    # How many key figures, charts, tables and so on it shows, by name.
+    parts: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -35,6 +55,8 @@ class PageReport:
     tags: tuple[str, ...]
     paths: tuple[str, ...]
     problems: tuple[str, ...]
+    # What nobody tried out, because there was no time left.
+    untried: tuple[str, ...] = ()
 
     def as_data(self) -> dict[str, Any]:
         """The report as plain data, for its file."""
@@ -51,7 +73,46 @@ def was_changed(folder: StepFolder) -> bool:
 def open_in_browser(folder: StepFolder) -> None:
     """Look at a prototype that an agent has just worked on."""
     if was_changed(folder):
+        join(folder.work)
         look_at(folder.work)
+
+
+def kit_files() -> dict[str, Path]:
+    """The kit as an agent sees it: how to use it, and a whole example."""
+    return {
+        f"{KIT_FOLDER}/{path.relative_to(KIT).as_posix()}": path
+        for path in sorted(KIT.rglob("*"))
+        if path.is_file()
+    }
+
+
+def join(folder: Path) -> None:
+    """Make the one page out of the kit and the parts that an agent wrote.
+
+    The kit always comes from the factory itself, never from the agent's folder. A
+    prototype without parts, from before the kit, stays as it is.
+    """
+    parts = sorted(path for path in (folder / PARTS).glob("*") if path.is_file())
+    if not parts:
+        return
+    styles = [KIT / "kit.css", *(path for path in parts if path.suffix == ".css")]
+    scripts = [KIT / "kit.js", *(path for path in parts if path.suffix == ".js")]
+    # Each script stands alone, so that a fault in one names its file.
+    code = "\n".join(
+        "<script>\n"
+        + path.read_text(encoding="utf-8").replace("</script", "<\\/script")
+        + f"\n//# sourceURL={path.name}\n</script>"
+        for path in scripts
+    )
+    look = "\n".join(path.read_text(encoding="utf-8") for path in styles)
+    page = (
+        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        "<title>Prototype</title>\n"
+        f"<style>\n{look.replace('</style', '')}\n</style>\n</head>\n<body>\n"
+        f"{code}\n</body>\n</html>\n"
+    )
+    (folder / PAGE).write_text(page, encoding="utf-8", newline="\n")
 
 
 def look_at(folder: Path) -> None:
@@ -77,6 +138,7 @@ def read_report(folder: Path) -> PageReport | None:
             tags=_texts(data["tags"]),
             paths=_texts(data["paths"]),
             problems=_texts(data["problems"]),
+            untried=_texts(data.get("untried", ())),
         )
     except (KeyError, TypeError) as error:
         raise RecordError(f"{path} is damaged: {error}") from error

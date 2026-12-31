@@ -6,7 +6,8 @@ import hashlib
 import json
 import re
 import shutil
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,9 @@ class StepOrder:
     form: str
     prompt: str
     code: CodeOrder | None = None
+    # What the agent is told when it is started once more, after a browser has looked at
+    # its page. Empty for all others.
+    again: str = ""
 
 
 @dataclass(frozen=True)
@@ -157,6 +161,16 @@ class StepFolder:
             return StepOrder(**{**data, "tools": tuple(data["tools"]), "code": code})
         except (KeyError, TypeError) as error:
             raise RecordError(f"order.json is damaged: {error}") from error
+
+    @contextmanager
+    def ordered(self, order: StepOrder) -> Iterator[None]:
+        """Give this order for one session, and then the first one again."""
+        first = self.order()
+        self._write("order.json", asdict(order))
+        try:
+            yield
+        finally:
+            self._write("order.json", asdict(first))
 
     def write_result(self, result: AgentResult) -> None:
         """Keep how the session ended. Links are written down, then removed.

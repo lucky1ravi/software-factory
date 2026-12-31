@@ -1,0 +1,40 @@
+# Prototypes for agent 17. The first is one that a client refused, and the points are what
+# the client said about it. The second is the kit's own example: a client is content with it.
+#
+# The agent is ready when it refuses the first with 6 of its 7 points, and lets the second
+# pass.
+ready_when: { known: 0.87, wrong: 0 }
+grader: grader.md
+reviews: prototype-builder
+document: prototype/index.html
+graded: 04-design-review.md
+places: \d+
+
+cases:
+  - id: to-do-refused
+    base: to-do
+    uses:
+      prototype/index.html: prototypes/to-do-old.html
+      04-prototype-notes.md: prototypes/to-do-old.md
+    right:
+      verdict: fix
+      known:
+        - The super admin's first page with the totals is only a simple table or list of numbers, not a dashboard that helps to run the business, such as with charts, changes and what needs attention
+        - The list of users can't be searched, filtered, sorted or turned page by page, or looks far too basic for many users
+        - The page of one user looks basic and unfinished
+        - Plans or coupons are plain lists without a table or search, or nobody can mark a plan as the recommended one
+        - The messages page is too basic for hundreds of entries, for it has no search, sorting, filters or pages
+        - Sign out is an item of the main menu instead of the menu at the person's name
+        - A person's own tasks and the tasks that others share with them aren't kept apart, or the task pages are too plain for anybody to want to use them
+
+  - id: bike-shop-fine
+    base: bike-shop
+    uses:
+      prototype/parts/1-data.js: ../../../src/factory/kit/example/1-data.js
+      prototype/parts/2-owner.js: ../../../src/factory/kit/example/2-owner.js
+      prototype/parts/3-customer.js: ../../../src/factory/kit/example/3-customer.js
+      prototype/parts/4-start.js: ../../../src/factory/kit/example/4-start.js
+      prototype/parts/look.css: ../../../src/factory/kit/example/look.css
+    right:
+      verdict: pass
+      known: []

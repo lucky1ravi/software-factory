@@ -49,8 +49,8 @@ class CaseSet:
 
     For an agent that writes documents, `grader` says how to grade them, and `places`
     is a pattern for the headings under which a point counts. Without `places`, the
-    grader names the file. `then` names a second
-    agent, which judges the work of the first one as in a real run. `reviews` says
+    grader names the file. `then` names the
+    agents that judge the work of the first one, as in a real run. `reviews` says
     whose work a reviewer gets, if it has more than one kind of review. `app` is the
     known app in tests/apps/ that the cases are about.
     """
@@ -61,7 +61,7 @@ class CaseSet:
     cases: tuple[Case, ...]
     grader: str = ""
     places: str = ""
-    then: str | None = None
+    then: tuple[str, ...] = ()
     reviews: str | None = None
     app: str | None = None
 
@@ -142,7 +142,7 @@ def load_cases(factory: Factory, agent: str, name: str = "cases") -> CaseSet:
             cases=cases,
             grader=text,
             places=raw.get("places", ""),
-            then=raw.get("then"),
+            then=tuple(raw.get("then", ())),
             reviews=raw.get("reviews"),
             app=raw.get("app"),
         )

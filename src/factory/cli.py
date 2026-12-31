@@ -57,14 +57,21 @@ from factory.new_app import KITS, new_app, trial_app
 from factory.notice import teams_message
 from factory.overview import DAY, OVERVIEW, WEEK, finished_work, happened, overview
 from factory.packages import listed, maven_projects
-from factory.pages import open_in_browser, was_changed
+from factory.pages import LOOK_MINUTES, open_in_browser, was_changed
 from factory.pending import code_order
 from factory.records import Records
 from factory.scan import SETTINGS, Scan, Scans, load_settings, report, scan
 from factory.state import utc_now
 from factory.stepfolder import AgentResult, StepFolder
 from factory.uploads import sources, upload_of
-from factory.workbench import java_packages, lay_out, run_agent, try_out
+from factory.workbench import (
+    improve,
+    java_packages,
+    lay_out,
+    looks_again,
+    run_agent,
+    try_out,
+)
 from factory.workers import out_of_date, worker_files
 from factory.written_tests import Bench, WrittenReport, score_written
 
@@ -359,8 +366,10 @@ def run(options: argparse.Namespace) -> None:
         while planned.folder:
             if planned.folder.order().code:
                 raise NotAllowedError("Steps with an app's code run only on GitHub.")
-            planned.folder.write_result(claude.run(planned.folder))
+            run_agent(claude, planned.folder)
             open_in_browser(planned.folder)
+            if improve(claude, planned.folder):
+                open_in_browser(planned.folder)
             log.info(engine.save(options.run_id, planned.folder))
             planned = engine.plan(options.run_id, Path(scratch) / "step")
     log.info(planned.message)
@@ -533,6 +542,8 @@ def step_values(out: Path) -> dict[str, str]:
         return {}
     order = StepFolder(out).order()
     minutes = math.ceil(order.seconds / 60) + SPARE_MINUTES
+    if order.again:
+        minutes += 2 * LOOK_MINUTES
     if order.code is None:
         return {"has_step": "true", "minutes": str(minutes)}
     # Each further app may have a key of its own, so each gets its login's name.
@@ -605,9 +616,15 @@ def try_out_change(options: argparse.Namespace) -> None:
 def work(options: argparse.Namespace) -> None:
     """Run the agent of a prepared step. Only this part needs Claude access."""
     folder = StepFolder(options.folder)
-    result = run_agent(providers.runner(options.home, current_environment()), folder)
+    runner = providers.runner(options.home, current_environment())
+    if options.again:
+        improved = improve(runner, folder)
+        log.info("Looked again." if improved else "There was nothing to look at.")
+        return
+    result = run_agent(runner, folder)
     log.info("%s", result.problem or f"Finished in {result.turns} turns.")
-    write_outputs(options.outputs, {"pages": str(was_changed(folder)).lower()})
+    values = {"pages": was_changed(folder), "again": looks_again(folder)}
+    write_outputs(options.outputs, {k: str(v).lower() for k, v in values.items()})
 
 
 def needs_browser(options: argparse.Namespace) -> None:
@@ -958,6 +975,7 @@ def parser() -> argparse.ArgumentParser:
 
     entry = add(work, "work")
     entry.add_argument("folder", type=Path)
+    entry.add_argument("--again", action="store_true", help="improve the page it made")
     entry.add_argument("--outputs", type=Path)
 
     add(look, "look").add_argument("folder", type=Path)

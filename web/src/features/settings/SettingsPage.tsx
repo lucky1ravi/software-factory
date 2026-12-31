@@ -315,7 +315,7 @@ export default function SettingsPage({ section }: { section: string | null }) {
   const settings = useProviders(asked);
   if (!settings.data) return <Loading error={settings.error} />;
   const data = settings.data;
-  const provider = data.providers.find((one) => one.id === (section ?? data.active));
+  const provider = data.providers.find((one) => one.id === section);
   const current = provider?.id ?? MODELS_PAGE;
   const last = provider?.test;
   const waiting = asked !== null && asked.provider === current && !(last && last.conclusion && Date.parse(last.at) >= asked.at - 60_000) && Date.now() - asked.at < WATCH_MS;

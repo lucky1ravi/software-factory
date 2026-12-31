@@ -18,7 +18,7 @@ The factory has its own screens, so you don't need to open GitHub. They show wha
 
 Press **New request** in the app, or open **Issues → New issue → Request**, and write what you want in plain words. The agents report on that issue. Agent 2 asks its questions there too, as many as it needs, each with a suggested answer. For a new product it always settles who uses it and how many, the busiest hour, growth, speed, downtime, data about people, how long that is kept, laws, and devices. Agent 3 then looks for faults in the requirements, and agent 2 corrects them.
 
-If the work has screens, agent 4 builds a clickable prototype with sample data. A program opens it in a real browser, clicks every button and takes pictures, and agent 3 compares it with the requirements. At Gate 1 you see the targets and how each is measured, everything that nobody said, the pictures of all screens, how to open the prototype on your own computer, and what is still open after the second look.
+If the work has screens, agent 4 builds a clickable prototype with hundreds of made-up entries, from ready-made parts such as tables, charts and sign-in pages. A program opens every screen in a real browser and uses it: it signs in, searches, sorts, filters and turns pages. Agent 4 then looks at the pictures and improves its own work. Agent 17 judges every page like a demanding client and sends weak ones back, up to four times, and agent 3 compares the result with the requirements. At Gate 1 you see the targets and how each is measured, everything that nobody said, the pictures of all screens, how to open the prototype on your own computer, and what is still open after the second look.
 
 In the app, **Start the review** takes you through a gate one thing at a time. First you try the prototype. Then come the decisions: agent 3 picks at most eight points that you could regret later, says what follows from each, and offers choices. After them come the numbers, the known faults, and the small rules sorted by theme. There you change only what is wrong. Faults that you knew when you approved the last gate are folded away. The last page shows everything you chose. You can send it back with your changes, approve it, copy it, save it as a file or a PDF, or leave it for later. The later gates have the same review, but no agent picks decisions for them yet.
 
@@ -231,7 +231,7 @@ Every morning the workflow **Watch the apps** checks each app's packages against
 
 ## The rules it keeps
 
-- **Money and time:** a small run gets US$50 and 10 hours, a medium one US$400 and 60 hours, and a large one US$2,500 and 240 hours. All runs together get US$5,000 a day. You get a warning at 80%, and at the limit the run stops.
+- **Money and time:** a small run gets US$150 and 24 hours, a medium one US$600 and 90 hours, and a large one US$2,500 and 240 hours. All runs together get US$5,000 a day. You get a warning at 80%, and at the limit the run stops.
 - **Your Claude plan:** when it's used up, the run waits and goes on by itself soon after the limit resets, day or night. In a public repository a job sleeps until then (`wake.yml`). A timer looks too, but GitHub often runs it hours late, so in a private repository the wait can be longer. `/again` tries sooner.
 - **Tries:** an agent gets three tries. When the same failure comes back, a person decides.
 - **Files:** an agent sees only its own input files, and can hand over only the files on its list.
@@ -258,9 +258,11 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 | `.factory/brands/` | How each app looks: colours, type, page frame and labels. Agent 4 follows it, so that people recognise their app |
 | `.factory/standards.md` | The tools that you normally build with, and your limit for monthly costs. Please check it once |
 | `.factory/prices.yaml` | What cloud services cost in Mumbai. `python3 scripts/update_prices.py` writes it from Amazon's public price list |
+| `.factory/screens.md` | How the screens of every product are built, such as sign-in pages, a first page with figures for the owner, and lists with search and pages. Agents add these without being asked |
+| `src/factory/kit/` | The ready-made parts for prototypes, how to use them, and an example |
 | `.factory/rules/` | How we write code, for each language. Agent 9 follows them |
 | `.factory/severity.md` | How bad a problem of a running app is, and how fast it gets an answer |
-| `roster.yaml` | The 16 agents: model, limits, input files and output files |
+| `roster.yaml` | The 17 agents: model, limits, input files and output files |
 | `skills/<agent>/SKILL.md` | The agent's instructions. This is the text to edit |
 | `agents/` | Made from the two above by `factory workers`. Don't edit these |
 | `permissions/`, `checks/`, `schemas/` | What an agent may do, how code checks its work, and the forms |

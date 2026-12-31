@@ -158,6 +158,16 @@ PAGES = {
     "paths": ["Look: click: Refresh; see: 3 lines"],
     "problems": [],
 }
+DESIGN_REVIEW = """# Review of the design
+
+## Issues
+{issues}
+
+## Marks
+| Screen | Mark | Why |
+| --- | --- | --- |
+{marks}
+"""
 NOTES = """# Notes
 
 ## What I chose
@@ -426,7 +436,9 @@ The call is new, so nothing old uses it.
 """
 # Claude Code leaves these empty files behind on Linux.
 LEFTOVERS = [".env", ".npmrc", "package.json"]
-REVIEWERS = {"spec-critic", "security-reviewer"}
+REVIEWERS = {"spec-critic", "design-reviewer", "security-reviewer"}
+# The same page, as a part that the program joins with the kit.
+PART = "document.body.insertAdjacentHTML('beforeend', {page});\n"
 
 
 def option(name: str) -> str:
@@ -487,6 +499,22 @@ def criticize(issues: list[dict[str, str]], order: str) -> None:
         write("03-spec-review.md", REVIEW.format(issues=text))
 
 
+def judge(issues: list[dict[str, str]]) -> None:
+    """Write what the Design Reviewer's checks expect."""
+    found = "\n".join(
+        f"### {number}. Blocker: {issue['what']}\n- Screen: {issue['where']}\n"
+        f"- Problem: {issue['what']}\n- Fix: Put it in order\n"
+        for number, issue in enumerate(issues, 1)
+    )
+    weak = {issue["where"] for issue in issues}
+    report = json.loads(Path("prototype/pages.json").read_text(encoding="utf-8"))
+    names = [screen["name"] for screen in report["screens"]]
+    marks = "\n".join(f"| {n} | {2 if n in weak else 4} | It shows |" for n in names)
+    write(
+        "04-design-review.md", DESIGN_REVIEW.format(issues=found or "None", marks=marks)
+    )
+
+
 def attack(issues: list[dict[str, str]], severity: str) -> None:
     """Write what the Security Reviewer's checks expect."""
     found = [
@@ -529,7 +557,9 @@ def draw(pages: dict[str, Any]) -> None:
     The tests that need no browser take the report from here. A real one replaces it.
     """
     contents = json.dumps({"screens": SCREENS, "paths": PATHS})
-    write("prototype/index.html", PROTOTYPE.format(contents=contents))
+    page = PROTOTYPE.format(contents=contents)
+    write("prototype/index.html", page)
+    write("prototype/parts/1-list.js", PART.format(page=json.dumps(page)))
     write("prototype/pages.json", json.dumps(PAGES | pages))
     write("04-prototype-notes.md", NOTES)
 
@@ -734,6 +764,8 @@ def main() -> int:
         answer.setdefault("decide", [])
     if agent == "spec-critic" and move.get("writes", True):
         criticize(answer.get("issues", []), option("-p"))
+    if agent == "design-reviewer" and move.get("writes", True):
+        judge(answer.get("issues", []))
     if agent == "security-reviewer" and move.get("writes", True):
         report_on = attack_code if "of the builder" in option("-p") else attack
         report_on(answer.get("issues", []), move.get("severity", "High"))

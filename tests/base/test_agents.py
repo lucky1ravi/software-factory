@@ -39,7 +39,7 @@ def test_the_settings_in_this_repository_are_valid() -> None:
     settings = REPO / ".factory"
     assert load_workflow(FACTORY, settings / "workflow.yaml").approvers
     assert load_apps(FACTORY, settings / "apps.yaml")
-    assert sorted(agent.number for agent in FACTORY.agents.values()) == [*range(1, 17)]
+    assert sorted(agent.number for agent in FACTORY.agents.values()) == [*range(1, 18)]
 
 
 @pytest.mark.parametrize(
@@ -90,7 +90,7 @@ def test_a_built_agent_has_all_its_parts() -> None:
 
 def test_every_test_case_gives_the_agent_what_it_needs() -> None:
     # The program writes these itself, just before the step.
-    made = {"12-facts.md"}
+    made = {"12-facts.md", "prototype/pages.json"}
     missing = []
     for name, spec in FACTORY.agents.items():
         for path in sorted((REPO / "tests" / name).glob("*.yaml")):
@@ -109,9 +109,9 @@ def test_an_agent_may_write_exactly_what_it_hands_over(name: str) -> None:
     allowed = json.loads(text)["permissions"]["allow"]
     may = {rule[len("Edit(./") : -1] for rule in allowed if rule.startswith("Edit(")}
     spec = FACTORY.agents[name]
-    # The browser's pictures come from the program, so the builder writes one page only.
+    # The page and its pictures come from the program, so the builder writes parts only.
     must = {
-        "prototype/index.html" if file == "prototype/**" else file
+        "prototype/parts/**" if file == "prototype/**" else file
         for file in (() if spec.form else spec.hands_over)
     }
     assert may == must

@@ -8,13 +8,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import RUN, Bench
+from conftest import RAVI, RUN, Bench
 
 from factory.agent_tests import load_cases
 from factory.checks import CheckInput, load_checks
 from factory.config import load_factory, load_workflow
 from factory.documents import requirements
 from factory.messages import Messages
+from factory.workbench import improve, looks_again, run_agent
 from factory.written_tests import Bench as Player
 from factory.written_tests import score_written
 
@@ -51,9 +52,10 @@ NOTES = """# Notes
 """
 
 
-def screen(name: str, role: str, *tags: str) -> dict[str, Any]:
+def screen(name: str, role: str, *tags: str, **more: Any) -> dict[str, Any]:
     """One entry of the browser's report."""
-    return {"name": name, "title": name.title(), "role": role, "tags": list(tags)}
+    entry = {"name": name, "title": name.title(), "role": role, "tags": list(tags)}
+    return entry | more
 
 
 PAGES: dict[str, Any] = {
@@ -68,13 +70,19 @@ PAGES: dict[str, Any] = {
 
 
 def findings(
-    folder: Path, status: str = "done", notes: str = NOTES, **pages: Any
+    folder: Path,
+    status: str = "done",
+    notes: str = NOTES,
+    prd: str = PRD,
+    **pages: Any,
 ) -> list[str]:
     """What the checks say about a prototype with this report."""
     (folder / "prototype" / "pictures").mkdir(parents=True)
+    (folder / "prototype" / "parts").mkdir()
+    (folder / "prototype" / "parts" / "1-data.js").touch()
     (folder / "prototype" / "pictures" / "laptop-list.png").touch()
     files = {
-        "02-prd.md": PRD,
+        "02-prd.md": prd,
         "04-prototype-notes.md": notes,
         "prototype/index.html": "<p>Sample data</p>",
         "prototype/pages.json": json.dumps(PAGES | pages),
@@ -124,14 +132,65 @@ def test_each_rule_for_a_prototype(
 def test_everything_is_in_one_file_that_was_opened(tmp_path: Path) -> None:
     findings(tmp_path)
     (tmp_path / "prototype" / "style.css").touch()
-    assert "prototype/style.css must go into" in checked(tmp_path)[0]
+    assert "prototype/style.css isn't used" in checked(tmp_path)[0]
     (tmp_path / "prototype" / "style.css").unlink()
-    (tmp_path / "prototype" / "index.html").write_text("x" * 700_000)
-    assert "Keep it under 600 KB" in checked(tmp_path)[0]
+    (tmp_path / "prototype" / "index.html").write_text("x" * 1_600_000)
+    assert "Keep it under 1500 KB" in checked(tmp_path)[0]
     (tmp_path / "prototype" / "pages.json").unlink()
     assert "No browser has opened" in checked(tmp_path)[1]
     (tmp_path / "prototype" / "index.html").unlink()
     assert checked(tmp_path) == ["fix: prototype/index.html is missing."]
+
+
+def test_parts_are_needed(tmp_path: Path) -> None:
+    findings(tmp_path)
+    (tmp_path / "prototype" / "parts" / "1-data.js").unlink()
+    assert "prototype/parts/ is missing" in checked(tmp_path)[0]
+
+
+MEMBERS = PRD.replace("cancels a class.\n", "signs in, and cancels a class.\n", 1)
+DOOR = screen("door", "Gym member", "standard", door=True)
+PROFILE = screen("me", "Gym member", "standard", parts={"photo": 1})
+SCREENS = [screen("classes", "Gym member", "REQ-1"), screen("list", "Trainer", "REQ-3")]
+
+
+def test_a_product_with_accounts_starts_at_a_sign_in(tmp_path: Path) -> None:
+    assert "no page has `door: true`" in findings(tmp_path / "1", prd=MEMBERS)[0]
+    good = [*SCREENS, DOOR, PROFILE]
+    assert findings(tmp_path / "2", prd=MEMBERS, screens=good) == []
+
+
+def test_whoever_signs_in_has_a_profile_with_a_photo(tmp_path: Path) -> None:
+    found = findings(tmp_path, prd=MEMBERS, screens=[*SCREENS, DOOR])
+    assert len(found) == 1
+    assert '"Gym member" signs in, but has no profile' in found[0]
+    # An app that exists already keeps the account pages that it has.
+    (tmp_path / "brand.md").touch()
+    assert checked(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("parts", "good"),
+    [({"stat": 4, "chart": 1}, True), ({"stat": 4}, False), ({"table": 1}, False)],
+)
+def test_whoever_runs_the_business_gets_figures_and_a_chart(
+    tmp_path: Path, parts: dict[str, int], good: bool
+) -> None:
+    prd = PRD.replace("- Trainer:", "- Gym owner: runs it.\n- Trainer:")
+    first = screen("overview", "Gym owner", "REQ-3", home=True, parts=parts)
+    found = findings(tmp_path, prd=prd, screens=[*SCREENS, first])
+    assert (found == []) is good
+    # An app that exists already keeps the first page that it has.
+    (tmp_path / "brand.md").touch()
+    assert checked(tmp_path) == []
+
+
+def test_what_nobody_could_try_is_said_and_stops_nothing(tmp_path: Path) -> None:
+    found = findings(tmp_path, untried=[f"Page {n}" for n in range(7)])
+    assert found == [
+        "note: There was no time to try everything in the prototype: Page 0; Page 1; "
+        "Page 2; Page 3; Page 4 and 2 more."
+    ]
 
 
 def test_the_gate_shows_the_screens_that_are_still_there(bench: Bench) -> None:
@@ -157,6 +216,7 @@ def test_the_gate_shows_the_screens_that_are_still_there(bench: Bench) -> None:
     assert "laptop-list.png" not in text
     assert "To click through the prototype, open [prototype/index.html]" in text
     assert "pages.json" not in text
+    assert "prototype/parts" not in text
 
 
 def test_the_look_of_the_app_reaches_the_builder(bench: Bench) -> None:
@@ -180,13 +240,115 @@ def test_the_reviewer_knows_whose_work_it_gets(bench: Bench) -> None:
     prompts = [s["prompt"] for s in bench.seen() if s["agent"] == "spec-critic"]
     assert "Review the work of the product-analyst." in prompts[0]
     assert "Review the work of the prototype-builder." in prompts[1]
+    # The Design Reviewer looks at each new version before the Spec Critic does.
+    order = [a.agent for a in bench.state().attempts][3:]
+    assert order == [AGENT_4, "design-reviewer", "spec-critic"] * 2
     assert len(prompts) == 3
     builder = bench.last_seen(AGENT_4)
     assert "- REQ-1: A button is missing" in builder["prompt"]
     assert "04-prototype-review.md" in builder["files"]
 
 
-def test_the_bench_opens_a_prototype_and_lets_agent_3_judge_it(
+def test_a_weak_design_goes_back_and_after_four_rounds_to_a_person(
+    bench: Bench,
+) -> None:
+    issue = {"where": "list", "title": "The list is bare", "what": "Only a bare list"}
+    fix = {"note": {"verdict": "fix", "issues": [issue]}}
+    bench.play({"design-reviewer": [fix] * 9}, type="demo")
+    bench.start()
+    state = bench.go()
+    done = [attempt.agent for attempt in state.attempts]
+    assert done.count(AGENT_4) == done.count("design-reviewer") == 4
+    assert done[-1] == "spec-critic"
+    assert state.waiting is not None
+    assert state.waiting.kind == "gate"
+    assert "Only a bare list" in state.open_points[0]
+    assert "- list: Only a bare list" in bench.last_seen(AGENT_4)["prompt"]
+    assert "04-design-review.md" in bench.last_seen(AGENT_4)["files"]
+
+
+def test_the_builder_gets_the_kit_and_the_standard(bench: Bench) -> None:
+    bench.play({}, type="demo")
+    bench.start()
+    bench.go()
+    given = set(bench.last_seen(AGENT_4)["files"])
+    assert {
+        "screens.md",
+        "kit/guide.md",
+        "kit/kit.js",
+        "kit/example/1-data.js",
+    } <= given
+    others = set(bench.last_seen("design-reviewer")["files"])
+    assert {"screens.md", "prototype/pages.json"} <= others
+    assert not any(name.startswith("kit/") for name in others)
+
+
+def test_a_run_from_before_gets_the_new_steps(bench: Bench) -> None:
+    """A run whose screens nobody has approved yet is brought up to date."""
+    bench.play({}, type="demo")
+    bench.start()
+    state = bench.go()
+    state.route = [step for step in state.route if step.name != "design-reviewer"]
+    state.position -= 1
+    state.attempts = [a for a in state.attempts if a.agent != "design-reviewer"]
+    for attempt in state.attempts:
+        attempt.position -= attempt.position > 4
+    state.limit_usd, state.limit_hours = 50, 10
+    bench.records.save(state)
+    (bench.records.folder(RUN) / "screens.md").unlink()
+    bench.people.send_back(RUN, "gate-1", RAVI, f"{AGENT_4} Think of the owner")
+    state = bench.go()
+    done = [attempt.agent for attempt in state.attempts]
+    assert done[-3:] == [AGENT_4, "design-reviewer", "spec-critic"]
+    assert (state.limit_usd, state.limit_hours) == (600, 90)
+    places = [state.route[attempt.position].name for attempt in state.attempts]
+    assert places == done
+    assert "screens.md" in bench.last_seen(AGENT_4)["files"]
+    assert [step.name for step in state.route].count("design-reviewer") == 1
+
+
+def test_an_agent_sees_its_page_and_works_on_it_again(bench: Bench) -> None:
+    bench.play({AGENT_4: [{}, {"report": {"total_cost_usd": 2.5}}]}, type="demo")
+    bench.start()
+    while bench.state().step.name != AGENT_4:
+        bench.one_step()
+    folder = bench.plan().folder
+    assert folder is not None
+    order = folder.order()
+    first = run_agent(bench.claude, folder)
+    assert looks_again(folder)
+    second = improve(bench.claude, folder)
+    assert second is not None
+    assert second.usd == first.usd + 2.5
+    assert second.turns > first.turns
+    prompt = bench.last_seen(AGENT_4)["prompt"]
+    assert "This is your second look." in prompt
+    # The order of the step is the first one again, with all its limits.
+    assert folder.order() == order
+    limits = [seen["options"] for seen in bench.seen() if seen["agent"] == AGENT_4]
+    spent = [float(one[one.index("--max-budget-usd") + 1]) for one in limits]
+    assert spent[0] == pytest.approx(order.usd * 0.65, abs=0.01)
+    assert spent[1] <= order.usd - first.usd + 0.01
+
+
+def test_a_second_look_that_fails_leaves_the_first_page(bench: Bench) -> None:
+    bench.play({AGENT_4: [{}, {"crash": True}]}, type="demo")
+    bench.start()
+    while bench.state().step.name != AGENT_4:
+        bench.one_step()
+    folder = bench.plan().folder
+    assert folder is not None
+    first = run_agent(bench.claude, folder)
+    page = (folder.work / "prototype" / "parts" / "1-list.js").read_text("utf-8")
+    result = improve(bench.claude, folder)
+    assert result is not None
+    assert result.ok
+    assert result.answer == first.answer
+    assert result.usd > first.usd
+    assert (folder.work / "prototype/parts/1-list.js").read_text("utf-8") == page
+
+
+def test_the_bench_opens_a_prototype_and_lets_the_others_judge_it(
     bench: Bench, tmp_path: Path
 ) -> None:
     cases = load_cases(FACTORY, AGENT_4)
@@ -205,7 +367,7 @@ def test_the_bench_opens_a_prototype_and_lets_agent_3_judge_it(
         report = score_written(cases, played)
         assert report.ready is ready, report.text()
         agents = [attempt["agent"] for attempt in played[case.name]["attempts"]]
-        assert agents == [AGENT_4, "spec-critic"] * 2
+        assert agents == [AGENT_4, "design-reviewer", "spec-critic"] * 2
         assert "data-screen" in played[case.name]["files"]["prototype/index.html"]
         # The run keeps the picture, and the reviewer got it too.
         places = {path.parts[-5] for path in out.rglob("laptop-list.png")}
@@ -224,7 +386,7 @@ Staff can do what was asked.
 """
 
 
-@pytest.mark.parametrize(("name", "count"), [("cases", 5), ("held-back", 3)])
+@pytest.mark.parametrize(("name", "count"), [("cases", 6), ("held-back", 3)])
 def test_the_test_documents_need_screens(name: str, count: int) -> None:
     cases = load_cases(FACTORY, AGENT_4, name).cases
     assert len(cases) == count

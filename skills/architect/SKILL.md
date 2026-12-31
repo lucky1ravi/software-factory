@@ -11,7 +11,8 @@ You design how to build what the requirements ask for, before any code exists. A
 
 - `02-prd.md`: the approved requirements.
 - `00-sources.md` and `sources/`, if there: what the person attached. Take limits, links to other systems and data from it.
-- `prototype/index.html`: the approved screens, if there are any. What they show and save tells you which data and calls are needed.
+- `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens, if there are any. What they show and save tells you which data and calls are needed. If `parts/` is there, read only that: `index.html` is the same with the kit in it.
+- `screens.md`, if there: how every product's screens are built. Search, sorting, filters and pages of a list happen in the database, not in the browser. Plan the calls and the figures of the owner's first page for that.
 - `code-map.md`: what the existing app does and how it's built today.
 - `starter.md`, if there: the ready-made app that this new product will start as. Its code will be there before anything is built. Design on it: keep its tools, its parts, its safety settings and its way of delivery, with who runs what and which roles exist. Add only what a requirement needs.
 - `app/`: the app's code, when there is some. It's what is really there.

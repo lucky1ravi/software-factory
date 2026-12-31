@@ -24,6 +24,7 @@ from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
 from factory.messages import APP_TESTS
 from factory.notes import sort_notes
+from factory.pages import PARTS
 from factory.plain import Why, why
 from factory.routes import RouteStep, folder_of
 from factory.state import RunState, Waiting
@@ -78,6 +79,7 @@ TITLES = {
     "03-spec-review": "Review of the requirements",
     "04-prototype-notes": "Notes on the prototype",
     "04-prototype-review": "Review of the prototype",
+    "04-design-review": "Review of the design",
     "05-architecture": "Architecture",
     "05-data-model": "Data model",
     "05-cost-estimate": "Cost estimate",
@@ -571,7 +573,8 @@ def documents(run: Run) -> list[Document]:
     found = []
     for path in sorted(run.files, key=lambda path: (path != REQUEST_FILE, path)):
         hidden = path == "state.json" or path.startswith(f"{KEPT_WORK}/")
-        if hidden or path.endswith("/pages.json"):
+        # The parts of a prototype are for its builder. People open the page.
+        if hidden or path.endswith("/pages.json") or f"{PARTS}/" in path:
             continue
         app, name = _of_app(path, apps)
         if "screens/" in name:

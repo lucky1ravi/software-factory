@@ -3,13 +3,25 @@
 from __future__ import annotations
 
 import json
+import shutil
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from factory.browser import LAPTOP, look
-from factory.pages import PAGE, PICTURES, PageReport, pictures, read_report
+from factory.browser import LAPTOP, MOST_SCREENS, _browser, _Visit, look
+from factory.pages import (
+    KIT,
+    PAGE,
+    PARTS,
+    PICTURES,
+    PageReport,
+    Screen,
+    join,
+    pictures,
+    read_report,
+)
 
 HEAD = """<!doctype html>
 <meta charset="utf-8">
@@ -167,13 +179,110 @@ def test_the_list_of_screens_must_be_usable(
 
 
 def test_too_many_screens_are_cut(tmp_path: Path) -> None:
-    report = visit(
-        tmp_path, html({f"s-{number}": "<h1>x</h1>" for number in range(21)})
-    )
+    names = [f"s-{number}" for number in range(MOST_SCREENS + 1)]
+    report = visit(tmp_path, html(dict.fromkeys(names, "<h1>x</h1>")))
     assert report.problems == (
-        "21 screens are too many to review. Keep the 20 most important ones.",
+        f"{MOST_SCREENS + 1} screens are too many to look at. At most "
+        f"{MOST_SCREENS} are possible.",
     )
-    assert len(pictures(tmp_path)) == 20 + 5 + 5
+    assert len(pictures(tmp_path)) == MOST_SCREENS * 3 // 2
+
+
+EXAMPLE = sorted(path for path in (KIT / "example").glob("*") if path.is_file())
+LIST = """<nav data-frame><button data-part="account" aria-haspopup="menu"
+  onclick="this.after('Sign out')">Maya</button><button>Sign out</button></nav>
+<div data-part="table" data-total="12" aria-label="People">
+<table><tbody>{rows}</tbody></table></div>"""
+
+
+def test_the_example_of_the_kit_has_no_problems(tmp_path: Path) -> None:
+    """Agent 4 learns from it, so it has to pass everything that agent 4 must pass."""
+    parts = tmp_path / PARTS
+    parts.mkdir(parents=True)
+    for path in EXAMPLE:
+        shutil.copy(path, parts)
+    join(tmp_path)
+    report = look(tmp_path)
+    assert report is not None
+    assert report.problems == ()
+    assert report.untried == ()
+    roles = {screen.role for screen in report.screens if screen.door}
+    assert roles == {"Customer", "Workshop owner"}
+    first = next(s for s in report.screens if s.home and s.role == "Workshop owner")
+    assert first.parts["stat"] >= 3
+    assert first.parts["chart"] >= 1
+
+
+def test_the_menu_folds_news_stand_apart_and_a_photo_can_change(tmp_path: Path) -> None:
+    """What a person who looked at a prototype missed in the parts of the kit."""
+    (tmp_path / PARTS).mkdir(parents=True)
+    for path in EXAMPLE:
+        shutil.copy(path, tmp_path / PARTS)
+    join(tmp_path)
+    address = (tmp_path / PAGE).as_uri()
+    picture = tmp_path / "me.png"
+    with _browser() as browser:
+        page = browser.new_page(viewport={"width": 1366, "height": 860})
+        page.goto(f"{address}#my-settings")
+        side = page.locator(".k-side")
+        wide = side.evaluate("(e) => e.offsetWidth")
+        page.get_by_role("button", name="Hide the menu").click()
+        page.wait_for_function("document.querySelector('.k-side').offsetWidth < 80")
+        page.keyboard.press("Control+b")
+        page.wait_for_function(
+            f"document.querySelector('.k-side').offsetWidth == {wide}"
+        )
+
+        bell = page.locator("[data-id=news]")
+        assert bell.locator("em").inner_text() == "2"
+        bell.click()
+        panel = page.locator(".k-news")
+        headings = panel.locator("h3").all_inner_texts()
+        assert [text.split() for text in headings] == [["New", "2"], ["Earlier"]]
+        panel.locator(".k-one.new").first.click()
+        assert "my-repair" in page.url
+        assert bell.locator("em").inner_text() == "1"
+        bell.click()
+        panel.get_by_text("Mark all as read").click()
+        assert panel.locator(".new").count() == 0
+
+        page.goto(f"{address}#my-settings")
+        page.locator(".k-me").screenshot(path=picture)
+        upload, photo = page.locator("input[type=file]"), page.locator(".k-me img")
+        upload.set_input_files(picture)
+        page.wait_for_selector('.k-me img[src^="data:image/jpeg"]')
+        upload.set_input_files(tmp_path / PAGE)
+        assert "isn't a picture" in page.locator(".k-toasts").inner_text()
+        page.get_by_role("button", name="Remove", exact=True).click()
+        assert photo.count() == 0
+        assert page.locator(".k-me .k-face").inner_text() == "GH"
+
+
+def test_a_list_behind_an_open_dialog_stops_nothing(tmp_path: Path) -> None:
+    """A state of a page may open with a dialog over a list that has views."""
+    (tmp_path / PARTS).mkdir(parents=True)
+    for path in EXAMPLE:
+        shutil.copy(path, tmp_path / PARTS)
+    join(tmp_path)
+    screen = Screen("repairs-new", "Repairs: a new one", "Workshop owner")
+    with _browser() as browser:
+        source = (tmp_path / PAGE).read_text(encoding="utf-8")
+        state = '"repairs-new": { title: "New one", of: "repairs", opens: ["repair"] },'
+        source = source.replace("  pages: {", f"  pages: {{ {state}", 1)
+        visit = _Visit(browser, source, tmp_path)
+        with visit._page(LAPTOP) as page:
+            visit._use_lists(page, screen)
+            assert page.locator(".k-panel").count() == 1
+            assert visit.notes.problems == []
+            visit._use_lists(page, replace(screen, name="repairs"))
+            assert visit.notes.problems == []
+
+
+def test_a_poor_list_and_sign_out_in_the_menu_are_noted(tmp_path: Path) -> None:
+    rows = "".join(f"<tr><td>{n}</td></tr>" for n in range(12))
+    found = "\n".join(visit(tmp_path, html({"list": LIST.format(rows=rows)})).problems)
+    assert "Sign out" in found
+    assert 'the list "People": it has only 12 entries' in found
 
 
 def test_an_open_dialog_may_cover_the_screen(tmp_path: Path) -> None:
@@ -194,11 +303,17 @@ def test_a_path_finds_the_visible_field_with_this_label(tmp_path: Path) -> None:
 <form aria-label="Choose a new password" onsubmit="return false">
 <label>Old password <input></label><label>Password <input id="right"></label>
 <label>City <select><option>Leeds</option><option>York</option></select></label>
-<button onclick="this.after(document.getElementById('right').value)">Save</button>
-</form>"""
+<button type="button" onclick="this.after(document.getElementById('right').value)">
+Save</button></form>"""
     steps = ["type: Password = Maple-7", "choose: cit = York"]
     page = html({"new": body}, [*steps, "click: Save", "see: Maple-7"])
     assert visit(tmp_path, page).problems == ()
+
+
+def test_a_form_that_the_preview_would_stop_is_noted(tmp_path: Path) -> None:
+    form = "<form onsubmit='this.after(1); return false'><button>Send</button></form>"
+    problems = visit(tmp_path, html({"new": form})).problems
+    assert "it sends a form, which the preview stops" in "\n".join(problems)
 
 
 def test_every_visible_reaction_counts(tmp_path: Path) -> None:

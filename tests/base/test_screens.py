@@ -175,7 +175,7 @@ def test_the_pictures_reach_the_person_and_a_fault_goes_to_the_builder(
     kept = [name for a in state.attempts for name in a.files if name.endswith(".png")]
     assert "screens/desktop.png" in kept
     # The next agent is not given the pictures of the work it checks.
-    assert not [f for f in bench.last_seen("verifier")["files"] if "screens" in f]
+    assert not [f for f in bench.last_seen("verifier")["files"] if "screens/" in f]
 
 
 def test_the_tour_of_an_app_runs_after_its_build(

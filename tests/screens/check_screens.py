@@ -46,6 +46,7 @@ SCREENS = (
     "alerts",
     "factory",
     "settings",
+    "settings/anthropic",
 )
 # The longest made-up document. Its lines have to fill the page.
 LONG = "run/0018-a-to-do-list-for-the-team/file/02-prd.md"

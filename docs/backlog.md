@@ -19,11 +19,27 @@ Last updated: 30 December 2026.
 
 ## Decided
 
+30 December 2026:
+
+- The enterprise plan, gate by gate (`enterprise-delivery-plan.md`), with two new agents: one
+  judges the design, one the code. Once steps 7 and 10 work, tasks without risk are merged without you.
+  Sign-in, payments and personal data always come to you. Request 254 is built after step 10.
+- All plans are one now, with 15 steps done one after the other.
+- The plan of step 3, the prototype's screens in finished apps, with errors and special cases, and
+  without changing existing apps unasked. It starts when better prototypes are merged.
+- The plan of step 4, the product standard: what every good product has, without extras slipping in.
+- Agents add the standard parts of a screen without asking, as in `.factory/screens.md`. Anything
+  new that costs money, collects more personal data or sends messages is still asked.
+- Right after the better prototypes, finished apps get the same parts, before request 254 is
+  built. That needs a plan of its own.
+- The browser journeys (step 7 of `docs/enterprise-delivery-plan.md`) wait for their turn. The plan
+  is shown to you once more before they start.
+
 29 December 2026:
 
 - The analyst has no limit on the number of questions. It asks everything that helps to settle
   a decision.
-- A run may use 10 times as much as before: US$50 and 10 hours (small), US$400 and 60 hours
+- A run may use much more than before: US$150 and 24 hours (small), US$600 and 90 hours
   (medium), US$2,500 and 240 hours (large), and US$5,000 a day for all runs. Cost is looked at
   later. **With a paid API key instead of a Claude plan, this is real money:** lower the numbers
   in `.factory/workflow.yaml` before you switch.
@@ -239,6 +255,41 @@ Still weak:
   one-time passwords never appear in the delivery log.
 - The checks refuse words such as "several" in a requirement, which often costs a second try.
 
+## Better prototypes: built on 30 December, not merged yet
+
+You refused the prototype of request 254: a table of totals for the owner, lists without search or
+pages, "Sign out" as a menu item, no sign-in for users, shared tasks mixed with one's own. Now:
+
+- `.factory/screens.md` says how the screens of every product are built.
+- The Prototype Builder works with ready-made parts and hundreds of made-up entries, on a stronger
+  model, and sees and improves its own screens before anybody else does.
+- A program uses every page: it signs in, searches, sorts, filters and turns pages.
+- A new agent, the Design Reviewer, gives each page a mark and sends weak ones back.
+- A run that still waits at Gate 1 gets all this when its prototype is built again.
+
+You looked at the new to-do prototype on 31 December: "its good enough now".
+
+Checked with the real Claude, on requests made up for tests:
+
+- To-do list (80 pages) and ratings for an app that exists (79 pages): about 1.5 hours and US$48
+  each. A letting agency's website, a new product (40 pages): 50 minutes and US$19, after the last
+  corrections. I looked at a picture of every laptop page of all three.
+- The Spec Critic found 14 of 14 planted faults in requirements and 8 of 8 in prototypes, and
+  reported nothing wrongly.
+- The Product Analyst found 94% of the points and invented nothing. The first try counted 8 of the
+  standard parts as invented, because the test's judge did not know that you want them. The judge
+  was corrected and the whole test done again.
+
+Known weak points:
+
+- The to-do prototype says that a renewal is cancelled although there is no internet. The agent now
+  has a rule about this. The letting website, built after it, refuses such actions and says so.
+- The to-do prototype rearranged the bell, a ready-made part. For new products this is now
+  forbidden. The letting website left the bell alone, but still rearranged its tables on a phone, so
+  the finished product may look a little different there.
+- Nobody has tried a prototype on a real phone, only at the size of one.
+- Request 254 itself has not been built again. That starts when you send it back at Gate 1.
+
 ## A gate is reviewed one thing at a time: built on 29 December
 
 A real Gate 1 (request 254) listed 9 targets, 55 assumptions and 6 faults. Nobody can review that.
@@ -441,5 +492,6 @@ Most useful first.
 - A request index on the server. The server holds every run in memory and lists the whole
   records branch on each look, which tens of thousands of runs would outgrow.
 - One search across everything. Each list has its own search only.
-- Enterprise delivery, five steps: `enterprise-delivery-plan.md`. Step 1 is built. Next is step 2,
-  a browser journey for every requirement.
+- Enterprise products, gate by gate: `enterprise-delivery-plan.md`, rewritten and
+  approved on 30 December. Step 1 is built and step 2 is in test. Then comes step 3, the same screens
+  in finished products.

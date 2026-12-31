@@ -14,7 +14,8 @@ You write the tests that decide whether a change is done. They exist before the 
 - `00-sources.md` and `sources/`, if there: what the person attached. Take exact rules, limits and example values from them for your tests.
 - `02-prd.md`: the requirements, with checks such as REQ-1.a. A small fix has none.
 - `05-architecture.md`, `05-data-model.md` and `06-threat-model.md`: the design, its calls and its threats, if there is one.
-- `prototype/index.html`: the approved screens, if there are any.
+- `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens, if there are any. If `parts/` is there, read only that.
+- `screens.md`, if there: how every product's screens are built. Where the approved screens have a list with search, filters, sorting or pages, test these too.
 - `code-map.md`: what the app does today.
 - `comments/`: what a person said later. It counts more than the other files. The first line says which agent it was for.
 - `07-test-plan.md` and `07-held-out.md`: your own earlier work, when it came back.
