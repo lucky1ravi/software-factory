@@ -18,6 +18,7 @@ export interface Field {
   /** May stay empty. */
   free?: boolean;
   options?: [value: string, title: string][];
+  /** So many characters at most. Otherwise 200, and without a limit in a "long" one. */
   most?: number;
   /** Why it can't be changed, or nothing. */
   locked?: string;
@@ -39,13 +40,65 @@ interface Props {
   /**
    * When somebody else changed the same thing meanwhile: what the server has now, by the
    * names of the fields. Called with "mine", the next try overwrites it, because the person
-   * has seen it and wants that.
+   * has seen it and wants that. Needed for everything that has a version.
    */
   onMine?: (current: unknown) => void;
 }
 
+const LONGEST = 200;
+
+/** As it stands in a field. The server's `null` is an empty one. */
+const typed = (value: unknown) => String(value ?? "");
+/** The server leaves out spaces at the end, and nobody means anything by them. */
+const same = (one: unknown, other: unknown) => typed(one).trim() === typed(other).trim();
+
 const named = (field: Field, value: string) =>
   field.options?.find(([option]) => option === value)?.[1] ?? (value || "empty");
+
+/** What is wrong with an entry, before the server sees it. */
+function fault(field: Field, value: string, form: HTMLFormElement | null): string | undefined {
+  const input = form?.elements.namedItem(field.name);
+  // The browser gives no value for "12 kg" as a number, or for a date without its year.
+  if (input instanceof HTMLInputElement && input.validity.badInput) {
+    return field.type === "date" ? "Write the whole date." : "Write a number, such as 1200.";
+  }
+  if (!value.trim()) {
+    return field.free ? undefined : `${field.title} is missing.`;
+  }
+  const most = field.most ?? (field.type === "long" ? Infinity : LONGEST);
+  // Not cut by the browser: whoever pastes a long text would never know.
+  return value.length > most
+    ? `Use at most ${most.toLocaleString()} characters. These are ${value.length.toLocaleString()}.`
+    : field.check?.(value);
+}
+
+/**
+ * While something is typed, "Back" asks instead of leaving the page. For that, the page stands
+ * in the browser's history twice. It stays there twice, so one "Back" later does nothing:
+ * taking it out again could undo a step to another page.
+ */
+function useBack(isHeld: boolean, onBack: () => void) {
+  const ask = useRef(onBack);
+  ask.current = onBack;
+  useEffect(() => {
+    if (!isHeld) {
+      return undefined;
+    }
+    const twice = () => {
+      const state = window.history.state as { twice?: boolean } | null;
+      if (!state?.twice) {
+        window.history.pushState({ ...state, twice: true }, "");
+      }
+    };
+    const back = () => {
+      twice();
+      ask.current();
+    };
+    twice();
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [isHeld]);
+}
 
 /**
  * A form at the side of the page. Typed text is never lost without a question, a double click
@@ -65,6 +118,8 @@ export function FormPanel(props: Props) {
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
   const form = useRef<HTMLFormElement>(null);
+  /** Where the person was typing when the question came. */
+  const place = useRef<HTMLElement>(null);
   const id = useId();
   const changed = fields.some((f) => values[f.name] !== first[f.name]);
 
@@ -82,21 +137,27 @@ export function FormPanel(props: Props) {
     form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [tries]);
 
-  const leave = () => {
-    if (busy) {
+  const ask = () => {
+    if (running.current || asked) {
       return;
     }
-    if (changed && !asked) {
-      setAsked(true);
-    } else {
+    const now = document.activeElement;
+    place.current = now instanceof HTMLElement && form.current?.contains(now) ? now : null;
+    setAsked(true);
+  };
+  useBack(changed, ask);
+  // Only "Leave" throws typed text away, so a double click or Escape held down can't.
+  const leave = () => {
+    if (changed) {
+      ask();
+    } else if (!busy) {
       onClose();
     }
   };
   const check = () => {
     const found: Values = {};
     for (const field of fields.filter((f) => !f.locked)) {
-      const value = values[field.name] ?? "";
-      const why = value.trim() ? field.check?.(value) : field.free ? undefined : `${field.title} is missing.`;
+      const why = fault(field, values[field.name] ?? "", form.current);
       if (why) {
         found[field.name] = why;
       }
@@ -119,6 +180,12 @@ export function FormPanel(props: Props) {
       await onSave(values);
       onDone();
     } catch (error) {
+      const now = (error as Refusal).current as Record<string, unknown> | undefined;
+      // The try before did arrive, only its answer didn't: everything is as it was typed.
+      if (now && fields.every((f) => f.name in now && same(now[f.name], values[f.name]))) {
+        onDone();
+        return;
+      }
       const told = (error as Refusal).fields ?? {};
       const here = Object.fromEntries(Object.entries(told).filter(([n]) => fields.some((f) => f.name === n)));
       setWrong(here);
@@ -130,13 +197,20 @@ export function FormPanel(props: Props) {
       setBusy(false);
     }
   };
-  const current = problem?.current as Values | undefined;
+  const current = onMine && (problem?.current as Record<string, unknown> | undefined);
+  const theirs = fields.filter((f) => current && f.name in current);
   const foot = asked ? (
     <>
       <span role="alert" style={{ flex: 1, alignSelf: "center" }}>
         Leave without saving?
       </span>
-      <Action onClick={() => setAsked(false)} autoFocus>
+      <Action
+        onClick={() => {
+          setAsked(false);
+          place.current?.focus();
+        }}
+        autoFocus
+      >
         Keep editing
       </Action>
       <Action look="danger" onClick={onClose}>
@@ -157,16 +231,15 @@ export function FormPanel(props: Props) {
     <Over panel title={title} text={text} onClose={leave} foot={foot}>
       <form ref={form} id={id} className="k-form" onSubmit={(event) => void submit(event)} noValidate>
         {problem && !current && <Note tone="bad">{problem.message}</Note>}
-        {current && onMine && (
+        {current && (
           <Changed
             message={problem?.message ?? ""}
-            lines={fields
-              .filter((f) => current[f.name] !== undefined && current[f.name] !== values[f.name])
-              .map((f) => `${f.title}: ${named(f, String(current[f.name]))}`)}
+            lines={theirs
+              .filter((f) => !same(current[f.name], values[f.name]))
+              .map((f) => `${f.title}: ${named(f, typed(current[f.name]))}`)}
             onTheirs={() => {
               onMine(current);
-              const theirs = fields.filter((f) => current[f.name] !== undefined);
-              setValues({ ...values, ...Object.fromEntries(theirs.map((f) => [f.name, String(current[f.name])])) });
+              setValues({ ...values, ...Object.fromEntries(theirs.map((f) => [f.name, typed(current[f.name])])) });
               setProblem(null);
             }}
             onMine={() => {
@@ -183,6 +256,10 @@ export function FormPanel(props: Props) {
             value={values[field.name] ?? ""}
             wrong={wrong[field.name] || undefined}
             onChange={(value) => {
+              // What is typed now wouldn't be saved any more, so it isn't taken.
+              if (running.current) {
+                return;
+              }
               setValues({ ...values, [field.name]: value });
               setWrong({ ...wrong, [field.name]: "" });
               setAsked(false);
@@ -265,13 +342,14 @@ function One({ id, field, value, wrong, onChange }: OneProps) {
           ))}
         </select>
       ) : field.type === "long" ? (
-        <textarea {...usual} maxLength={field.most} />
+        <textarea {...usual} />
       ) : (
         <input
           {...usual}
           className="k-in-text"
           type={field.type ?? "text"}
-          maxLength={field.most ?? 200}
+          // Scrolling on over a number that was just typed would change it.
+          onWheel={field.type === "number" ? (event) => event.currentTarget.blur() : undefined}
           autoComplete={field.autoComplete ?? "off"}
         />
       )}

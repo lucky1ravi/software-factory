@@ -1,7 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { newQueries } from "../../api/queries";
 import { SignInPage } from "./SignInPage";
 
 const PASSWORD_ONLY = { passwordReset: false, companySignIn: false, next: null };
@@ -23,8 +24,8 @@ function serverOffering(offered: object, ...answers: [number, unknown][]) {
 
 function show(onDone: () => void = () => {}) {
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <SignInPage onDone={onDone} />
+    <QueryClientProvider client={newQueries()}>
+      <SignInPage onDone={onDone} onCodes={() => undefined} />
     </QueryClientProvider>,
   );
   return userEvent.setup();
@@ -85,6 +86,28 @@ describe("signing in", () => {
     await user.type(screen.getByLabelText("Email"), "asha@example.com");
     await user.click(screen.getByRole("button", { name: "Send the link" }));
     expect((await screen.findByRole("status")).textContent).toContain("a link is on its way");
+  });
+
+  it("leads back to the password when the code was asked for too long ago", async () => {
+    server([200, { next: "CODE" }], [401, { detail: "Sign in with your password again." }]);
+    const user = await signIn();
+    await user.type(await screen.findByLabelText("Six-digit code from your app"), "123456{Enter}");
+    await screen.findByText("Sign in with your password again.");
+    await user.click(screen.getByRole("button", { name: "Start again" }));
+    screen.getByLabelText("Password");
+  });
+
+  it("says when it doesn't know which ways in there are", async () => {
+    let works = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(works ? JSON.stringify({ ...PASSWORD_ONLY, companySignIn: true }) : "", { status: works ? 200 : 404 }))),
+    );
+    const user = show();
+    await screen.findByRole("alert");
+    works = true;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("link", { name: "Sign in with your company account" });
   });
 
   it("goes on with the code after the company sign-in", async () => {

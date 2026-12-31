@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { IconName } from "./icons";
-import { useKit } from "./Kit";
+import { useEscape, useKit } from "./Kit";
 import { Icon } from "./parts";
 
 export interface Item {
@@ -63,10 +63,10 @@ export function Menu({ label, className = "k-round", children, head, items, body
     setPlace(null);
     button.current?.focus();
   };
+  useEscape(list, !!place, close);
   const keys = (event: KeyboardEvent) => {
-    if (event.key === "Escape" || event.key === "Tab") {
+    if (event.key === "Tab") {
       event.preventDefault();
-      event.stopPropagation();
       close();
     }
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -95,7 +95,15 @@ export function Menu({ label, className = "k-round", children, head, items, body
         createPortal(
           <>
             <div style={{ position: "absolute", inset: 0 }} onClick={close} />
-            <div ref={list} className={`k-menu ${look}`} role={body ? "dialog" : "menu"} aria-label={label} style={place} onKeyDown={keys}>
+            <div
+              ref={list}
+              className={`k-menu ${look}`}
+              role={body ? "dialog" : "menu"}
+              aria-label={label}
+              tabIndex={-1}
+              style={place}
+              onKeyDown={keys}
+            >
               {head}
               {body?.(close)}
               {items.map((item, n) =>

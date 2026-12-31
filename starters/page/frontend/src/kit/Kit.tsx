@@ -127,10 +127,61 @@ export function Kit({ children }: { children: ReactNode }) {
   );
 }
 
-/** While a box lies over the page, the keyboard starts in it. Afterwards it goes back to where it was. */
-export function useCover(box: RefObject<HTMLElement | null>, first: string): HTMLElement | null {
-  const { layer, cover } = useKit();
+/** What lies over the page, the last one on top. */
+const opened: symbol[] = [];
+
+/**
+ * Escape closes what is on top, wherever the keyboard is. After a click on a button that is
+ * gone now or switched off, it is nowhere: then the next key starts in the box again.
+ */
+export function useEscape(box: RefObject<HTMLElement | null>, isOpen: boolean, onClose: () => void) {
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+    const me = Symbol("open");
+    opened.push(me);
+    const press = (event: KeyboardEvent) => {
+      // While somebody writes a word in another script, Escape belongs to that.
+      if (opened.at(-1) !== me || event.defaultPrevented || event.isComposing) {
+        return;
+      }
+      // Under something that covers the whole app, such as a page to sign in.
+      if (box.current?.closest("[inert]")) {
+        return;
+      }
+      if (event.key === "Escape") {
+        close.current();
+      } else if (document.activeElement === document.body) {
+        box.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", press);
+    return () => {
+      opened.splice(opened.indexOf(me), 1);
+      document.removeEventListener("keydown", press);
+    };
+  }, [isOpen, box]);
+}
+
+/**
+ * While a box lies over the page, the keyboard starts in it, and Escape closes it. Afterwards
+ * the keyboard goes back to where it was. Give the box a tabIndex of -1.
+ */
+export function useCover(
+  box: RefObject<HTMLElement | null>,
+  first: string,
+  onClose: () => void,
+): HTMLElement | null {
+  const { layer, cover } = useKit();
+  useEscape(box, !!layer, onClose);
+  useEffect(() => {
+    // A page that starts with an open box has the layer a moment later.
+    if (!layer) {
+      return undefined;
+    }
     const before = document.activeElement;
     const uncover = cover();
     (box.current?.querySelector<HTMLElement>(first) ?? box.current)?.focus();
@@ -143,7 +194,7 @@ export function useCover(box: RefObject<HTMLElement | null>, first: string): HTM
         }
       });
     };
-  }, [cover, box, first]);
+  }, [layer, cover, box, first]);
   return layer;
 }
 
@@ -157,12 +208,12 @@ interface OverProps {
   foot: ReactNode;
 }
 
+const FIRST_FIELD = ["input", "select", "textarea"].map((field) => `.k-body ${field}:enabled`).join();
+
 /** Something that opens over the page. Escape closes it, and the keyboard goes back to where it was. */
 export function Over({ title, text, panel, onClose, children, foot }: OverProps) {
   const box = useRef<HTMLDivElement>(null);
-  const layer = useCover(box, ".k-body input, .k-body select, .k-body textarea");
-  const close = useRef(onClose);
-  close.current = onClose;
+  const layer = useCover(box, FIRST_FIELD, onClose);
   if (!layer) {
     return null;
   }
@@ -176,12 +227,6 @@ export function Over({ title, text, panel, onClose, children, foot }: OverProps)
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            close.current();
-          }
-        }}
       >
         <header>
           <div>

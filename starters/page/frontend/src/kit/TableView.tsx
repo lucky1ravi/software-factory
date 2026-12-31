@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { IconName } from "./icons";
 import { Menu, type Item } from "./Menu";
-import { Action, Empty, Icon, Note, type Tone } from "./parts";
+import { Action, Empty, Icon, Note, Waiting, type Tone } from "./parts";
 
 export interface Column<T> {
   title: string;
@@ -152,7 +152,8 @@ export function TableView<T extends { id: string | number }>(props: Props<T>) {
               onClick={() => choose({ view: one.value })}
             >
               {one.title}
-              <i className={one.tone}>{(data?.counts[one.value] ?? 0).toLocaleString()}</i>
+              {/* Before the list is there, nobody knows the number, and a 0 would say "none". */}
+              {data && <i className={one.tone}>{(data.counts[one.value] ?? 0).toLocaleString()}</i>}
             </button>
           ))}
         </nav>
@@ -209,9 +210,9 @@ export function TableView<T extends { id: string | number }>(props: Props<T>) {
         </div>
       )}
       {!data && !error && (
-        <p role="status" className="k-quiet" style={{ padding: 40, textAlign: "center" }}>
-          Loading…
-        </p>
+        <div style={{ padding: 40, textAlign: "center" }}>
+          <Waiting />
+        </div>
       )}
       {data && data.rows.length === 0 && (narrowed || data.total > 0) && (
         <Empty icon="search" title="Nothing found" text="No entry fits this search and these filters.">

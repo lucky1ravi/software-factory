@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { ApiError } from "../api/client";
 import { Card } from "./Card";
-import { Action, Empty, Head, Note } from "./parts";
+import { Action, Empty, Head, Note, Waiting } from "./parts";
 
 /** What `useQuery` gives. */
 interface From<T> {
@@ -43,9 +43,7 @@ export function Loaded<T>({ from, title, wide, children }: Props<T>) {
       {error.message}
     </Note>
   ) : (
-    <p role="status" className="k-quiet">
-      Loading…
-    </p>
+    <Waiting />
   );
   return title ? (
     <Card title={title} wide={wide}>

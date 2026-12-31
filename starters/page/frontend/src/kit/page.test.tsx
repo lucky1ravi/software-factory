@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Frame } from "./Frame";
@@ -7,6 +7,7 @@ import { Kit, useKit } from "./Kit";
 import { Menu } from "./Menu";
 import { Badge, Head } from "./parts";
 import { cut, ListTable, type ListColumn } from "./ListTable";
+import { usePlace } from "./place";
 
 interface Task {
   id: number;
@@ -72,6 +73,39 @@ describe("a list in the browser", () => {
   });
 });
 
+it("comes back from one entry to the same list, and from the menu to a fresh one", async () => {
+  function Page() {
+    const place = usePlace();
+    return place === "/" ? (
+      <ListTable {...HOW} label="Tasks" find="Search tasks" sort={{ by: "Task" }} name={(t) => t.title} empty={{ title: "None" }} />
+    ) : (
+      <a href="#/">Tasks</a>
+    );
+  }
+  window.location.hash = "#/";
+  const page = render(<Page />, { wrapper: Kit });
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /Done/ }));
+  await user.type(screen.getByRole("searchbox"), "asha");
+  await screen.findByRole("button", { name: "Clear all" });
+  await user.click(screen.getByRole("button", { name: "Page 2" }));
+  act(() => void (window.location.hash = "#/tasks/8"));
+  await screen.findByRole("link", { name: "Tasks" });
+  act(() => window.history.back());
+  const field = await screen.findByRole<HTMLInputElement>("searchbox");
+  expect(field.value).toBe("asha");
+  screen.getByText("26–50");
+  screen.getByRole("button", { name: /Done/, pressed: true });
+  // Also after a reload.
+  page.unmount();
+  render(<Page />, { wrapper: Kit });
+  screen.getByText("26–50");
+  act(() => void (window.location.hash = "#/tasks/8"));
+  await user.click(await screen.findByRole("link", { name: "Tasks" }));
+  await waitFor(() => expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe(""));
+  screen.getByText("1–25");
+});
+
 describe("what stays in the browser", () => {
   const isList = (found: unknown): found is string[] =>
     Array.isArray(found) && found.every((one) => typeof one === "string");
@@ -89,6 +123,15 @@ describe("what stays in the browser", () => {
     localStorage.setItem("tasks", '["From the other tab"]');
     act(() => result.current.change((now) => [...now, "Mine"]));
     expect(result.current.value).toEqual(["From the other tab", "Mine"]);
+  });
+
+  it("is the same everywhere on the page, also when 'Undo' comes after its page was closed", () => {
+    const closed = kept();
+    closed.unmount();
+    const here = kept();
+    const there = kept();
+    act(() => closed.result.current.change((now) => [...now, "Milk"]));
+    expect([here.result.current.value, there.result.current.value]).toEqual([["Milk"], ["Milk"]]);
   });
 
   it("follows a change in another tab", () => {
@@ -144,6 +187,8 @@ describe("what stays in the browser", () => {
     act(() => result.current.change((now) => [...now, "Two"]));
     expect(result.current.value).toEqual(["One", "Two"]);
     expect(result.current.problem).toContain("gone when you close it");
+    // Another page has them too, until everything is closed.
+    expect(kept().result.current.value).toEqual(["One", "Two"]);
   });
 });
 

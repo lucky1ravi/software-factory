@@ -10,6 +10,9 @@ export function moment(when: string): string {
   return new Date(when).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** The start of that day, here. */
+const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+
 /** How long ago, in words. After a week the date says more. */
 export function ago(when: string, now = Date.now()): string {
   // The clock of a computer may be behind the server's: nothing happened in the future.
@@ -24,7 +27,8 @@ export function ago(when: string, now = Date.now()): string {
     return near.format(-Math.floor(seconds / HOUR), "hour");
   }
   if (seconds < WEEK) {
-    return near.format(-Math.floor(seconds / DAY), "day");
+    // By the calendar: on Wednesday morning, Monday evening isn't "yesterday".
+    return near.format(-Math.round((midnight(now) - midnight(Date.parse(when))) / 1000 / DAY), "day");
   }
   return new Date(when).toLocaleDateString(undefined, { dateStyle: "medium" });
 }

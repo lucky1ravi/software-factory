@@ -1,7 +1,12 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { HashRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
+import { newQueries } from "../api/queries";
+import { DataTable } from "./DataTable";
+import { Kit } from "./Kit";
 import { Loaded, OnePage } from "./Loaded";
 import { Head } from "./parts";
 
@@ -56,4 +61,40 @@ it("gives a part with a box of its own the same box while it's loading", () => {
     </Loaded>,
   );
   expect(screen.getByRole("region", { name: "Repairs each month" }).className).toContain("w8");
+});
+
+it("never shows the entries of one thing at another", async () => {
+  const history = (id: number) => (
+    <DataTable<{ id: string }>
+      label="Who had it"
+      queryKey="loans"
+      path={`/api/equipment/${id}/history`}
+      columns={[{ title: "Person", show: (row) => row.id }]}
+      views={[{ title: "Late", value: "late" }]}
+      find="Search"
+      sort={{ by: "SINCE" }}
+      name={(row) => row.id}
+      empty={{ title: "Nobody" }}
+    />
+  );
+  const seven = { rows: [{ id: "Asha had item 7" }], found: 1, total: 1, page: 1, size: 25, counts: { late: 1 } };
+  const server = (path: string) =>
+    Promise.resolve(path.includes("/7/") ? new Response(JSON.stringify(seven)) : new Response("", { status: 403 }));
+  vi.stubGlobal("fetch", vi.fn(server));
+  const queries = newQueries();
+  const all = (id: number) => (
+    <QueryClientProvider client={queries}>
+      <Kit>
+        <HashRouter>{history(id)}</HashRouter>
+      </Kit>
+    </QueryClientProvider>
+  );
+  const { rerender } = render(all(7));
+  await screen.findByText("Asha had item 7");
+  screen.getByRole("button", { name: "Late1" });
+  rerender(all(8));
+  await screen.findByText("This list can't be shown right now");
+  expect(screen.queryByText("Asha had item 7")).toBeNull();
+  // Nobody knows how many are late, so there is no "0" either.
+  screen.getByRole("button", { name: "Late" });
 });

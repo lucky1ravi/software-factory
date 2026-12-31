@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TableView, USUAL_SIZE, type Chosen, type Column, type Look, type Part } from "./TableView";
 
 type Value = string | number;
@@ -60,18 +60,31 @@ export function cut<T>(props: Pick<Props<T>, "rows" | "columns" | "views" | "fil
   };
 }
 
-/** A list whose entries are all in this browser. It looks and works like the list of a product with a server. */
+/**
+ * A list whose entries are all in this browser. It looks and works like the list of a product
+ * with a server. What somebody chose stays with this step of the browser's history, so that
+ * "Back" and a reload lead to the same list. The menu leads to a fresh one.
+ */
 export function ListTable<T extends { id: string | number }>(props: Props<T>) {
   const { rows, columns, views, filters, words, sort, ...look } = props;
-  const [chosen, setChosen] = useState<Chosen>({
-    search: "",
-    view: views?.[0]?.value,
-    filters: {},
-    sort: sort.by,
-    down: !!sort.down,
-    page: 1,
-    size: USUAL_SIZE,
+  const name = `list ${look.label}`;
+  const [chosen, setChosen] = useState<Chosen>(() => {
+    const before = window.history.state as Record<string, Chosen> | null;
+    return (
+      before?.[name] ?? {
+        search: "",
+        view: views?.[0]?.value,
+        filters: {},
+        sort: sort.by,
+        down: !!sort.down,
+        page: 1,
+        size: USUAL_SIZE,
+      }
+    );
   });
+  useEffect(() => {
+    window.history.replaceState({ ...window.history.state, [name]: chosen }, "");
+  }, [name, chosen]);
   const part = useMemo(
     () => cut({ rows, columns, views, filters, words }, chosen),
     [rows, columns, views, filters, words, chosen],

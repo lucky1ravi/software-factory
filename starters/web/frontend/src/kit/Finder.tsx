@@ -62,7 +62,7 @@ function Palette({ asks, find, onClose }: Required<Props> & { onClose: () => voi
   const [answer, setAnswer] = useState<Answer>({ to: "" });
   const [turn, setTurn] = useState(0);
   const box = useRef<HTMLDivElement>(null);
-  const layer = useCover(box, "input");
+  const layer = useCover(box, "input", onClose);
   const ask = useRef(find);
   ask.current = find;
   const wanted = text.trim();
@@ -92,10 +92,6 @@ function Palette({ asks, find, onClose }: Required<Props> & { onClose: () => voi
   const ready = !!wanted && answer.to === wanted;
   const links = () => [...(box.current?.querySelectorAll<HTMLElement>("input, .k-menu a") ?? [])];
   const keys = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      onClose();
-    }
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step) {
       event.preventDefault();
@@ -110,7 +106,15 @@ function Palette({ asks, find, onClose }: Required<Props> & { onClose: () => voi
   return createPortal(
     <>
       <div className="k-shade" onClick={onClose} />
-      <div ref={box} className="k-dialog k-palette" role="dialog" aria-modal="true" aria-label={asks} onKeyDown={keys}>
+      <div
+        ref={box}
+        className="k-dialog k-palette"
+        role="dialog"
+        aria-modal="true"
+        aria-label={asks}
+        tabIndex={-1}
+        onKeyDown={keys}
+      >
         <div className="k-search">
           <Icon name="search" size={20} />
           <input

@@ -1,5 +1,7 @@
+import { onlineManager } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, get, mayPass, NO_ANSWER, post } from "./client";
+import { ApiError, get, mayPass, NO_ANSWER, onUnsure, post, put, putFile, TOO_LATE } from "./client";
+import { newQueries } from "./queries";
 
 function answers(status: number, body: string) {
   const fetch = vi.fn().mockResolvedValue(new Response(body, { status }));
@@ -41,6 +43,38 @@ describe("the calls to the server", () => {
       status,
       message: "The app isn't available right now. Try again in a few minutes.",
     });
+  });
+
+  it.each([502, 504])("don't claim that a change failed when what is between gave up (%i)", async (status) => {
+    const again = vi.fn();
+    onUnsure(again);
+    answers(status, "<html>");
+    await expect(put("/api/team/7")).rejects.toThrow("we can't tell whether this was saved");
+    expect(again).toHaveBeenCalledOnce();
+    // The app's own words are clear.
+    answers(status, '{"detail":"The bank doesn\'t answer. Nothing was paid."}');
+    await expect(put("/api/team/7")).rejects.toThrow("Nothing was paid.");
+    expect(again).toHaveBeenCalledOnce();
+  });
+
+  it("say that a change wasn't sent when the computer is offline", async () => {
+    const again = vi.fn();
+    onUnsure(again);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await expect(post("/api/team")).rejects.toThrow("You are offline, so this wasn't sent.");
+    expect(again).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it("aren't waited for longer than a minute, and a file not longer than ten", async () => {
+    const limit = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort(new DOMException("", "TimeoutError")));
+    vi.stubGlobal("fetch", vi.fn((_: string, init?: RequestInit) => Promise.reject(init?.signal?.reason)));
+    const late = await get("/api/team").catch((error: ApiError) => error);
+    expect(late).toMatchObject({ status: TOO_LATE, message: "The app isn't available right now. Try again in a few minutes." });
+    await expect(putFile("/api/me/photo", new Blob())).rejects.toThrow("we can't tell whether this was saved");
+    expect(limit.mock.calls).toEqual([[60_000], [600_000]]);
+    vi.restoreAllMocks();
   });
 
   it("don't take a web page for data", async () => {
@@ -94,5 +128,24 @@ describe("the calls to the server", () => {
     expect([401, 403, 404, 409].map((s) => mayPass(new ApiError(s, "")))).toEqual(
       [false, false, false, false],
     );
+  });
+});
+
+describe("the pages", () => {
+  it("try and say so without a connection, instead of waiting for it", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    onlineManager.setOnline(false);
+    const { queries, mutations } = newQueries().getDefaultOptions();
+    expect([queries?.networkMode, mutations?.networkMode]).toEqual(["always", "always"]);
+    const asked = newQueries().fetchQuery({ queryKey: ["x"], queryFn: () => get("/x"), retry: false });
+    await expect(asked).rejects.toThrow("The app can't be reached.");
+    onlineManager.setOnline(true);
+  });
+
+  it("try twice more what may pass, but not after a long wait", () => {
+    const again = newQueries().getDefaultOptions().queries?.retry as (times: number, error: Error) => boolean;
+    const after = (times: number, status: number) => again(times, new ApiError(status, ""));
+    expect([after(0, NO_ANSWER), after(1, 503), after(2, 503)]).toEqual([true, true, false]);
+    expect([after(0, 403), after(0, TOO_LATE)]).toEqual([false, false]);
   });
 });

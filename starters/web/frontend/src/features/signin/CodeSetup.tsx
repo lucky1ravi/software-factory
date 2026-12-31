@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { get } from "../../api/client";
 import { Problem } from "../../components/Problem";
+import { Waiting } from "../../kit/parts";
 
 interface Setup {
   secret: string;
@@ -16,14 +17,14 @@ export function CodeSetup() {
       const found = await get<Setup>("/api/sign-in/code-setup");
       return { ...found, picture: await QRCode.toDataURL(found.address) };
     },
-    // Every call makes a new secret, so it must be asked for only once.
-    staleTime: Infinity,
+    // Every call makes a new secret, so nothing may ask for it a second time by itself.
+    staleTime: "static",
     gcTime: 0,
     retry: false,
   });
   return (
     <div style={{ display: "grid", gap: 10 }}>
-      {setup.isPending && <p role="status">Loading…</p>}
+      {setup.isPending && <Waiting />}
       {setup.data && (
         <>
           <img src={setup.data.picture} alt="Code to scan with the authenticator app" style={{ justifySelf: "center" }} />
