@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from pathlib import Path
 
 import yaml
 
+from factory import creating
 from factory.checks import CheckInput, Finding
 from factory.documents import (
     ACCEPTS,
     ANSWERS,
     ATTACHED,
     PRD,
+    REQUEST,
     SPOKEN,
     WRITTEN,
     Requirement,
@@ -22,6 +24,7 @@ from factory.documents import (
     is_linked_page,
     own_words,
     part,
+    questions_named,
     quotes,
     readable,
     requirements,
@@ -31,6 +34,18 @@ from factory.documents import (
     was_replaced,
 )
 from factory.notes import ASSUMPTION, TARGET
+from factory.standard import (
+    IN_A_RUN,
+    KIND,
+    POINTS,
+    Standard,
+    assumed,
+    brief_problems,
+    built_in,
+    prd_problems,
+    read_standard,
+    share_of,
+)
 
 BRIEF = "02-brief.md"
 SOURCES, INTAKE = "00-sources.md", "01-intake.yaml"
@@ -52,8 +67,7 @@ TOPICS = (
 WITH_A_NUMBER = TOPICS[:5]
 SETTLED = "Size and rules"
 # These grow with the questions, and there may be as many as are needed.
-NOT_COUNTED = ("Questions", SETTLED, "Decisions")
-ASKED = re.compile(r"questions? \d+(?:(?:, | and |, and )\d+)*", re.IGNORECASE)
+NOT_COUNTED = ("Questions", SETTLED, "Decisions", KIND, POINTS)
 NOT_NEEDED = re.compile(r"(?:doesn['\u2019]t|does not) apply\W+\w+", re.IGNORECASE)
 PRD_PARTS = ("Goal", "Users", "Requirements", "Out of scope", "Later")
 SCREEN = re.compile(r"^- Screen: (?:yes|no)\b", re.MULTILINE)
@@ -73,23 +87,41 @@ VAGUE = re.compile(
 
 def check(given: CheckInput) -> list[Finding]:
     """Find problems in what the Product Analyst hands over."""
+    apps = _apps(given)
     match given.answer["status"]:
         case "needs_answer":
             questions = len(given.answer.get("questions") or [])
             return _fixes(
-                [*_brief(given.files, questions), *_topics(given.files, questions)]
+                [
+                    *_brief(given.files, questions),
+                    *_topics(given.files, questions),
+                    *_asked(given.files, questions, apps),
+                ]
             )
         case "done":
             problems = _fixes(
                 [
                     *_brief(given.files, 0),
-                    *_prd(given.files),
+                    *_prd(given.files, apps),
                     *_targets(given.files),
+                    *_settled(given.files, apps),
                     *_every_source(given.files),
                 ]
             )
-            return problems or _notes(given.files)
+            return problems or _notes(given.files, apps)
     return []
+
+
+def _apps(given: CheckInput) -> tuple[str, ...]:
+    """The names that the title of a module's request can begin with.
+
+    The apps that the factory knows, and the new one that this request asks for.
+    """
+    request = given.files / REQUEST
+    text = request.read_text(encoding="utf-8") if request.is_file() else ""
+    wanted = creating.in_request(text)
+    names = [app.name for app in given.apps]
+    return (*names, *([wanted.name] if wanted else []))
 
 
 def _fixes(problems: Iterable[str]) -> list[Finding]:
@@ -113,7 +145,7 @@ def _every_source(folder: Path) -> Iterator[str]:
             )
 
 
-def _notes(folder: Path) -> list[Finding]:
+def _notes(folder: Path, apps: Collection[str] = ()) -> list[Finding]:
     """The targets, and everything that nobody said, for a person to check."""
     prd = (folder / PRD).read_text(encoding="utf-8")
     goals = [
@@ -121,7 +153,10 @@ def _notes(folder: Path) -> list[Finding]:
         + (" Assumed: nobody said this." if row.assumed else "")
         for row in targets(prd)
     ]
-    open_rules = [f"{ASSUMPTION}{line}" for line in assumptions(prd)] + [
+    standard = _list(folder, apps)
+    about_the_list = assumed(standard, prd) if standard else []
+    open_rules = [f"{ASSUMPTION}{line}" for line in assumptions(prd) + about_the_list]
+    open_rules += [
         f"{ASSUMPTION}{item.name}, {item.title}: {rule}"
         for item in requirements(prd)
         for rule in item.suggested
@@ -136,6 +171,37 @@ def _is_new(folder: Path) -> bool:
     return isinstance(form, dict) and form.get("type") == "new_product"
 
 
+def _list(folder: Path, apps: Collection[str] = ()) -> Standard | None:
+    """What every product has, as this run got it at its start.
+
+    Only a new product settles the whole list. An existing app gets nothing by itself.
+    A module of a planned product settles the share that the approved plan gives to
+    it, whether its app exists or not, and nothing if the plan gives it none.
+    """
+    path, share = folder / IN_A_RUN, share_of(folder, apps)
+    wanted = _is_new(folder) if share is None else bool(share)
+    return read_standard(path) if path.is_file() and wanted else None
+
+
+def _asked(folder: Path, questions: int, apps: Collection[str] = ()) -> Iterator[str]:
+    """For a new product, the person decides its kind and what hangs on it."""
+    standard, path = _list(folder, apps), folder / BRIEF
+    # Later questions are about the answers. What they leave open shows in the end.
+    if standard is None or not path.is_file() or (folder / ANSWERS).is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    share = share_of(folder, apps)
+    yield from brief_problems(standard, text, questions, folder, BRIEF, share)
+
+
+def _settled(folder: Path, apps: Collection[str] = ()) -> Iterator[str]:
+    """For a new product, no point of the list is passed over without a word."""
+    standard, path = _list(folder, apps), folder / PRD
+    if standard is not None and path.is_file():
+        text = path.read_text(encoding="utf-8")
+        yield from prd_problems(standard, text, folder, share_of(folder, apps))
+
+
 def _topics(folder: Path, questions: int) -> Iterator[str]:
     """For a new product, every topic is asked, or was said already."""
     # Later questions are about the answers, and the topics were settled before.
@@ -146,9 +212,9 @@ def _topics(folder: Path, questions: int) -> Iterator[str]:
     rows = [row for row in table_rows(part(text, SETTLED) or "") if len(row) == 2]
     yield from _names([row[0] for row in rows], BRIEF, SETTLED)
     for topic, where in rows:
-        if ASKED.fullmatch(where.rstrip(".")):
-            for number in re.findall(r"\d+", where):
-                if not 1 <= int(number) <= questions:
+        if named := questions_named(where):
+            for number in named:
+                if not 1 <= number <= questions:
                     what = f"{BRIEF}: {topic} names question {number}"
                     yield f"{what}, which isn't there."
         else:
@@ -256,7 +322,7 @@ def _brief(folder: Path, questions: int) -> Iterator[str]:
         )
 
 
-def _prd(folder: Path) -> Iterator[str]:
+def _prd(folder: Path, apps: Collection[str] = ()) -> Iterator[str]:
     path = folder / PRD
     if not path.is_file():
         yield f"{PRD} is missing."
@@ -273,12 +339,15 @@ def _prd(folder: Path) -> Iterator[str]:
     for name, count in Counter(item.name for item in found).items():
         if count > 1:
             yield f"{name} is used {count} times. Every requirement needs its own ID."
+    standard = _list(folder, apps)
+    # What every product has needs no person who asked for it.
+    own = built_in(standard, text) if standard else set()
     for item in found:
-        yield from _requirement(item, folder)
+        yield from _requirement(item, folder, item.name in own)
 
 
-def _requirement(item: Requirement, folder: Path) -> Iterator[str]:
-    yield from _sources(item, folder)
+def _requirement(item: Requirement, folder: Path, built_in: bool) -> Iterator[str]:
+    yield from _sources(item, folder, built_in)
     if not SCREEN.search(item.body):
         yield f'{item.name} needs a line "- Screen: yes" or "- Screen: no".'
     if len(item.checks) < 2:
@@ -298,12 +367,13 @@ def _requirement(item: Requirement, folder: Path) -> Iterator[str]:
 def _wording(item: Requirement) -> Iterator[str]:
     """The requirement and its checks. What a person said may stay vague."""
     for line in item.body.splitlines():
-        if line.strip() and not line.startswith(("- Source:", "- Screen:")):
+        marks = ("- Source:", "- Screen:", "- Standard:")
+        if line.strip() and not line.startswith(marks):
             yield line
 
 
-def _sources(item: Requirement, folder: Path) -> Iterator[str]:
-    if not item.sources:
+def _sources(item: Requirement, folder: Path, built_in: bool) -> Iterator[str]:
+    if not item.sources and not built_in:
         yield f'{item.name} needs a line like: - Source: 00-request.md, "exact words"'
     for name, words in item.sources:
         attached = ATTACHED.fullmatch(name)

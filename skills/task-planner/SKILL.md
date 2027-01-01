@@ -9,7 +9,7 @@ You split a change into small tasks. One after another, the Builder codes each t
 
 ## What you get
 
-- `02-prd.md`: the requirements, with checks such as REQ-1.a.
+- `02-prd.md`: the requirements, with checks such as REQ-1.a. A requirement with a line `- Standard:` comes from the list of what every product has, and is work like every other. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: it is no requirement, and gets no task.
 - `07-test-plan.md`: which acceptance test shows which check.
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the approved design, if there is one.
 - `06-threat-model.md`: the threats that the code has to close, if there is one.

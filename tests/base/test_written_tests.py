@@ -6,6 +6,7 @@ import json
 import re
 from collections.abc import Callable
 from pathlib import Path
+from threading import Barrier, Event
 from typing import Any
 
 import pytest
@@ -15,7 +16,14 @@ from conftest import Bench as Factory
 from factory.agent_tests import Case, CaseSet, load_cases
 from factory.config import load_factory, load_workflow
 from factory.errors import ConfigError
-from factory.written_tests import Bench, WrittenReport, score_written
+from factory.written_tests import (
+    AT_ONCE,
+    BROWSER_AT_ONCE,
+    Bench,
+    WrittenReport,
+    before_the_list,
+    score_written,
+)
 
 AGENT = "product-analyst"
 INTAKE = "request: Add a list\ntype: change\n"
@@ -179,6 +187,38 @@ def test_a_design_is_graded_over_all_its_files(
     assert report.ready is ready, report.text()
 
 
+SETTLED = "\n\n## Standard\n\n| Point | Settled | From |\n| --- | --- | --- |\n"
+
+
+@pytest.mark.parametrize(
+    ("kind", "prd", "older"),
+    [
+        # Requirements for a new product that settle no list were written before it.
+        ("new_product", SHORT_PRD, True),
+        ("new_product", SHORT_PRD + SETTLED + "| S-27 | Later | Assumed |\n", False),
+        # A change settles no list, and a real run for one has the file all the same.
+        ("change", SHORT_PRD, False),
+        # No requirements yet: the analyst of this case is the one who settles it.
+        ("new_product", "", False),
+    ],
+)
+def test_a_case_from_before_the_list_gets_no_list(
+    play: Play, tmp_path: Path, kind: str, prd: str, older: bool
+) -> None:
+    files = {**case("one").files, "01-intake.yaml": f"request: A list\ntype: {kind}\n"}
+    if prd:
+        files["02-prd.md"] = prd
+    assert before_the_list(files) is older
+    play(Case("one", files, case("one").right))
+    run = tmp_path / "out" / "one" / "runs" / "test-one"
+    assert (run / "standards.md").is_file()
+    assert (run / "product-standard.md").is_file() is not older
+    # And so the agent of the case sees it, or doesn't.
+    seen = tmp_path / "out" / "one" / "step" / "work"
+    assert (seen / "screens.md").is_file()
+    assert (seen / "product-standard.md").is_file() is not older
+
+
 def test_a_point_that_is_not_found_counts_as_missing(play: Play) -> None:
     points = [{"number": 1, "found": False, "where": "", "words": ""}]
     report, _ = play(case("one"), grade={"points": points})
@@ -248,20 +288,69 @@ def test_an_agent_that_never_stops_asking_is_cut_off(play: Play) -> None:
     assert len(played["one"]["attempts"]) == 4
 
 
-def test_the_test_stops_when_its_money_is_used(play: Play) -> None:
-    names = ["a", "b", "c", "d"]
-    report, played = play(*map(case, names), max_usd=0.3)
-    assert [*played] == ["a", "b", "c"]
+def test_no_case_starts_when_the_money_is_used(play: Play) -> None:
+    names = [*"abcdefg"]
+    # Six start side by side. Each costs US$0.20, so the first that ends uses it up.
+    report, played = play(*map(case, names), max_usd=0.2)
+    assert [*played] == names[:AT_ONCE]
     assert not report.ready
-    assert "- d: not played" in report.text()
+    assert "- g: not played" in report.text()
+
+
+def _bench(bench: Factory, out: Path) -> Bench:
+    factory = bench.engine.factory
+    workflow = load_workflow(factory, bench.home / ".factory" / "workflow.yaml")
+    return Bench(factory, workflow, bench.apps, bench.claude, out)
+
+
+def test_a_long_case_holds_up_no_other(
+    bench: Factory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    names = [*"abcdefgh"]
+    started = {name: Event() for name in names}
+
+    def play(_self: Bench, _set: CaseSet, one: Case, _usd: float) -> dict[str, Any]:
+        started[one.name].set()
+        # The first case ends only when the last one is under way.
+        in_time = one.name != "a" or started["h"].wait(10)
+        return {"usd": 0.1, "refused": False, "in_time": in_time}
+
+    monkeypatch.setattr(Bench, "play", play)
+    cases = CaseSet(AGENT, tmp_path, {}, tuple(map(case, names)))
+    played = _bench(bench, tmp_path / "out").play_all(cases, 10)
+    assert [*played] == names
+    assert played["a"]["in_time"]
+
+
+def test_documents_are_played_six_at_once_and_prototypes_three(
+    bench: Factory, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    together = Barrier(AT_ONCE, timeout=10)
+
+    def play(_self: Bench, _set: CaseSet, _one: Case, _usd: float) -> dict[str, Any]:
+        together.wait()
+        return {"usd": 0.1, "refused": False}
+
+    monkeypatch.setattr(Bench, "play", play)
+    tests = _bench(bench, tmp_path / "out")
+    documents = CaseSet(AGENT, tmp_path, {}, tuple(map(case, "abcdef")))
+    # It ends only if all six are under way at the same moment.
+    assert len(tests.play_all(documents, 10)) == AT_ONCE
+    assert tests.at_once(documents) == AT_ONCE
+    # A browser opens what the Prototype Builder makes, and what a case brings along.
+    builds = CaseSet("prototype-builder", tmp_path, {}, (case("a"),))
+    assert tests.at_once(builds) == BROWSER_AT_ONCE
+    files = {**case("a").files, "prototype/index.html": "<html></html>"}
+    brought = CaseSet("spec-critic", tmp_path, {}, (Case("a", files, {}),))
+    assert tests.at_once(brought) == BROWSER_AT_ONCE
 
 
 def test_a_refused_login_ends_the_test_at_once(bench: Factory, play: Play) -> None:
     bench.claude.environment = {"PATH": "/usr/bin:/bin"}
-    report, played = play(*map(case, ["a", "b", "c", "d"]))
-    assert "d" not in played
+    report, played = play(*map(case, [*"abcdefg"]))
+    assert "g" not in played
     assert not report.ready
-    assert report.text().count("CLAUDE_CODE_OAUTH_TOKEN") == 3
+    assert report.text().count("CLAUDE_CODE_OAUTH_TOKEN") == AT_ONCE
 
 
 def test_the_client_never_sees_the_right_answers(play: Play, bench: Factory) -> None:

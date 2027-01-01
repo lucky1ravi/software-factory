@@ -222,6 +222,7 @@ def bench(tmp_path: Path) -> Bench:
         "prices.yaml",
         "screens.md",
         "situations.md",
+        "product-standard.md",
     ):
         shutil.copy(REPO / ".factory" / name, home / ".factory")
     for agent in load_factory(home).agents:

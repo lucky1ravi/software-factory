@@ -16,6 +16,7 @@ from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 import yaml
@@ -24,7 +25,7 @@ from factory.agent_tests import Case, CaseSet
 from factory.claude import Question
 from factory.config import App, Factory, Workflow
 from factory.desk import Desk, connect
-from factory.documents import SUGGESTED, assumptions, said, targets, under
+from factory.documents import PRD, SUGGESTED, assumptions, part, said, targets, under
 from factory.errors import ConfigError
 from factory.known_apps import NewApp, Workshop
 from factory.notes import sort_notes
@@ -34,11 +35,15 @@ from factory.pending import MERGED
 from factory.providers import Runner
 from factory.records import Records
 from factory.routes import RouteStep
+from factory.standard import IN_A_RUN, POINTS
 from factory.state import RunState
 from factory.stepfolder import AgentResult, StepFolder, matches
 from factory.workbench import improve, lay_out, looks_again, run_agent, try_out
 
-AT_ONCE = 3
+# A session that writes documents mostly waits for the model, so many fit side by side.
+AT_ONCE = 6
+# A browser that opens every screen of a prototype needs the machine itself.
+BROWSER_AT_ONCE = 3
 # Two sessions that run an app's tests keep a small machine busy.
 CODE_AT_ONCE = 2
 KEPT = (
@@ -126,20 +131,42 @@ class Bench:
     workshop: Workshop | None = None
 
     def play_all(self, cases: CaseSet, max_usd: float) -> dict[str, Any]:
-        """Play every case, a few at once, and stop when the money is used."""
+        """Play every case, a few at once. No new one starts when the money is used.
+
+        The next case starts as soon as one ends, so a long case holds up no other.
+        """
         played: dict[str, Any] = {}
-        waiting = list(cases.cases)
-        at_once = CODE_AT_ONCE if self.workshop else AT_ONCE
-        while waiting and sum(entry["usd"] for entry in played.values()) < max_usd:
-            now, waiting = waiting[:at_once], waiting[at_once:]
-            with ThreadPoolExecutor(at_once) as pool:
-                results = pool.map(lambda case: self.play(cases, case, max_usd), now)
-            played |= {
-                case.name: entry for case, entry in zip(now, results, strict=True)
-            }
-            if any(entry["refused"] for entry in played.values()):
-                break
-        return played
+        waiting = iter(cases.cases)
+        lock = Lock()
+
+        def work() -> None:
+            while True:
+                with lock:
+                    entries = played.values()
+                    used = sum(entry["usd"] for entry in entries) >= max_usd
+                    stop = used or any(entry["refused"] for entry in entries)
+                    case = None if stop else next(waiting, None)
+                if case is None:
+                    return
+                entry = self.play(cases, case, max_usd)
+                with lock:
+                    played[case.name] = entry
+
+        at_once = self.at_once(cases)
+        with ThreadPoolExecutor(at_once) as pool:
+            for worker in [pool.submit(work) for _ in range(at_once)]:
+                worker.result()
+        # In the order of the set, whichever case ended first.
+        return {c.name: played[c.name] for c in cases.cases if c.name in played}
+
+    def at_once(self, cases: CaseSet) -> int:
+        """How many cases are played side by side on one machine."""
+        if self.workshop:
+            return CODE_AT_ONCE
+        made = self.factory.agents[cases.agent].hands_over
+        given = [name for case in cases.cases for name in case.files]
+        browser = any(name.startswith(f"{PROTOTYPE}/") for name in (*made, *given))
+        return BROWSER_AT_ONCE if browser else AT_ONCE
 
     def play(self, cases: CaseSet, case: Case, max_usd: float) -> dict[str, Any]:
         """One case, from the request to the graded document."""
@@ -269,8 +296,9 @@ def _open(desk: Desk, cases: CaseSet, case: Case, max_usd: float) -> str:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
     # Every agent of a real run gets these too, unless the case has its own.
+    older = before_the_list(case.files)
     for path in desk.flow.workflow.shared:
-        if not (folder / path.name).exists():
+        if not (folder / path.name).exists() and not (older and path.name == IN_A_RUN):
             shutil.copyfile(path, folder / path.name)
     if any(name.startswith(f"{PROTOTYPE}/") for name in case.files):
         join(folder)
@@ -278,6 +306,20 @@ def _open(desk: Desk, cases: CaseSet, case: Case, max_usd: float) -> str:
     desk.flow.settle(state, folder)
     desk.records.save(state)
     return state.run_id
+
+
+def before_the_list(files: Mapping[str, str]) -> bool:
+    """Whether a case is older than the list of what every product has.
+
+    Only the Product Analyst settles that list, and a run keeps what it started with.
+    So requirements for a new product that settle no list come from a run that never
+    had it, and no agent after the analyst may be judged by it.
+    """
+    if PRD not in files or "01-intake.yaml" not in files:
+        return False
+    form = yaml.safe_load(files["01-intake.yaml"])
+    new = isinstance(form, dict) and form.get("type") == "new_product"
+    return new and part(files[PRD], POINTS) is None
 
 
 def _size(case: Case) -> str:

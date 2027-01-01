@@ -53,8 +53,8 @@ export default function LookUp({ detail, file, onClose }: Props) {
     );
   }
   const targets = review.targets.filter((one) => has(one.topic, one.target, one.note));
-  const faults = review.faults.filter((one) => has(...one.texts));
-  const themes = review.themes.map((theme) => ({ ...theme, rules: theme.rules.filter((rule) => has(rule.text)) }));
+  const faults = review.faults.filter((one) => has(...(one.plain?.length ? one.plain : one.texts)));
+  const themes = review.themes.map((theme) => ({ ...theme, rules: theme.rules.filter((rule) => has(rule.plain || rule.text)) }));
   const documents = sections(detail.documents.filter((one) => one.group !== "Prototype" && has(one.title))).flatMap((section) => [
     ...section.documents.map((one) => ({ ...one, place: section.name })),
     ...section.tasks.flatMap((task) => task.documents.map((one) => ({ ...one, place: task.name }))),
@@ -77,7 +77,7 @@ export default function LookUp({ detail, file, onClose }: Props) {
       </Group>
       {themes.map((theme) => (
         <Group key={theme.title} title={theme.title} count={theme.rules.length} open={word !== ""}>
-          <ul className="list-disc space-y-1.5 pl-5 marker:text-mute">{theme.rules.map((rule) => <li key={rule.text}>{rule.text}</li>)}</ul>
+          <ul className="list-disc space-y-1.5 pl-5 marker:text-mute">{theme.rules.map((rule) => <li key={rule.text}>{rule.plain || rule.text}</li>)}</ul>
         </Group>
       ))}
       <Group title="Known faults" count={faults.length} open={word !== ""}>

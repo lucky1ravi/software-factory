@@ -1,0 +1,16 @@
+request: Build a website where visitors find free flats and ask for a visit
+app: null
+type: new_product
+size: L
+reason: A whole new website with search, flat pages and visit requests
+touches:
+- personal_data
+changes:
+- screens
+- design
+- data_model
+client_data: false
+missing:
+- Who keeps the flats up to date?
+- What do visitors need to search by?
+confidence: 0.95

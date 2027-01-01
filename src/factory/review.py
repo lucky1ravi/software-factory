@@ -1,20 +1,37 @@
 """What a person looks at before a gate, sorted by how much it needs them.
 
-First the few decisions that the reviewer picked, then the numbers, the faults, and
-last the small rules by theme. Nothing is left out: a point that fits nowhere still
-gets a place. See `web/src/features/review` for the screen.
+First the few decisions that the reviewer picked, then what every product has, the
+numbers, the faults, and last the small rules by theme. Nothing is left out: a point
+that fits nowhere still gets a place. See `web/src/features/review` for the screen.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from collections.abc import Container, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
+from functools import lru_cache
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
+from factory.errors import ConfigError
 from factory.notes import Report, read_report, sort_notes
+from factory.standard import (
+    IN_A_RUN,
+    OPEN,
+    Stand,
+    Standard,
+    Standing,
+    about_the_list,
+    assumed,
+    in_words,
+    read_standard,
+    standing,
+    where,
+)
 
 MOST_DECISIONS = 8
 # How a list of choices from the review starts, and what stands before a person's own
@@ -22,7 +39,7 @@ MOST_DECISIONS = 8
 CHOICES = "Please change these points."
 OWN_WORDS = "In my own words:"
 # Codes that say something to an agent, and nothing to a person.
-CODE = re.compile(r"\b(?:REQ|ADR|T)-\d+|\b[LKP]\d{1,3}\b|\b\d\d-[a-z-]+\.(?:md|yaml)")
+CODE = re.compile(r"\b(?:REQ|ADR|T|S)-\d+|\b[LKP]\d{1,3}\b|\b\d\d-[a-z-]+\.(?:md|yaml)")
 _REQUIREMENT = re.compile(r"^(REQ-\d+), ([^:]+): (.+)$", re.DOTALL)
 _TARGET = re.compile(
     r"^(?P<topic>[^:]+): (?P<target>.+?) \(measured: (?P<measured>.+)\)"
@@ -30,7 +47,8 @@ _TARGET = re.compile(
     re.DOTALL,
 )
 _LESSONS = re.compile(r"\s*\((?:lessons? )?L\d+[^()]*\)")
-_SENTENCE = re.compile(r"(?<=[.?!])\s+(?=[A-Z\"'(])")
+# A sentence can start with the name of a point of the list, in curly quotes.
+_SENTENCE = re.compile(r"(?<=[.?!])\s+(?=[A-Z\"'(\u201c])")
 # Two reports of one fault share at least this many of the words that mean something,
 # and this part of them. 71 reports of the first 20 real runs became 50 faults with
 # it, and every report that was joined to another told of the same fault.
@@ -65,6 +83,8 @@ class Rule:
     text: str
     title: str
     parts: tuple[str, ...]
+    # The whole of it as a person reads it, where that isn't `text`.
+    plain: str = ""
 
 
 @dataclass(frozen=True)
@@ -95,6 +115,76 @@ class Fault:
     screen: str
     # Whether nobody had seen it when a gate was approved the last time.
     new: bool = True
+    # The reports as a person reads them, where they aren't `texts`.
+    plain: tuple[str, ...] = ()
+
+
+# Why a person is asked about something that every product has: nobody said it, the
+# reviewer doesn't believe it, or nobody dealt with it.
+ASSUMED, DOUBTED, UNSETTLED = "assumed", "doubted", "open"
+# Something that products with accounts have, for the sentence about all of it, and
+# the words of the list that show that this product has it.
+EXAMPLE, _EXAMPLE_OF = "a way back for a forgotten password", "forgotten password"
+# What the screen asks about each word that describes a product.
+ABOUT_THE_PRODUCT = {
+    "accounts": "Do people sign in?",
+    "company": "Is it for the people of your own company?",
+    "customers": "Does it serve several customer companies?",
+    "public": "Is it open to everybody who wants to join?",
+    "sells": "Does it take money?",
+    "messages": "Does it send email, SMS or the like?",
+    "files": "Does it take files from people?",
+    "services": "Does it use services of others?",
+}
+
+
+@dataclass(frozen=True)
+class Basic:
+    """One thing that products like this one are expected to have, and how it stands."""
+
+    # What it is, in a few words and in full.
+    name: str
+    expected: str
+    area: str
+    # built, decided, later, unfit, out or open. See `factory.standard`.
+    state: str
+    # The decision, the reason why not, or the requirements that build it.
+    words: str
+    # Which of the questions is about it. -1 if none is.
+    ask: int = -1
+
+
+@dataclass(frozen=True)
+class Ask:
+    """Something about what every product has that needs a word from a person."""
+
+    name: str
+    expected: str
+    area: str
+    state: str
+    words: str
+    # assumed, doubted or open.
+    why: str
+    # What the reviewer says, for a person: one sentence, and the rest.
+    title: str = ""
+    more: str = ""
+    # The same as the agents wrote it, and where it stands. Both are for the agents.
+    texts: tuple[str, ...] = ()
+    place: str = ""
+
+
+@dataclass(frozen=True)
+class Basics:
+    """How a product stands against the list of what every product has."""
+
+    # One of these things, to say what kind of thing they are. Empty if none fits.
+    example: str
+    points: tuple[Basic, ...]
+    # What is said about the product itself, which decides what it needs.
+    product: tuple[Basic, ...]
+    asks: tuple[Ask, ...]
+    # These are the share of one part of a planned product, and not the whole list.
+    part: bool = False
 
 
 @dataclass(frozen=True)
@@ -105,6 +195,51 @@ class Review:
     targets: tuple[Target, ...]
     faults: tuple[Fault, ...]
     themes: tuple[Theme, ...]
+    # Only at the first gate of a product that settles the list.
+    basics: Basics | None = None
+
+
+@dataclass(frozen=True)
+class Listed:
+    """What a run knows about the list of what every product has."""
+
+    standard: Standard
+    # How the requirements settle it. Only the first gate shows that.
+    standing: Standing | None = None
+    # What the requirements assume about it. The part about the list asks that.
+    assumed: frozenset[str] = frozenset()
+    # The run builds one module of a planned product, and has a share of the list.
+    part: bool = False
+
+
+@lru_cache(maxsize=16)
+def read_listed(
+    listed: str,
+    prd: str = "",
+    review: str = "",
+    share: frozenset[str] | None = None,
+) -> Listed | None:
+    """The list as a run keeps it, and how these requirements settle it.
+
+    Nothing without the list, or with one that can't be read: such a run is shown as
+    before there was a list. `review` is the newest review of the requirements, and
+    `share` the points that an approved plan gives to the module that this run builds.
+    """
+    if not listed.strip():
+        return None
+    # The reader wants a file.
+    with TemporaryDirectory() as folder:
+        path = Path(folder, IN_A_RUN)
+        path.write_text(listed, encoding="utf-8")
+        try:
+            standard = read_standard(path)
+        except ConfigError:
+            return None
+    if not standard.points:
+        return None
+    found = standing(standard, prd, review, share) if prd else None
+    lines = frozenset(assumed(standard, prd)) if found else frozenset[str]()
+    return Listed(standard, found, lines, share is not None)
 
 
 def build(
@@ -112,11 +247,18 @@ def build(
     opened: Sequence[str],
     left: Sequence[str],
     seen: Container[str] = (),
+    listed: Listed | None = None,
 ) -> Review:
     """Sort the notes, the open points and the known faults of a run.
 
     `seen` holds the faults that a person knew when they approved the last gate.
+    With `listed`, a person reads the words of a point of the list and never its
+    number, and the first gate gets a part about the list.
     """
+
+    def plain(text: str) -> str:
+        return in_words(text, listed.standard) if listed else text
+
     noted = sort_notes(notes)
     targets = list(filter(None, map(_target, noted.targets)))
     # A target that nobody said is an assumption as well. It's shown once, as a target.
@@ -124,6 +266,8 @@ def build(
     more: dict[int, dict[str, None]] = {}
     there = {(one.topic, _bare(one.target)) for one in targets}
     for line in dict.fromkeys(noted.assumptions):
+        if listed and line in listed.assumed:
+            continue
         topic, _, text = line.partition(":")
         place = _nearest(targets, topic, text)
         if place is None:
@@ -137,12 +281,88 @@ def build(
     # A hidden test that runs again with a later task is a note too. Nobody has to act.
     waits = [x for x in opened if x in noted.others]
     asked = [x for x in opened if x not in waits]
+    basics = None
+    if listed and listed.standing:
+        basics = _basics(listed.standard, listed.standing, asked, plain)
+        basics = replace(basics, part=listed.part)
+        # What the part about the list asks isn't a fault to tick as well.
+        about = {text for ask in basics.asks for text in ask.texts}
+        asked = [x for x in asked if x not in about]
     return Review(
         decisions=noted.decisions,
         targets=tuple(targets),
-        faults=tuple(_faults(asked, [*waits, *left], seen)),
-        themes=tuple(_themes(rules, [*others, *unread], noted.themes)),
+        faults=tuple(_faults(asked, [*waits, *left], seen, plain)),
+        themes=tuple(_themes(rules, [*others, *unread], noted.themes, plain)),
+        basics=basics,
     )
+
+
+def _basics(
+    standard: Standard,
+    found: Standing,
+    opened: Sequence[str],
+    plain: Callable[[str], str],
+) -> Basics:
+    """How the list stands, and what of it a person has to say a word about."""
+    # The open points that are about a row of the list, by that row.
+    reported: dict[str, list[str]] = {}
+    for text in opened:
+        for row in about_the_list(where(text, standard)[0], standard):
+            reported.setdefault(row, []).append(text)
+    asks: list[Ask] = []
+
+    def one(stand: Stand, name: str) -> Basic:
+        texts = tuple(reported.get(stand.number, ()))
+        why = ""
+        if texts or stand.doubt:
+            why = DOUBTED
+        elif stand.assumed:
+            why = ASSUMED
+        elif stand.state == OPEN:
+            why = UNSETTLED
+        shown = Basic(name, stand.expected, stand.area, stand.state, stand.words)
+        if not why:
+            return shown
+        title, more = "", ""
+        if texts:
+            title, more = _told(texts[0], plain)
+        elif why == DOUBTED:
+            # The review says so, and no open point repeats it.
+            texts = (f"{stand.number}: The reviewer calls this untrue. {stand.doubt}",)
+            more = _ended(_capital(_plain_requirements(plain(stand.doubt))))
+        asks.append(
+            Ask(
+                name=name,
+                expected=stand.expected,
+                area=stand.area,
+                state=stand.state,
+                words=stand.words,
+                why=why,
+                title=title,
+                more=more,
+                texts=texts,
+                place=stand.number,
+            )
+        )
+        return replace(shown, ask=len(asks) - 1)
+
+    product = tuple(
+        one(
+            stand,
+            ABOUT_THE_PRODUCT.get(
+                stand.number, f"Is this true of the product: {stand.name}?"
+            ),
+        )
+        for stand in found.product
+    )
+    points = tuple(one(stand, stand.name) for stand in found.points)
+    has_it = any(_EXAMPLE_OF in one.expected.casefold() for one in found.points)
+    return Basics(EXAMPLE if has_it else "", points, product, tuple(asks))
+
+
+def _plain_requirements(text: str) -> str:
+    """A reason of the reviewer without the numbers of requirements and answers."""
+    return re.sub(r"\bREQ-\d+(?:\.[a-z])?\b", "a requirement", text)
 
 
 def _target(line: str) -> Target | None:
@@ -165,34 +385,46 @@ def _nearest(targets: Sequence[Target], topic: str, text: str) -> int | None:
     return max(alike, key=lambda place: alike[place], default=None)
 
 
-def _rule(line: str) -> Rule:
-    found = _REQUIREMENT.match(line)
-    title, text = (found[2], found[3]) if found else ("", line)
+def _rule(line: str, plain: Callable[[str], str] = str) -> Rule:
+    shown = plain(line)
+    found = _REQUIREMENT.match(shown)
+    title, text = (found[2], found[3]) if found else ("", shown)
     pieces = [piece.strip() for piece in text.split("; ") if piece.strip()]
-    return Rule(line, title, tuple(map(_capital, pieces)))
+    parts = tuple(map(_capital, pieces))
+    return Rule(line, title, parts, "" if shown == line else shown)
 
 
 def _themes(
-    rules: Sequence[str], others: Sequence[str], named: Sequence[Mapping[str, Any]]
+    rules: Sequence[str],
+    others: Sequence[str],
+    named: Sequence[Mapping[str, Any]],
+    plain: Callable[[str], str] = str,
 ) -> Iterator[Theme]:
     """The rules under the themes that the reviewer named, and the rest after them."""
+
+    def shown(lines: Iterable[str]) -> tuple[Rule, ...]:
+        return tuple(_rule(line, plain) for line in lines)
+
     if others:
         about = "Nobody decided these yet, or no program could check them."
-        yield Theme("Points to check", about, tuple(map(_rule, others)), undecided=True)
+        yield Theme("Points to check", about, shown(others), undecided=True)
     rest = list(rules)
     for theme in named:
         wanted = set(theme["requirements"])
         inside = [x for x in rest if (m := _REQUIREMENT.match(x)) and m[1] in wanted]
         rest = [x for x in rest if x not in inside]
         if inside:
-            yield Theme(theme["title"], theme["about"], tuple(map(_rule, inside)))
+            yield Theme(theme["title"], theme["about"], shown(inside))
     if rest:
         title = "Everything else" if named else "Small rules"
-        yield Theme(title, "Filled in by the agents.", tuple(map(_rule, rest)))
+        yield Theme(title, "Filled in by the agents.", shown(rest))
 
 
 def _faults(
-    opened: Sequence[str], left: Sequence[str], seen: Container[str]
+    opened: Sequence[str],
+    left: Sequence[str],
+    seen: Container[str],
+    plain: Callable[[str], str] = str,
 ) -> Iterator[Fault]:
     """Every fault once, however many agents reported it."""
     groups: list[tuple[bool, list[str]]] = []
@@ -206,13 +438,14 @@ def _faults(
         if not is_open:
             # What nobody has seen yet comes first, because its words become the title.
             texts.sort(key=lambda text: text in seen)
-        (title, more), *others = map(_told, texts)
+        (title, more), *others = (_told(text, plain) for text in texts)
         # Only the sentences that aren't there yet, so a difference is easy to see.
         shown, also = {title, *_sentences(more)}, []
         for head, rest in others:
             new = [x for x in (head, *_sentences(rest)) if x not in shown]
             shown.update(new)
             also.append(" ".join(new))
+        for_people = tuple(map(plain, texts))
         yield Fault(
             texts=tuple(texts),
             title=title,
@@ -221,13 +454,14 @@ def _faults(
             open=is_open,
             screen=next(iter(read_report(texts[0]).screens), ""),
             new=is_open or texts[0] not in seen,
+            plain=() if for_people == tuple(texts) else for_people,
         )
 
 
-def _told(text: str) -> tuple[str, str]:
+def _told(text: str, plain: Callable[[str], str] = str) -> tuple[str, str]:
     """A report for a person: what is wrong, and the rest of it."""
     title, more = _first_sentence(
-        _LESSONS.sub("", read_report(text).says).replace("`", "")
+        _LESSONS.sub("", read_report(plain(text)).says).replace("`", "")
     )
     return _capital(title), more
 

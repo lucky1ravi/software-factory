@@ -380,6 +380,7 @@ KEEP, OTHER = DECISION["choices"]
         (_with(choices=[KEEP, {**OTHER, "change": " "}]), "what the agents have to do"),
         (_with(now="REQ-1 lets them."), 'what "REQ-1" is'),
         (_with(why="See L32."), 'what "L32" is'),
+        (_with(why="See S-13."), 'what "S-13" is'),
         (_with(why="See 02-prd.md."), 'what "02-prd.md" is'),
         ({"decide": [DECISION] * 9}, "9 decisions are too many"),
     ],

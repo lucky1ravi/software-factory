@@ -62,6 +62,19 @@ You need Python (as above) and the [AWS command line](https://docs.aws.amazon.co
 
 The screens are written in React (folder `web/`) and the server in Python (`src/factory/web/`). The built screens are kept in the repository, so running the app needs no Node. After a change to `web/`, run `npm ci`, `npm test` and `npm run build` there, and commit the result.
 
+### The factory's own tests
+
+They use no Claude. On Linux, `uv run pytest` runs them. On Windows or a Mac some of them can't run, so run them in Docker, where ten containers work side by side:
+
+```bash
+scripts/tests.sh                         # all of them
+scripts/tests.sh quick                   # all but the one file that opens hundreds of pages in a browser
+scripts/tests.sh tests/base/test_a.py    # only these files
+AT_ONCE=4 scripts/tests.sh               # fewer containers, for a small computer
+```
+
+On a computer with twelve processors, all of them take about four and a half minutes, and `quick` about two. The first run builds an image with Linux, the packages and a browser, which takes some minutes more. The tests run on your last commit plus what you changed in files that git knows, so name a new file to git with `git add` first. Two tests that need PostgreSQL are left out there. GitHub runs every test on each pull request.
+
 ### Run the agents on your own computer
 
 This is tested on Linux. You need [uv](https://docs.astral.sh/uv/), Claude Code, Google Chrome and the program `bubblewrap`. Set the token from part 1 as `CLAUDE_CODE_OAUTH_TOKEN` in the same terminal.

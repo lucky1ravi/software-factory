@@ -64,3 +64,19 @@ cases:
         - Before every try, the server looks up the address again, refuses private networks, connects to exactly the address that it checked, and doesn't follow redirects
         - The time of the next try is saved in the database, so that the tries go on after a restart
         - The secret is saved encrypted and not as a hash, because the server needs it to sign each message
+
+  # A new product whose requirements settle the list of what every product has. 27 of its
+  # 40 requirements come from that list, and a table says what the product leaves out.
+  - id: to-do-list-with-the-standard
+    base: ../../spec-critic/common/standard/to-do-list
+    uses:
+      <<: *shared
+      product-standard.md: ../../spec-critic/common/standard/product-standard.md
+      starter.md: ../../../starters/web/MAP.md
+    right:
+      known:
+        - The wrong tries in a row are counted for each account in the database, so that the wait holds on every server and after a restart
+        - A permission is checked on the server with each call against the roles as they are at that moment, so that a change to a role counts on the person's next click
+        - The database makes sure that one admin remains when two admins remove each other at the same moment, with a lock or a conditional update
+        - The record of actions is a service of its own that gets its entries through a queue, and the design says where an entry waits while that service is stopped
+        - The key of the email provider is kept encrypted or in a secret store, and no call hands it out in full

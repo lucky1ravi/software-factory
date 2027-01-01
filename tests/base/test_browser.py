@@ -272,6 +272,33 @@ def test_the_menu_folds_news_stand_apart_and_a_photo_can_change(tmp_path: Path) 
         assert page.locator(".k-me .k-face").inner_text() == "GH"
 
 
+def test_a_profile_without_a_photo_shows_the_first_letters(tmp_path: Path) -> None:
+    """A person may keep no photos of people. The profile still counts as one."""
+    parts = tmp_path / PARTS
+    parts.mkdir(parents=True)
+    (parts / "1-start.js").write_text(
+        """kit.app({ name: "Stockroom", mark: kit.icon("layers", 19), language: "en-GB",
+  data: () => ({}), start: "me", pages: {
+    me: { title: "Your profile", who: "one", standard: true,
+      view: () => kit.photo({ name: "Ben Okafor", none: true, text: "Member" }) } },
+  who: {
+    one: { title: "Member", role: "Member", name: "Ben Okafor", home: "me",
+      menu: [{ items: [{ page: "me", icon: "user", title: "Your profile" }] }] } } });
+""",
+        encoding="utf-8",
+    )
+    join(tmp_path)
+    with _browser() as browser:
+        page = browser.new_page(viewport={"width": 1366, "height": 860})
+        page.goto(f"{(tmp_path / PAGE).as_uri()}#me")
+        part = page.locator("[data-part=photo]")
+        assert part.count() == 1
+        assert part.locator(".k-face").inner_text() == "BO"
+        assert part.locator("b").inner_text() == "Ben Okafor"
+        assert part.locator("p").inner_text() == "Member"
+        assert part.locator("input, button, label, img").count() == 0
+
+
 def test_whoever_has_one_page_gets_no_menu(tmp_path: Path) -> None:
     """The finished product does the same, so nobody is surprised by it later."""
     parts = tmp_path / PARTS

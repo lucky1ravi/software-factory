@@ -15,6 +15,7 @@ from jsonschema import Draft202012Validator
 from factory.errors import ConfigError
 from factory.known import KNOWN_FILE, Mistake, read_known
 from factory.routes import RouteStep, names_in, parse_step
+from factory.standard import IN_A_RUN, read_standard
 
 Size = Literal["S", "M", "L"]
 # From the cheapest to the dearest.
@@ -326,6 +327,9 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
     for file in workflow.shared:
         if not file.is_file():
             raise ConfigError(f"{path.name} shares {file.name}, but it's missing")
+        # A list that can't be read is found here, before a run pays for it.
+        if file.name == IN_A_RUN and not read_standard(file).points:
+            raise ConfigError(f"{file.name} has no points.")
     return workflow
 
 

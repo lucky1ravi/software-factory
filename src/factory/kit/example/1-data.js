@@ -28,7 +28,7 @@ function makeData() {
   const mine = repairs.filter((x) => x.customer === customers[0]).slice(0, 30);
   const news = mine.map((x, i) => ({ id: `n${x.id}`, title: x.state === "Ready" ? `${x.bike} is ready` : x.state === "Booked" ? `${x.bike} is booked` : `${x.bike}: ${x.state.toLowerCase()}`, text: `${x.number}, ${x.service.name}`, icon: x.state === "Ready" ? "check" : x.state === "Booked" ? "calendar" : "again", tone: x.state === "Ready" ? "good" : "", at: kit.day(-1 - i * 3, 16 - (i % 6), 12), seen: i > 1, to: `my-repair/${x.id}` }));
   const ownerNews = [...repairs.filter((x) => x.state === "Waits for a part").slice(0, 3).map((x, i) => ({ id: `w${x.id}`, title: `${x.bike} waits for a part`, text: `${x.number}, ${x.customer.name}`, icon: "warning", tone: "warn", at: kit.day(-1 - i, 11, 40), seen: false, to: `repair/${x.id}` })), ...repairs.filter((x) => x.state === "Booked").slice(0, 5).map((x, i) => ({ id: `b${x.id}`, title: `${x.customer.name} booked a repair`, text: `${x.bike}, ${x.service.name}`, icon: "calendar", at: kit.day(-4 - i, 15, 5), seen: true, to: `repair/${x.id}` }))];
-  const owner = { name: "Jonas Brandt", email: "jonas@example.com", phone: "0151 555 2000", language: "English", photo: kit.portrait("Jonas Brandt") };
+  const owner = { name: "Jonas Brandt", email: "jonas@example.com", phone: "0151 555 2000", photo: kit.portrait("Jonas Brandt") };
   return { news, ownerNews, owner, services, customers, repairs, me: customers[0], want: "", full: false, hours: { Monday: true, Tuesday: true, Wednesday: true, Thursday: true, Friday: true, Saturday: false, Sunday: false }, tell: { ready: true } };
 }
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from statistics import median
@@ -17,8 +17,9 @@ from factory import asking, design_set, papers
 from factory import review as reviewing
 from factory.asking import Asked
 from factory.config import Factory, Workflow
-from factory.creating import Wanted
-from factory.engine import KEPT_WORK
+from factory.creating import Wanted, in_request
+from factory.documents import PRD
+from factory.engine import FIRST_APPROVAL, KEPT_WORK, PRODUCT_PLAN
 from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
@@ -27,6 +28,7 @@ from factory.notes import sort_notes
 from factory.pages import PARTS
 from factory.plain import Why, why
 from factory.routes import RouteStep, folder_of
+from factory.standard import IN_A_RUN, in_words, share_in
 from factory.state import RunState, Waiting
 from factory.web.reading import REQUEST_FILE, Run, Snapshot
 
@@ -42,6 +44,7 @@ RULE_FILES = {
     "earlier-work.md": "What was built before",
     "industry.md": "Industry duties",
     "prices.yaml": "Price list",
+    "product-standard.md": "What every product has",
     "standards.md": "Standards",
     "workflow.yaml": "Steps, limits and gates",
 }
@@ -396,17 +399,76 @@ def task_names(text: str, app: str | None = None) -> tuple[TaskName, ...]:
         return ()
 
 
+# The newest review of the requirements. It says which rows of the list it doubts.
+SPEC_REVIEW = "03-spec-review.md"
+
+
+def list_files(state: RunState) -> tuple[str, ...]:
+    """The files that say how a run stands against the list of what every product has.
+
+    The run's copy of the list is enough to show the words of a point in the place
+    of its number. How the requirements settle it is shown at the first gate only.
+    The plan and the request say whether the run builds one module of a planned
+    product, which has only a share of the list.
+    """
+    waiting = state.waiting if state.status == "waiting" else None
+    at_gate = waiting is not None and waiting.kind == "gate"
+    first = at_gate and state.step.name == FIRST_APPROVAL
+    if not first:
+        return (IN_A_RUN,)
+    return (IN_A_RUN, PRD, SPEC_REVIEW, PRODUCT_PLAN, REQUEST_FILE)
+
+
+def _listed(
+    state: RunState, texts: Mapping[str, str], apps: Collection[str] = ()
+) -> reviewing.Listed | None:
+    """What these files say about the list. Nothing for a run without the list.
+
+    `apps` are the names of the apps that the factory knows. The title of a module's
+    request begins with one of them, or with the name of the app that it asks for.
+    """
+    have = {name: texts.get(name, "") for name in list_files(state)}
+    request = have.get(REQUEST_FILE, "")
+    wanted = in_request(request)
+    names = (*apps, *([wanted.name] if wanted else []))
+    share = share_in(have.get(PRODUCT_PLAN, ""), request, names)
+    return reviewing.read_listed(
+        have[IN_A_RUN], have.get(PRD, ""), have.get(SPEC_REVIEW, ""), share
+    )
+
+
+def for_people(texts: Mapping[str, str], typed: bool = False) -> Callable[[str], str]:
+    """Puts the words of a point of the list in the place of its number.
+
+    People read what the agents wrote for each other, and "S-27" tells them nothing.
+    `typed` is for what a person wrote themselves: the start of their lines stays.
+    """
+    # The words of a point need the list alone, whatever the run settles of it.
+    known = reviewing.read_listed(texts.get(IN_A_RUN, ""))
+    if known is None:
+        return str
+    return lambda text: in_words(text, known.standard, places=not typed)
+
+
 def detail(
     run: Run,
     factory: Factory,
     workflow: Workflow,
     who: Person,
     tasks: tuple[TaskName, ...] = (),
+    texts: Mapping[str, str] | None = None,
+    apps: Collection[str] = (),
 ) -> Detail:
-    """Everything about one run, for one person."""
+    """Everything about one run, for one person.
+
+    `texts` holds what `list_files` names, as far as the run has it, and `apps` the
+    names of the apps that the factory knows.
+    """
     state = run.state
+    plain = for_people(texts or {})
+    typed = for_people(texts or {}, typed=True)
     waiting = state.waiting if state.status == "waiting" else None
-    question = waiting.note if waiting else (state.stop_reason or "")
+    question = plain(waiting.note if waiting else (state.stop_reason or ""))
     if state.status not in ("waiting", "stopped"):
         question = ""
     may = actions(run, factory, workflow, who)
@@ -426,9 +488,13 @@ def detail(
         assumptions=noted.assumptions,
         notes=tuple(n for n in noted.others if n not in state.open_points),
         open_points=tuple(state.open_points),
-        left_over=tuple(state.left_over),
+        left_over=tuple(map(plain, state.left_over)),
         review=reviewing.build(
-            state.notes, state.open_points, state.left_over, state.seen_faults
+            state.notes,
+            state.open_points,
+            state.left_over,
+            state.seen_faults,
+            _listed(state, texts or {}, apps),
         ),
         pulls=state.pulls,
         pull=state.pulls.get(state.change, "") if state.route else "",
@@ -436,7 +502,7 @@ def detail(
         app_tests=app_tests_of(state),
         minutes_used=round(state.seconds_worked / 60, 1),
         minutes_limit=state.limit_hours * 60,
-        log=tuple({"at": e.at, "by": e.by, "what": e.what} for e in state.log),
+        log=tuple({"at": e.at, "by": e.by, "what": typed(e.what)} for e in state.log),
         seen=seen(state),
         agents=_agents_that_worked(state, factory),
         feedback=who.approver or who.login.casefold() == state.started_by.casefold(),
