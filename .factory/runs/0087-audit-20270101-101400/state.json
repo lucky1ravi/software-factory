@@ -18,8 +18,8 @@
    "app": null
   }
  ],
- "position": 0,
- "status": "working",
+ "position": 1,
+ "status": "done",
  "type": "audit",
  "size": "S",
  "app": null,
@@ -82,15 +82,17 @@
    "limit_usd": 1,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2027-01-01T11:06:39+00:00",
+   "usd": 0.0627692,
+   "turns": 6,
+   "session": "0fe424b2-b27b-4252-bef1-8f4029cf6b6f",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "14-report.yaml": "c95538d489866402de0a43c94b1b45f3a9ff08fd762e79d3bfe31ea25c6fb81a"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -102,9 +104,7 @@
  "failures": {
   "auditor: there is no file workflow.yaml in the factory.": 1
  },
- "to_fix": [
-  "There is no file workflow.yaml in the factory."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
@@ -124,6 +124,11 @@
    "at": "2027-01-01T11:03:22+00:00",
    "by": "control program",
    "what": "looks whether the plan works again"
+  },
+  {
+   "at": "2027-01-01T11:06:39+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {},

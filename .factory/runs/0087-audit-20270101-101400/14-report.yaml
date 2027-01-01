@@ -1,0 +1,16 @@
+summary: 'A quiet day with no spending and no failures, but two runs have waited more
+  than a day for a person. Most important: 0237 (today''s room bookings) is at the
+  production gate, at 69.8 hours.'
+points:
+- kind: waits too long
+  run: null
+  what: 'Two runs wait for approval: 0237-bench-tracker-shows-today-s-room-bookings
+    at gate-4 (Production), 69.8 hours, and 0254-a-simple-to-do-list at gate-1 (Scope
+    and prototype), 27.6 hours. The overview lists no decision by anyone in the last
+    24 hours. Likely cause: lucky1ravi is the only approver and the backup list is
+    empty, so nobody else is reminded after 24 hours.'
+  next_step: 'lucky1ravi: decide gate-4 of 0237 first, then gate-1 of 0254, by approving
+    or sending back. Then name one backup person, so that somebody else gets the 24-hour
+    reminder.'
+rules: []
+goals: []
