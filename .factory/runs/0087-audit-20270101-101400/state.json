@@ -19,7 +19,7 @@
   }
  ],
  "position": 0,
- "status": "ready",
+ "status": "working",
  "type": "audit",
  "size": "S",
  "app": null,
@@ -67,6 +67,27 @@
    "problems": [
     "There is no file workflow.yaml in the factory."
    ],
+   "notes": [],
+   "left": [],
+   "files": {},
+   "removed": [],
+   "denied": [],
+   "spare_seconds": 0
+  },
+  {
+   "agent": "auditor",
+   "position": 0,
+   "token": "4f94a7d1114a445c",
+   "started_at": "2027-01-01T11:05:30+00:00",
+   "limit_usd": 1,
+   "limit_seconds": 21120,
+   "task": null,
+   "ended_at": null,
+   "usd": 0.0,
+   "turns": 0,
+   "session": null,
+   "outcome": null,
+   "problems": [],
    "notes": [],
    "left": [],
    "files": {},
