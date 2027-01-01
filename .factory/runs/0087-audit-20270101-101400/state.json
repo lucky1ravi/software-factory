@@ -19,20 +19,13 @@
   }
  ],
  "position": 0,
- "status": "waiting",
+ "status": "ready",
  "type": "audit",
  "size": "S",
  "app": null,
  "client_work": false,
- "fresh_from": 0,
- "waiting": {
-  "kind": "plan",
-  "what": "auditor",
-  "since": "2027-01-01T10:15:48+00:00",
-  "note": "You've hit your 5-hour limit \u00b7 resets 11am (UTC)",
-  "back_to": 0,
-  "reminded": []
- },
+ "fresh_from": 1,
+ "waiting": null,
  "stop_reason": null,
  "attempts": [
   {
@@ -78,6 +71,11 @@
    "at": "2027-01-01T10:15:48+00:00",
    "by": "control program",
    "what": "waits: plan auditor"
+  },
+  {
+   "at": "2027-01-01T11:03:22+00:00",
+   "by": "control program",
+   "what": "looks whether the plan works again"
   }
  ],
  "pulls": {},
