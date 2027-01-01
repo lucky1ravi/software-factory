@@ -71,7 +71,7 @@ OPENS = {
     "": ("Menu", "Activity", SMALL_LIST),
     "/documents": ("All documents", "Activity"),
     LONG: ("the list",),
-    # The first step is the prototype and the second the milestones. Then come decisions.
+    # After the prototype and the milestones, the first decision.
     "/review/2": ("Look something up", "Decision 1"),
 }
 FIND = """axe.run().then(r => r.violations.map(
