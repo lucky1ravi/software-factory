@@ -182,6 +182,12 @@ describe("a chart", () => {
     expect(steps(-9, -2)).toEqual([-10, -5, 0]);
   });
 
+  it("has room in its head for a switch, before the button that shows the table", () => {
+    render(<Chart {...SALES} acts={<button>12 weeks</button>} />);
+    const names = within(screen.getByRole("region", { name: "Sales" })).getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
+    expect(names).toEqual(["12 weeks", "Show as a table: Sales"]);
+  });
+
   it("says its last value, and the others to the arrow keys", async () => {
     render(<Chart {...SALES} show={(value) => `₹${value}`} />);
     const drawing = screen.getByRole("img", { name: "Sales. Dec: This year ₹3400" });
