@@ -203,6 +203,12 @@ Only when your instructions for this step name several apps: write `05-contract.
 
 Take the checks of the requirements one by one, such as REQ-1.a, and follow each through your design: which call comes in, what is saved in which transaction, and what the person sees. Do this most carefully for the checks about something that fails. Correct the design where a check wouldn't pass.
 
+Then check two things that the checks of the requirements don't show by themselves:
+
+- **Going back.** Take every step under "Going back" and do it in your head with the design as it is. Can the step be done at all: is there a call, a setting or a page for it? After it, which version shows what, and does every requirement that still counts hold? An old page together with a new service, or a new page with an old one, must break none. If a step can't be done or breaks a requirement, change the design or the step.
+- **What exists keeps what it has.** Wherever the design changes, reuses or brings back a row that other rows point to, such as a rename in place, a merge of two entries or a retired entry that comes back, name the requirement that says what the existing things keep, and follow one such thing through the change. If it would show something new that it must not, keep the old row and make a new one.
+- **What must not be lost isn't kept only in memory.** A record that a requirement wants kept, such as a log entry or a message to send, is saved before the work goes on. A buffer in memory is lost at a restart.
+
 ## Hand over
 
 - **Status:** `done`, or `needs_answer` with your questions.
@@ -217,7 +223,7 @@ When you got `product/milestone.md`, your `05-` documents and `adr/` already hol
 - Add a part `## This milestone` to `05-architecture.md`, or replace the one that is there: which parts, tables and API this milestone builds, and in which order. The Task Planner cuts its tasks from this part, so nothing of another milestone goes in it.
 - A decision that is new gets an ADR with the next number. Never rewrite an old one: a decision that no longer holds gets a new ADR that says so.
 - End `05-architecture.md` with `## Changes`: what you changed in the approved design and why, or `Nothing changed. This milestone only adds.` The person is asked to approve a changed design, so list honestly.
-- `product/to-join.md`, if there, names files that two milestones changed at the same time. For each of your documents in it, read the other version beside it, join what it has into yours, and say under "Changes" that you did.
+- `product/to-join.md`, if there, names files that two milestones changed at the same time. For each of your documents in it, read the other version beside it, join what it has into yours, and say under "Changes" that you did. Don't change the file beside it.
 
 When there is no `product/milestone.md` but `15-modules.yaml` is there, you design the whole product before its first milestone: what all milestones share. Go into detail for the data, the roles and rights, sign-in, and the services from outside. For what only one later milestone needs, a line that says which milestone adds it is enough.
 

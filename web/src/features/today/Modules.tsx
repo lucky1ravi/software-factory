@@ -110,6 +110,9 @@ export function useNextModules() {
 }
 
 export function NextModule({ product, last, next }: ReturnType<typeof useNextModules>[number]) {
+  // The plan is looked at first when the finished milestone gives a reason, and it wasn't yet.
+  const reason = last.changed_product === true || last.open_faults > 0;
+  const first = reason && product.app_exists && (product.planned_at ?? "") < (last.finished_at ?? "");
   return (
     <Card
       title={`${product.app}: ${last.id} is done`}
@@ -117,6 +120,7 @@ export function NextModule({ product, last, next }: ReturnType<typeof useNextMod
         <>
           {last.name} is finished
           {last.open_faults > 0 ? `, with ${many(last.open_faults, "open point")}` : ""}.{" "}
+          {first && `${last.changed_product ? "It changed requirements of the product" : "It left open points"}, so look at the plan before the next one. `}
           {last.run_id && <a href={runLink(last.run_id)} className="link">See what was built</a>}
         </>
       }
@@ -127,11 +131,11 @@ export function NextModule({ product, last, next }: ReturnType<typeof useNextMod
         </p>
         <div className="flex flex-wrap gap-2">
           {product.app_exists && (product.planned_at ?? "") < (last.finished_at ?? "") && (
-            <a href="#/new" onClick={() => fillReview(product, last)} aria-label={`Review the plan of ${product.app} first`} className={`${BUTTON} ${LOOKS.plain}`}>
+            <a href="#/new" onClick={() => fillReview(product, last)} aria-label={`Review the plan of ${product.app} first`} className={`${BUTTON} ${first ? LOOKS.main : LOOKS.plain}`}>
               Review the plan first
             </a>
           )}
-          <a href="#/new" onClick={() => fill(product, next)} aria-label={`Start next module of ${product.app}: ${next.id}`} className={`${BUTTON} ${LOOKS.main}`}>
+          <a href="#/new" onClick={() => fill(product, next)} aria-label={`Start next module of ${product.app}: ${next.id}`} className={`${BUTTON} ${first ? LOOKS.plain : LOOKS.main}`}>
             Start {next.id}
             <Icon name="forward" size={18} />
           </a>
@@ -172,8 +176,9 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
     (module.requirements ?? 0) > 0 && many(module.requirements ?? 0, "requirement"),
     (module.tasks_all ?? 0) > 0 && `${module.tasks_done ?? 0} of ${many(module.tasks_all ?? 0, "task")} done`,
     (module.approvals ?? 0) > 0 && `You decided ${module.approvals === 1 ? "once" : `${module.approvals} times`}`,
-    module.spent_usd > 0 && `${usd(module.spent_usd)} so far`,
-    !done && module.estimate_usd != null && `Likely about ${usd(module.estimate_usd)}`,
+    module.spent_usd > 0 && `${usd(module.spent_usd)} ${done ? "in all" : "so far"}`,
+    (module.hours ?? 0) > 0 && `${module.hours} ${module.hours === 1 ? "hour" : "hours"} of work`,
+    !done && module.estimate_usd != null && `Likely about ${usd(module.estimate_usd)}${module.estimate_hours ? ` and ${module.estimate_hours} hours` : ""}`,
     !done && (module.requirements ?? 0) > 0 && module.estimate_usd == null && "No estimate yet",
     done && module.open_faults > 0 && many(module.open_faults, "open point"),
   ].filter(Boolean);

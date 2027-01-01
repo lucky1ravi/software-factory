@@ -59,6 +59,11 @@ class Module:
     needs_from_you: tuple[str, ...] = ()
     # What it will likely cost, from finished milestones. None if too few are finished.
     estimate_usd: float | None = None
+    # Hours that agents worked on it, over all its runs, and the likely hours.
+    hours: float = 0.0
+    estimate_hours: float | None = None
+    # It changed or added requirements of the product, so the plan may need a look.
+    changed_product: bool = False
 
 
 @dataclass(frozen=True)
@@ -96,6 +101,8 @@ def products(
     return [_estimated(found[app], found.values()) for app in sorted(found)]
 
 
+# What the log says when a finished milestone changed the product's requirements.
+CHANGED_IT = "now have what"
 # An estimate from one finished milestone is a guess, so it is given from two on.
 ENOUGH = 2
 
@@ -106,12 +113,18 @@ def _estimated(product: Product, every: Iterable[Product]) -> Product:
     done = [m for p in every for m in p.modules if m.state == "done" and m.requirements]
     if len(done) < ENOUGH:
         return product
-    rate = sum(m.spent_usd for m in done) / sum(m.requirements for m in done)
+    count = sum(m.requirements for m in done)
+    rate = sum(m.spent_usd for m in done) / count
+    time = sum(m.hours for m in done) / count
     return replace(
         product,
         modules=tuple(
             (
-                replace(m, estimate_usd=round(rate * m.requirements, 2))
+                replace(
+                    m,
+                    estimate_usd=round(rate * m.requirements, 2),
+                    estimate_hours=round(time * m.requirements, 1),
+                )
                 if m.state != "done" and m.requirements
                 else m
             )
@@ -223,6 +236,11 @@ def _modules(
                 tasks_all=_tasks(shown.state)[1] if shown else 0,
                 approvals=sum(len(r.state.approvals) for r in runs[number]),
                 needs_from_you=_lines(entry.get("needs_from_you")),
+                hours=round(
+                    sum(r.state.seconds_worked for r in runs[number]) / 3600, 1
+                ),
+                changed_product=done is not None
+                and any(CHANGED_IT in event.what for event in done.state.log),
             )
         )
     return tuple(built)

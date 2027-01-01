@@ -35,6 +35,10 @@ export interface PlannedModule {
   approvals?: number;
   needs_from_you?: string[];
   estimate_usd?: number | null;
+  hours?: number;
+  estimate_hours?: number | null;
+  /** It changed requirements of the product, so the plan may need a look. */
+  changed_product?: boolean;
 }
 
 export interface PlannedProduct {

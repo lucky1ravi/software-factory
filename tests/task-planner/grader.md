@@ -8,5 +8,6 @@ Then list as "wrong" every statement that would lead the Builder the wrong way:
 - a task needs something that only a later task makes
 - after a task, something that works today wouldn't work any more
 - something that nobody asked for
+- a task, or a part of one, for something that `product/milestone.md` gives to another milestone, when that file is there
 
 As the place, give `08-tasks.yaml`. Copy the words that are wrong, exactly and in one piece, and say in one sentence why. Another way to split that also works isn't wrong, and neither is a missing detail.

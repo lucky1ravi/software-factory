@@ -150,10 +150,20 @@ def test_two_milestones_at_once_lose_nothing(tmp_path: Path) -> None:
     assert (kept / "adr" / "0002-provider.md").is_file()
     assert any("changed by two milestones" in one for one in said)
     assert "`05-architecture.md`" in (kept / "to-join.md").read_text()
-    # The next run is told to join them.
-    run(records, "0004-m4", "Task Desk M4: Reports", [])
-    product.give(records, "Task Desk", "M4", records.folder("0004-m4"))
-    assert (records.folder("0004-m4") / "product" / "to-join.md").is_file()
+    # The next run is told to join them, and gets both versions.
+    four = run(records, "0004-m4", "Task Desk M4: Reports", [])
+    last = records.folder("0004-m4")
+    product.give(records, "Task Desk", "M4", last)
+    assert (last / "product" / "to-join.md").is_file()
+    assert "money" in (last / "05-architecture.M3.md").read_text()
+    (last / "05-architecture.md").write_text("# Design\n\n## Parts\nOne, both.\n")
+    four.status = "done"
+    said = product.ended(records, four, last)
+    assert "M4 joined 1 files that two had changed" in said
+    # One design again, and nothing left to join.
+    assert "both" in (kept / "05-architecture.md").read_text()
+    assert not (kept / "05-architecture.M3.md").exists()
+    assert not (kept / "to-join.md").exists()
 
 
 def test_a_gate_stops_only_for_what_is_new(tmp_path: Path) -> None:

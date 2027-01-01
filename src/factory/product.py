@@ -121,9 +121,14 @@ def give_back(records: Records, app: str, number: str, folder: Path) -> list[str
             (kept / PRD).write_text(new, encoding="utf-8")
             said.append(f"the requirements of {app} now have what {number} changed")
     taken = _taken(folder)
+    joined_now = _joined(kept, folder)
+    if joined_now:
+        said.append(f"{number} joined {len(joined_now)} files that two had changed")
     both: list[str] = []
     for path in _files(folder):
         name = path.relative_to(folder).as_posix()
+        if name in joined_now:
+            continue
         now, before = _sha(path), taken.get(name)
         theirs = kept / name
         if now == before or (theirs.is_file() and _sha(theirs) == now):
@@ -147,6 +152,37 @@ def give_back(records: Records, app: str, number: str, folder: Path) -> list[str
         waiting.write_text(text + "\n" + "\n".join(both) + "\n", encoding="utf-8")
         said.append(f"{len(both)} files were changed by two milestones, see {TO_JOIN}")
     return said
+
+
+_BESIDE = re.compile(r"^- `([^`]+)`: as \S+ left it, it is `([^`]+)`\.$", re.MULTILINE)
+
+
+def _joined(kept: Path, folder: Path) -> set[str]:
+    """Clear what this run was told to join, and did: it changed the product's file.
+
+    The other milestone's file beside it is then no longer needed. Gives the names of
+    the files beside, which never go back into the product.
+    """
+    told = folder / GIVEN / TO_JOIN
+    if not told.is_file():
+        return set()
+    taken, beside, done = _taken(folder), set(), []
+    for name, other in _BESIDE.findall(told.read_text("utf-8")):
+        at = (Path(name).parent / other).as_posix()
+        beside.add(at)
+        mine = folder / name
+        if mine.is_file() and _sha(mine) != taken.get(name):
+            done.append(f"- `{name}`: as")
+            (kept / at).unlink(missing_ok=True)
+    waiting = kept / TO_JOIN
+    if done and waiting.is_file():
+        lines = waiting.read_text("utf-8").split("\n")
+        left = [line for line in lines if not line.startswith(tuple(done))]
+        if any(line.startswith("- `") for line in left):
+            waiting.write_text("\n".join(left), encoding="utf-8")
+        else:
+            waiting.unlink()
+    return beside
 
 
 def joined(whole: str, part: str) -> str:

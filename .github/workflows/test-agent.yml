@@ -15,7 +15,7 @@ on:
           with its decisions. Agent 3 has prototypes and decisions too, and "standard" for
           what every product has. Agent 15 has that too, and "milestones", which agent 2 has as well. Agent 7 has designs, and agent 6 changes to code.
         type: choice
-        options: [cases, held-back, sizes, attacks, prototypes, decisions, standard, milestones, designs, changes, changes-held-back, screens, screens-web]
+        options: [cases, held-back, sizes, attacks, prototypes, decisions, standard, milestones, designs, changes, changes-held-back, screens, screens-web, journey]
         default: cases
       only:
         description: Only these requests, with commas. Empty means all of them.
@@ -52,7 +52,22 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/scan"
           "$RUNNER_TEMP/scan/bin/pip" install --quiet --require-hashes -r requirements-scan.txt
+      # A whole made-up product, not one agent: "journey" as the set, and its name as "only".
+      - name: Play a journey
+        if: inputs.set == 'journey'
+        run: >-
+          .venv/bin/python -m factory journey "tests/journeys/$ONLY.yaml"
+          --model "$MODEL" --keep journey.json --folder played
+        env:
+          PYTHONPATH: src
+          ONLY: ${{ inputs.only }}
+          MODEL: ${{ inputs.model }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
       - name: Run the test
+        if: inputs.set != 'journey'
         run: >-
           .venv/bin/python -m factory test "$AGENT"
           --set "$SET" --only "$ONLY" --max-usd "$MAX_USD" --model "$MODEL"
@@ -75,6 +90,8 @@ jobs:
           name: answers
           path: |
             answers.json
+            journey.json
+            played/journey/runs/**/prototype
             played/*/runs/*/prototype
             played/*/runs/*/**/*.patch
           if-no-files-found: ignore

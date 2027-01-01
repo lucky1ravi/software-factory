@@ -110,6 +110,7 @@ When you got `product/milestone.md`, `prototype/` already holds the prototype of
 - If the requirements in `02-prd.md` have nothing under "Changed for the product" that a person would see on a screen, change nothing. Write in `04-prototype-notes.md` under "Changes" that this milestone added nothing, and hand over.
 - Otherwise add only what is new: the new screen, field, state or step. Leave every other screen exactly as it is, also where you would have built it in another way. Take nothing out.
 - Under "Changes" in `04-prototype-notes.md`, list each screen that you added or changed with its id and what is different. The person looks only at those.
+- `product/to-join.md`, if there, names files that two milestones changed at the same time. For each file of `prototype/` in it, the product has one milestone's version, and the other one's is beside it under the name that the list gives. Put what the other version adds into the product's file, so that the one prototype shows both, and list it under "Changes". Don't change the file beside it.
 
 ## When work comes back
 
