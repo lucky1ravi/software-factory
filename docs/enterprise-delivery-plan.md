@@ -641,11 +641,12 @@ that step 8 was to bring is therefore done here. Step 8 still makes the design i
    log and a proof by the Verifier. What has no number is only read by agents: the Verifier reports where the code does
    something else than the documents say. Two gaps were found. Work for people, such as a weekly
    comparison or a yearly practice run, had no number; since pull request 264 it has one. And a
-   decision that is still open is only shown at Gate 2; that is a small task.
-2. **Do the documents stay true while building?** Only in part. The code is held to the documents,
-   and a changed request or a design that is sent back goes through the Design Writer again. But
-   an answer of yours during the build changes the code and not the documents, nobody touches them
-   after the request is finished, and every request writes a set of its own. That is step 13b.
+   decision that is still open was only shown at Gate 2; now each one is a question to you.
+2. **Do the documents stay true while building?** Within one request, yes. The code is held to the
+   documents, a changed request or a design that is sent back goes through the Design Writer again,
+   and what you answer or comment during the build reaches the documents before Gate 4. But nobody
+   touches them after the request is finished, and every request writes a set of its own. That is
+   step 13b.
 
 # Step 13b. The other documents, and all of them kept true
 
@@ -659,8 +660,8 @@ Agents: 12, a program. State: not started.
 | API description | Other teams | Every call with an example, only if others call it |
 
 - **The four design documents stay true** (your note of 1 January):
-  - What you answer or decide during the build reaches them in the same run, and Gate 4 shows what
-    changed in them since Gate 2.
+  - **Done:** what you answer or decide during the build reaches them in the same run, and Gate 4
+    names the chapters that changed.
   - There is one set for each product, kept with the product. The next request changes that set,
     and the document's history says which request changed what.
   - A program compares them with the code: a table or a call that is only in one of the two stops

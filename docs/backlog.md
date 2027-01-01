@@ -1155,10 +1155,11 @@ Your two notes of 1 January, and what is true today:
   the chapters of its task, and the Verifier reports where the code does something else than the
   documents say. The second reader already looked for things that the documents describe as there
   and that nothing builds. What nobody looked for was work for people, see the next part.
-- **Do the documents stay true while building?** Only in part. The code is held to the documents.
-  When you change the request or send the design back, the Design Writer corrects all four. But an
-  answer of yours during the build changes the code and not the documents, nobody touches them
-  after the request is finished, and every request writes a set of its own.
+- **Do the documents stay true while building?** Within one request, yes: see "The documents follow
+  what you decide" below. The code is held to the documents. When you change the request or send
+  the design back, the Design Writer corrects all four, and what you say during the build reaches
+  them before Gate 4. But nobody touches them after the request is finished, and every request
+  writes a set of its own.
 
 Every piece of work has a number and a place (pull request 264):
 
@@ -1182,15 +1183,52 @@ Every piece of work has a number and a place (pull request 264):
   two places. Its older case passed too, with 5 of 5 points and nothing wrong.
 - Checked: all 2,568 tests of the factory pass on Linux.
 
+The documents follow what you decide (the task after pull request 264):
+
+- **Open decisions are asked.** Before Gate 2, each decision that the documents leave to a person
+  is a question of its own: the decision, why it matters, who decides, by when, and a suggested
+  answer. You can also choose "Not decided yet: go on with the suggestion". One feature brings
+  about nine of them. Until now they were lines in a list, and nothing happened with them.
+- What you decide stands in the documents, with the day and the role that decides. What you leave
+  open stays on the list of open points at every later gate. Nobody asks you twice.
+- A program reads your answers back, and sends the documents back when they don't follow. What the
+  writer made of your own words is shown at the gate, so that you can put it right.
+- **What you say during the build reaches the documents.** If you answer a question or send work
+  back with a comment after the documents were written, the Design Writer gets one more step before
+  Gate 4. The gate names the chapters that changed, and your approval there counts for the changed
+  documents. Without a word of yours, this step doesn't exist.
+- On the approval screen an open decision stands under "Not decided yet", where you can say what
+  should happen, and not among the known faults. What the documents add to the design is folded by
+  document. The 33 pieces of one feature were a page of nine screens before.
+- Existing projects: a request that is past Gate 2 keeps its documents. If you say something during
+  its build, it gets the same step before Gate 4, and is asked its open decisions there, once. No
+  app's code changes.
+
+Errors and special cases of it:
+
+- Two documents that differ about a decision go back to the writer.
+- If your answer asks for another design, the decision stays open with your answer next to it, and
+  the writer says that the design has to go back to the Architect.
+- A bare "yes" to a single decision isn't taken as "yes to the suggestion", because the suggestion
+  may be "No". The writer reads it, and the gate shows how.
+- Only ticking off "It is done" for an errand before the first task starts no step.
+- A request for several apps: the step comes before the last gate of the app whose turn it is.
+- After an answer or a comment the second reader reads once and not four times, so that you don't
+  wait an hour for a few changed places.
+- What a task has built isn't called "not built" when the documents are corrected after it.
+
+Checked: all 2,604 tests of the factory pass on Linux. The nine real decisions of the paid-listings
+set as questions in the app, in Chrome, on computer and phone size: each fits the screen, and what
+the app sent was read back exactly as it was chosen. The approval screens of Gate 2 and Gate 4 with
+the 33 real additions, in Chrome on computer size.
+
+Not checked: the real Claude with such answers. Both graded cases have a made-up client for it now: one
+answers with another figure and leaves one decision open, the other takes every suggestion.
+
 Small tasks from your notes, each of its own:
 
 - A graded case with additions for the Builder and for the Verifier, so that the real Claude shows
   whether every number is built and proved.
-- Open decisions are asked, not only listed. Each "To decide" is a question at Gate 2 with the
-  suggested answer, and the answer is written into the documents. One feature brought 16 of them
-  as notes, and nothing happens when one stays open.
-- What you answer or decide during the build reaches the documents in the same run, and Gate 4
-  shows what changed in them since Gate 2.
 - One set for each product, kept with the product. The next request changes that set, and the
   document's history says which request changed what.
 - A program compares the documents with the code before the release: a table or a call that is
