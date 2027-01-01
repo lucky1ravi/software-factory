@@ -69,6 +69,11 @@ def score(right: Mapping[str, Any], answer: Mapping[str, Any]) -> dict[str, bool
 def _list(folder: Path) -> Standard | None:
     """What every product has, if this run got the list. A plan from before has none."""
     path = folder / IN_A_RUN
+    written = folder / PRD
+    # Written requirements settle the list themselves. Where they didn't, a cut adds
+    # nothing from it: the requirements are what the person agreed to.
+    if written.is_file() and not part(written.read_text("utf-8"), "Standard"):
+        return None
     standard = read_standard(path) if path.is_file() else None
     return standard if standard and standard.points else None
 

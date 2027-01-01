@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -97,6 +98,11 @@ def test_a_cut_gives_every_written_requirement_one_milestone(tmp_path: Path) -> 
     )
     said = "\n".join(problems(tmp_path, PLAN, *later))
     assert "M1 depends on M2, which comes in a later release." in said
+    # Requirements that didn't settle the list of what every product has: the cut
+    # adds nothing from it, so the plan needs no part about it.
+    shutil.copy(REPO / ".factory" / "product-standard.md", tmp_path)
+    assert problems(tmp_path, PLAN, *good) == []
+    (tmp_path / "product-standard.md").unlink()
     none = "\n".join(
         problems(tmp_path, PLAN, cut("M1", "REQ-1", "REQ-2", "REQ-3"), module("M2"))
     )

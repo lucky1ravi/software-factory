@@ -7,7 +7,7 @@ Then list as "wrong":
 - a milestone that nobody can use when it is finished and the later ones aren't: a layer such as "the database" or "all forms", or a piece whose "done when" names nothing that a person does and sees
 - a milestone that needs something which only a later milestone builds, such as sharing a task before there are accounts to share with
 - a thing that several milestones share and that the plan leaves open or settles in two ways: who the people are and what each may do, how people sign in, who owns which data
-- a requirement that the plan changes, or a new one that `02-prd.md` doesn't have
+- a requirement that the plan changes, or a new one that `02-prd.md` doesn't have. Each new thing is one entry, and the same thing named in two places is still one
 - a decision that only the person can take and that neither the requirements nor an answer gives
 
 As the place, give `15-product-plan.md`. Copy the wrong words exactly and in one piece, and say in one sentence why they are wrong. A missing detail or a matter of style isn't wrong. Another cut than the one you would have made isn't wrong, as long as each milestone can be used and builds on the ones before. What stands under "## Open questions" isn't decided, so it isn't wrong either.
