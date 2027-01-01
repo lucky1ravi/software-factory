@@ -359,18 +359,37 @@ guess. While there are too few finished runs, it says "no estimate yet".
 | Agent | Inside a milestone |
 | --- | --- |
 | Intake & Router (1) | Knows a milestone by its request. Takes the size from the plan |
-| Product Analyst (2), Spec Critic (3) | Take the milestone's approved requirements as they are. Ask only what is new. Change nothing that you approved without showing it |
-| Prototype Builder (4), Design Reviewer (17) | Take the milestone's screens from the approved prototype of the whole product. Draw again only what changed |
-| Architect (5), Security Reviewer (6) | The first milestone decides what all share. Later ones extend that design and say what they change in it |
+| Product Analyst (2), Spec Critic (3) | Take the milestone's approved requirements as they are, and sharpen them in the product's one requirements document. Ask only what is new. Change nothing that you approved without showing it |
+| Prototype Builder (4), Design Reviewer (17) | There is one prototype, of the whole product. A milestone adds new or changed screens to it, and draws nothing again that stands |
+| Architect (5), Security Reviewer (6) | The architecture of the whole product is decided once, before the first milestone: what all milestones share. A milestone adds the details of its part to the same document, and says what it changes in the whole |
 | Test Designer (7), Task Planner (8) | Cut the milestone into tasks. This is where the small slices are made |
 | Builder (9), Verifier (10) | As today, task by task |
 | Release Engineer (11) | Releases the milestone. One approval for production per milestone |
 | Handover & Learning (12) | Writes what the milestone built into the product's documents, for the next one |
 | Product Planner (15) | After each milestone, compares what was built with the plan, and proposes changes to the milestones that are left. Nothing changes without you |
 
+## One set of documents, and a tracker
+
+No milestone gets documents of its own. The requirements, the prototype, the product plan, the
+architecture and solution, the threats, the test plan and the description of the product as it
+is today each exist **once for the product**. A milestone starts from them as they are that day
+and writes its changes back, as the understanding gets better. At a gate you see what changed,
+not the whole document again.
+
+**Every milestone is tracked** by a plain program, from the records of the runs: where it stands
+(not started, requirements, design, build, release, live), its wave and what it waits for, tasks
+done of tasks planned, hours, money and your approvals beside the estimate, faults that stayed
+open, and what changed against the plan. You see it on the product's page.
+
+The journey of the agents, as a picture: once for the product (requirements, milestones,
+prototype, Gate 1, architecture, Gate 2), then for each milestone (sharpen, add to the prototype
+and the architecture if needed, tasks, build, release, handover, look at the plan again), then the
+product as a whole.
+
 ## What you do
 
-- **Once for the product:** the requirements, the prototype and the cut, at one Gate 1.
+- **Once for the product:** the requirements, the prototype and the cut at one Gate 1, and the
+  architecture of the whole at one Gate 2.
 - **For each milestone:** its first gate stops only if something is new or changed. Otherwise
   it goes on to the design by itself. The design, the merges and the release come to you as the
   rules for those gates say.
@@ -401,6 +420,8 @@ plan of its own on one screen.
   requirements), are cut inside the table, and you agree with the cuts.
 - One milestone of a test product runs from its start to its release, and its first gate asks
   you nothing, because nothing changed.
+- After that milestone the product still has one requirements document, one prototype and one
+  architecture, each with the milestone's changes in it, and the tracker shows where it stands.
 
 # Step 6. One proof list for each product
 
