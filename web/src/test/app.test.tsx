@@ -172,6 +172,25 @@ test("what agents write can't run code or fetch pictures", () => {
   expect(container.querySelector("script, img, a")).toBeNull();
 });
 
+test("a drawing is shown as the picture that the server drew, with its title above", () => {
+  const drawn = "data:image/svg+xml;base64,PHN2Zy8+";
+  const text = '![Every way leads through the app](drawing-1 "Nothing else reaches the data.")\n\n![](drawing-colours)';
+  const { container } = show(<Markdown text={text} pictures={{ "drawing-1": drawn, "drawing-colours": drawn }} />);
+  const picture = screen.getByRole("img", { name: "Every way leads through the app" });
+  expect(picture).toHaveAttribute("src", drawn);
+  expect(screen.getByText("Nothing else reaches the data.")).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "What the colours mean" })).toBeInTheDocument();
+  expect(container.querySelectorAll("img")).toHaveLength(2);
+});
+
+test("the text can't name a picture that the server did not draw", () => {
+  const pictures = { "drawing-1": "https://evil.example/p.png", "drawing-2": "data:text/html;base64,PHN2Zy8+" };
+  const text = "![a](drawing-1)\n\n![b](drawing-2)\n\n![c](drawing-3)\n\n![d](constructor)\n\n![e](toString)";
+  const { container } = show(<Markdown text={text} pictures={pictures} />);
+  expect(container.querySelector("img")).toBeNull();
+  expect(screen.getByText("[picture: d]")).toBeInTheDocument();
+});
+
 test("links to this run's files open in the app, and no others", () => {
   const link = inApp("0012-x", [{ name: "02-prd.md", title: "Requirements", group: "Scope", new: true }]);
   const base = "https://github.com/o/r/blob/factory-runs/.factory/runs/";

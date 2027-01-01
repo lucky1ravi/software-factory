@@ -322,8 +322,13 @@ _LOAN_DESIGN = {
 _LOAN_DOCUMENTS = {
     "documents/solution-design.md": "# Solution design\n\n## The answer in short\n\n"
     "Customers see what a home loan costs each month before they ask the bank.\n",
-    "documents/architecture.md": "# Architecture\n\n## The parts\n\n```mermaid\n"
-    "flowchart LR\n  A[Customer] --> B[Page]\n  B --> C[Rates]\n```\n",
+    "documents/architecture.md": "# Architecture\n\n## The parts\n\n"
+    "The page works out everything itself. Look at what leaves the phone: nothing.\n\n"
+    "```mermaid\nflowchart LR\n"
+    "  accTitle: The numbers a customer types never leave the phone\n"
+    "  accDescr: The page fetches the rates once. It sends nothing back.\n"
+    "  A([Customer]):::people --> B[Page in the app<br/>works out the cost]:::entry\n"
+    "  B -->|asks once a day| C[Rates<br/>of the bank]:::service\n```\n",
     "documents/database-design.md": "# Database design\n\n## The tables\n\nThe "
     "calculator stores nothing, so there is no new table.\n",
     "documents/data-protection-and-security.md": "# Data protection and security\n\n"

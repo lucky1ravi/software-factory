@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -21,6 +22,7 @@ from factory.cli import main
 from factory.design_set import (
     KEY,
     MERMAID,
+    MOST_ON_A_SCREEN,
     PICTURES,
     Material,
     Paper,
@@ -28,6 +30,7 @@ from factory.design_set import (
     design_set,
     drawings,
     of_run,
+    on_a_screen,
     picture_of,
 )
 from factory.papers import ADDED, read_design, standard
@@ -273,6 +276,50 @@ def test_the_pictures_follow_the_drawings(
 def _files(folder: Path) -> dict[str, bytes]:
     paths = [path for path in folder.rglob("*") if path.is_file()]
     return {path.relative_to(folder).as_posix(): path.read_bytes() for path in paths}
+
+
+def test_a_screen_shows_each_drawing_as_a_picture_and_needs_no_browser() -> None:
+    drawn = (
+        "flowchart LR\n  accTitle: People ask the app\n"
+        '  accDescr: Nothing else "reaches" it.\n  A[People]:::people --> B[App]'
+    )
+    text = (
+        f"# Architecture\n\n## Parts\n\nLook at it.\n\n```mermaid\n{drawn}\n```\n\n"
+        "## Flows\n\n```mermaid\nsequenceDiagram\n  A->>B: Ask\n```\n\n"
+        "```mermaid\npie title Pets\n```\n"
+    )
+    shown, pictures = on_a_screen(text)
+    assert list(pictures) == ["drawing-1", "drawing-2", "drawing-colours"]
+    for picture in pictures.values():
+        start, _, held = picture.partition(",")
+        assert start == "data:image/svg+xml;base64"
+        assert base64.b64decode(held).startswith(b"<svg ")
+    # The title stands with the picture, and the sentence below it.
+    assert "![People ask the app](drawing-1 \"Nothing else 'reaches' it.\")" in shown
+    # Without a title, the heading says what the picture is.
+    assert "![Flows](drawing-2)" in shown
+    # What can't be drawn stays as the text that it is.
+    assert "```mermaid\npie title Pets\n```" in shown
+    assert shown.count("```mermaid") == 1
+    # What the colours mean stands once, below the title and before the first chapter.
+    assert shown.count("![](drawing-colours)") == 1
+    assert shown.index("# Architecture") < shown.index("**Colours in the drawings.**")
+    assert shown.index("![](drawing-colours)") < shown.index("## Parts")
+
+
+def test_a_screen_says_nothing_about_colours_when_no_drawing_has_them() -> None:
+    plain = "# Notes\n\n```mermaid\nflowchart LR\n  A[One] --> B[Two]\n```\n"
+    shown, pictures = on_a_screen(plain)
+    assert list(pictures) == ["drawing-1"]
+    assert "Colours" not in shown
+    assert on_a_screen("# Notes\n\nNo drawing.\n") == ("# Notes\n\nNo drawing.\n", {})
+
+
+def test_a_screen_draws_only_so_many_drawings_of_one_text() -> None:
+    block = "```mermaid\nflowchart LR\n  A[One] --> B[Two]\n```\n\n"
+    shown, pictures = on_a_screen(block * (MOST_ON_A_SCREEN + 2))
+    assert len(pictures) == MOST_ON_A_SCREEN
+    assert shown.count("```mermaid") == 2
 
 
 def test_a_drawing_of_an_unknown_kind_stays_as_it_is(folder: Path) -> None:

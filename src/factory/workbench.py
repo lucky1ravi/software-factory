@@ -28,6 +28,7 @@ from factory.code import (
     set_up,
     unpack,
 )
+from factory import papers
 from factory.errors import RecordError, ServerBusyError
 from factory.infrastructure import ServerPlan
 from factory.packages import (
@@ -53,8 +54,12 @@ TOUR_SECONDS = 1200
 HISTORY = "history"
 # An agent that sees its page and works on it once more gets this share the first time.
 FIRST_SHARE = 0.65
-# How often the design documents are read by somebody else, and corrected.
-READINGS = 2
+# How often at most the design documents are read by somebody else, and corrected.
+# In two real runs a reading found 60 places or more, then 49, 24 and 17: each one
+# finds a part of what is wrong, so two were too few.
+READINGS = 4
+# The writer hears of at most so many points that a program measured.
+MOST_MEASURED = 30
 LOCK_NPM = (
     "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --silent"
 )
@@ -166,7 +171,8 @@ def looks_again(folder: StepFolder) -> bool:
 def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
     """Start the agent once more, now with pictures of its page.
 
-    The writer of documents gets what a second reader found in them, up to two times.
+    The writer of documents gets what a second reader found in them, a few times.
+    What the fixed check measures goes along, so that it costs no try of its own.
     """
     if not looks_again(folder):
         return None
@@ -180,9 +186,10 @@ def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
         assert so_far is not None
         result = _both(so_far, so_far, found)
         folder.write_result(result)
-        if not found.points:
+        measured = [one.text for one in papers.problems(folder.work)]
+        if not (found.points or measured):
             break
-        prompt = folder.order().again + found.prompt
+        prompt = folder.order().again + found.task(measured[:MOST_MEASURED])
         again = _work_again(claude, folder, prompt, 1 / READINGS)
         if again is None:
             break

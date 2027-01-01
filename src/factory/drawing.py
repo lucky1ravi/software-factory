@@ -41,6 +41,12 @@ SHARES = (0.5, 0.25, 0.75)
 BEND, OVER, CROSS = 16.0, 400.0, 10.0
 # More boxes, people or tables than this can't be read in one drawing.
 MOST = {"flowchart": 12, "sequenceDiagram": 7, "erDiagram": 12}
+# What it costs to put the words of a line on other words or on a box, and on a line
+# that isn't theirs. Anything cheaper than the second is a free place.
+ON_WORDS, ON_A_LINE = 1000.0, 300.0
+# Where the words of lines would lie on each other, the rows are tried this much
+# further apart: a line of words more, then two.
+MORE_ROOM = (22.0, 44.0)
 # So many times more, or so many lines for each box that is allowed, and laying the
 # drawing out would take minutes. Nobody could read the result, so it isn't drawn.
 FAR_TOO_MANY, LINES_EACH = 3, 6
@@ -249,6 +255,7 @@ def faults(text: str) -> list[str]:
     found: list[str] = []
     area: Area | None = None
     joined = 0
+    lost: list[str] = []
     try:
         if kind == "sequenceDiagram":
             count, what = len(_cast(rest)), "people and parts"
@@ -262,7 +269,7 @@ def faults(text: str) -> list[str]:
             what = "boxes" if flow else "tables"
             # One that is too full gets no place on a page, so it has no size.
             if count and not _beyond(kind, page, arrows) and count <= MOST[kind]:
-                area = _boxes(page, arrows)[1]
+                _, area, lost = _placed(page, arrows)
     except _UnreadableError as error:
         return [f"this line of it can't be read: `{error}`."]
     if not count:
@@ -286,6 +293,13 @@ def faults(text: str) -> list[str]:
         found.append(
             "it is too large for a page, so its letters would be too small to read. "
             "Say less in it, or make two drawings of it."
+        )
+    elif lost:
+        words = ", ".join(f'"{one}"' for one in lost[:4])
+        found.append(
+            f"the words on {len(lost)} of its lines find no room and would lie on "
+            f"other words or on a box: {words}. Say less on the lines that run close "
+            "together, or say it in the text instead."
         )
     return found
 
@@ -552,10 +566,39 @@ def _read_tables(lines: Sequence[str]) -> tuple[_Box, list[_Line]]:
 
 def _boxes(page: _Box, arrows: Sequence[_Line]) -> tuple[list[str], Area]:
     """Everything of a drawing with boxes, and the room that it takes."""
+    parts, area, _ = _placed(page, arrows)
+    return parts, area
+
+
+def _placed(page: _Box, arrows: Sequence[_Line]) -> tuple[list[str], Area, list[str]]:
+    """The same, and the words on lines that found no room of their own.
+
+    Where words would lie on each other, the rows get more room between them, as
+    long as the letters stay as large as they were.
+    """
     if not page.inside:
         raise _UnreadableError("nothing is in it")
     arrows = _joined(arrows)
-    across = _arranged(page, arrows)
+    first = _placed_with(page, arrows, 0.0)
+    if not first[2]:
+        return first
+    size = min(SMALLEST, _share(first[1]))
+    tries = {0.0: first}
+    for more in MORE_ROOM:
+        tries[more] = _placed_with(page, arrows, more)
+        if not tries[more][2] and _share(tries[more][1]) >= size:
+            return tries[more]
+    good = [more for more in tries if _share(tries[more][1]) >= size]
+    best = min(good, key=lambda more: (len(tries[more][2]), more))
+    # Once more, so that every box stands where this picture has it.
+    return _placed_with(page, arrows, best)
+
+
+def _placed_with(
+    page: _Box, arrows: Sequence[_Line], more: float
+) -> tuple[list[str], Area, list[str]]:
+    """Everything of a drawing, with so much more room between its rows."""
+    across = _arranged(page, arrows, more)
     every = {box.name: box for box in page.everything() if box is not page}
     solid = [box for box in every.values() if box.solid]
     groups = [box for box in every.values() if not box.solid]
@@ -572,14 +615,14 @@ def _boxes(page: _Box, arrows: Sequence[_Line]) -> tuple[list[str], Area]:
     over += [_named(g, plate) for g, plate in zip(groups, plates, strict=True)]
     shut = [*(box.area for box in solid), *plates]
     frames = [edge for group in groups for edge in _edges(group)]
-    words, taken = _words_on(wanted, ways, shut, frames)
+    words, taken, lost = _words_on(wanted, ways, shut, frames)
     points = [point for way in ways for point in way]
     areas = [*(box.area for box in every.values()), *plates, *taken]
     left = min([0.0, *(a[0] for a in areas), *(x - 4 for x, _ in points)])
     top = min([0.0, *(a[1] for a in areas), *(y - 4 for _, y in points)])
     right = max([page.wide, *(a[2] for a in areas), *(x + 4 for x, _ in points)])
     low = max([page.high, *(a[3] for a in areas), *(y + 4 for _, y in points)])
-    return [*under, *lines, *over, *words], (left, top, right, low)
+    return [*under, *lines, *over, *words], (left, top, right, low), lost
 
 
 def _apart(every: Mapping[str, _Box], line: _Line) -> bool:
@@ -606,7 +649,7 @@ def _joined(arrows: Sequence[_Line]) -> list[_Line]:
 # Where everything stands.
 
 
-def _arranged(page: _Box, arrows: Sequence[_Line]) -> bool:
+def _arranged(page: _Box, arrows: Sequence[_Line], more: float = 0.0) -> bool:
     """Give everything its place, so that the letters stay as large as they can.
 
     A drawing runs the way that its writer asked for. It runs the other way when
@@ -616,18 +659,18 @@ def _arranged(page: _Box, arrows: Sequence[_Line]) -> bool:
     best: dict[bool, tuple[tuple[float, int, float], float]] = {}
     for across in (asked, not asked):
         tries = [
-            (_laid_out(page, arrows, across, wide), wide)
+            (_laid_out(page, arrows, across, wide, more), wide)
             for wide in _widths(page, across)
         ]
         best[across] = max(tries)
     fits, other = best[asked][0][0], best[not asked][0][0]
     across = asked if fits >= 1 or other <= fits * 1.15 else not asked
-    _laid_out(page, arrows, across, best[across][1])
+    _laid_out(page, arrows, across, best[across][1], more)
     return across
 
 
 def _laid_out(
-    page: _Box, arrows: Sequence[_Line], across: bool, wide: float
+    page: _Box, arrows: Sequence[_Line], across: bool, wide: float, more: float = 0.0
 ) -> tuple[float, int, float]:
     """Give everything its place, with boxes this wide. Says how good that is.
 
@@ -637,7 +680,7 @@ def _laid_out(
     for box in page.everything():
         box.x = box.y = 0.0
     _sized(page, wide)
-    breaks = _lay_out(page, arrows, WIDEST, across)
+    breaks = _lay_out(page, arrows, WIDEST, across, more)
     fits = min(1.0, WIDEST / page.wide, HIGHEST / page.high)
     return round(fits, 2), -breaks, wide
 
@@ -692,10 +735,13 @@ def _worded(box: _Box, wide: float, edge: float = 10) -> None:
     box.high = 22 + LINE * len(box.head) + (15 * len(box.more) + 2 if box.more else 0)
 
 
-def _lay_out(group: _Box, arrows: Sequence[_Line], room: float, across: bool) -> int:
+def _lay_out(
+    group: _Box, arrows: Sequence[_Line], room: float, across: bool, more: float = 0.0
+) -> int:
     """Give everything in a group its place, from the inside out.
 
-    Says how often a row or a column found no room and went on below.
+    Says how often a row or a column found no room and went on below. `more` is room
+    that the rows get on top, for the words of lines that run close together.
     """
     framed = group.shape == "group"
     side, top = (EDGE, EDGE + 10) if framed else (0.0, 0.0)
@@ -703,17 +749,19 @@ def _lay_out(group: _Box, arrows: Sequence[_Line], room: float, across: bool) ->
     for one in group.inside:
         if one.shape == "group":
             turned = across if one.across is None else one.across
-            breaks += _lay_out(one, arrows, room - 2 * side, turned)
+            breaks += _lay_out(one, arrows, room - 2 * side, turned, more)
     layers = _layers(group.inside, arrows)
     links = _links(group, arrows)
     wide_at, high_at, level = _words_between(group, arrows, layers)
     count = range(len(layers))
     if across:
-        gaps = [max(ALONG, wide_at.get(number, 0.0) + 18) for number in count]
+        gaps = [
+            max(ALONG, wide_at.get(number, 0.0) + 18) + 2 * more for number in count
+        ]
         wide, high, more = _in_columns(layers, links, room - 2 * side, gaps)
     else:
         gap = max(GAP, level + 18)
-        downs = [max(DOWN, high_at.get(number, 0.0) + 30) for number in count]
+        downs = [max(DOWN, high_at.get(number, 0.0) + 30) + more for number in count]
         wide, high, more = _in_rows(layers, links, room - 2 * side, gap, downs)
     title = 0.0
     if framed:
@@ -1344,15 +1392,20 @@ def _words_on(
     ways: Sequence[Sequence[Point]],
     shut: Sequence[Area],
     frames: Sequence[tuple[Point, Point]],
-) -> tuple[list[str], list[Area]]:
-    """The words of each line, where they lie on nothing else. And where that is."""
+) -> tuple[list[str], list[Area], list[str]]:
+    """The words of each line, where they lie on nothing else. And where that is.
+
+    The line that has the fewest free places chooses first, so that a line with much
+    room doesn't take the only place of another. Last come the words that still lie
+    on other words or on a box: the drawing has no room for them.
+    """
     pieces = [
         (number, a, b)
         for number, way in enumerate(ways)
         for a, b in zip(way, way[1:], strict=False)
     ]
-    taken: list[Area] = []
-    drawn: list[str] = []
+    sizes: dict[int, tuple[list[str], float, float]] = {}
+    waiting: dict[int, list[tuple[float, Area]]] = {}
     for number, (line, way) in enumerate(zip(lines, ways, strict=True)):
         if not line.label:
             continue
@@ -1360,25 +1413,52 @@ def _words_on(
         wide = max(_wide(word, SMALL) for word in words) + 10
         high = 15.0 * len(words) + 3
         others = [*((a, b) for at, a, b in pieces if at != number), *frames]
-        best: tuple[float, Area] | None = None
+        spots = []
         for a, b in zip(way, way[1:], strict=False):
             for price, area in _spots(a, b, wide, high):
-                on = [_shared(area, other) for other in [*shut, *taken]]
-                price += sum(200 + share for share in on if share)
-                price += 300 * sum(_cuts(area, p, q) for p, q in others)
-                if best is None or price < best[0]:
-                    best = price, area
-        if best is None:
-            continue
-        area = best[1]
-        taken.append(area)
+                on = [_shared(area, other) for other in shut]
+                price += sum(ON_WORDS + share for share in on if share)
+                price += ON_A_LINE * sum(_cuts(area, p, q) for p, q in others)
+                spots.append((price, area))
+        if spots:
+            sizes[number] = words, wide, high
+            waiting[number] = spots
+    taken: dict[int, Area] = {}
+    while waiting:
+        choices = {}
+        for number, spots in waiting.items():
+            priced = [
+                (
+                    price
+                    + sum(
+                        ON_WORDS + share
+                        for other in taken.values()
+                        if (share := _shared(area, other))
+                    ),
+                    area,
+                )
+                for price, area in spots
+            ]
+            free = sum(price < ON_A_LINE for price, _ in priced)
+            choices[number] = free, min(priced, key=lambda one: one[0])
+        number = min(choices, key=lambda one: (choices[one][0], one))
+        taken[number] = choices[number][1][1]
+        del waiting[number]
+    drawn: list[str] = []
+    lost: list[str] = []
+    for number in sorted(taken):
+        area = taken[number]
+        words, wide, high = sizes[number]
         x, y = (area[0] + area[2]) / 2, area[1] + 13
         drawn.append(
             f'<rect x="{area[0]:.0f}" y="{area[1]:.0f}" width="{wide:.0f}" '
             f'height="{high:.0f}" rx="3" fill="#ffffff" opacity="0.94"/>'
             + _text(x, y, words, GREY, size=SMALL, down=15)
         )
-    return drawn, taken
+        rest = [*shut, *(one for at, one in taken.items() if at != number)]
+        if any(_shared(area, other) > 1 for other in rest):
+            lost.append(lines[number].label)
+    return drawn, [taken[number] for number in sorted(taken)], lost
 
 
 def _spots(
@@ -1388,9 +1468,15 @@ def _spots(
     flat = a[1] == b[1]
     long = abs(a[0] - b[0]) + abs(a[1] - b[1])
     short = 60.0 - min(long, 240.0) / 4
-    for share in (0.5, 0.25, 0.75) if long >= 80 else (0.5,):
+    # A place every 40 units, the middle first.
+    steps = max(1, int(long // 40))
+    shares = sorted(
+        {0.5, *((step + 0.5) / steps for step in range(steps))},
+        key=lambda share: (abs(share - 0.5), share),
+    )
+    for share in shares:
         x, y = a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share
-        price = short + (0.0 if share == 0.5 else 4.0)
+        price = short + 16.0 * abs(share - 0.5)
         # On the line itself only where the line can be seen at both ends of them.
         seen = 2 * long * min(share, 1 - share) >= (wide if flat else high) + 16
         on = price + (0.0 if seen else 150.0)

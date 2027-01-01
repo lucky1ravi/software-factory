@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +56,13 @@ def test_each_document_is_read_against_the_others(tmp_path: Path) -> None:
     assert len(reading.points) == 4
     assert reading.usd == 4.0
     assert "There are five." in reading.prompt
+    # What a program measured goes along, also when the reader found nothing.
+    both = reading.task(["the drawing needs a title"])
+    assert "There are five." in both and "- the drawing needs a title" in both
+    nothing = second_reader.Reading((), 0.0, 0, ())
+    assert nothing.task() == ""
+    alone = nothing.task(["the drawing needs a title"])
+    assert "A program has measured" in alone and "can't be relied on" not in alone
 
 
 def start(bench: Bench, moves: list[dict[str, Any]]) -> StepFolder:
@@ -101,6 +109,38 @@ def test_the_writer_corrects_what_was_found(
     assert problems(folder.work) == []
 
 
+def test_what_a_program_measures_goes_to_the_writer_with_the_readers_points(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A drawing without a title would otherwise cost a whole try of the step."""
+    folder = start(bench, [{}, {}])
+    path = folder.work / files()[1]
+    text = path.read_text(encoding="utf-8")
+    path.write_text(re.sub(r"\n +accTitle:[^\n]*", "", text), encoding="utf-8")
+    measured = [one.text for one in problems(folder.work)]
+    assert measured and all("needs a title" in one for one in measured)
+    count = reads(monkeypatch, (), ())
+    result = improve(bench.claude, folder)
+    assert result is not None and result.ok
+    prompt = bench.last_seen(WRITER)["prompt"]
+    assert "A program has measured the documents" in prompt
+    assert all(f"- {one}" in prompt for one in measured)
+    # The writer wrote them again, so nothing is left and nobody has to read twice more.
+    assert problems(folder.work) == []
+    assert len(count) == 2
+
+
+def test_the_documents_are_read_a_few_times_and_no_more(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rounds = workbench.READINGS
+    folder = start(bench, [{}] * (rounds + 1))
+    count = reads(monkeypatch, *[("documents/architecture.md: still wrong",)] * rounds)
+    result = improve(bench.claude, folder)
+    assert result is not None and result.ok
+    assert len(count) == rounds == 4
+
+
 def test_without_a_fault_the_writer_is_left_alone(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -114,9 +154,10 @@ def test_without_a_fault_the_writer_is_left_alone(
 def test_a_correction_that_fails_leaves_the_documents(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    folder = start(bench, [{}, {"crash": True}, {"crash": True}])
+    rounds = workbench.READINGS
+    folder = start(bench, [{}, *[{"crash": True}] * rounds])
     text = (folder.work / files()[0]).read_text(encoding="utf-8")
-    reads(monkeypatch, ("a",), ("a",))
+    reads(monkeypatch, *[("a",)] * rounds)
     result = improve(bench.claude, folder)
     assert result is not None and result.ok
     assert (folder.work / files()[0]).read_text(encoding="utf-8") == text

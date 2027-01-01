@@ -336,6 +336,8 @@ export interface RunFile {
   content: string;
   /** For a document: version, status and approvals, for a printed copy. */
   control?: [string, string][];
+  /** For a document: its drawings as pictures, by the name that the text gives them. */
+  pictures?: Record<string, string>;
 }
 
 export interface AppInfo {

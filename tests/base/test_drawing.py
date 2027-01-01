@@ -331,6 +331,64 @@ def test_what_makes_a_drawing_hard_to_read_is_said(text: str, says: str) -> None
     assert any(says in fault for fault in faults(text)), faults(text)
 
 
+CLOSE = (
+    f"{TITLED}"
+    "  staff([Company staff<br/>buy and follow boosts]):::people -->|HTTPS| app\n"
+    "  admin([Platform administrator<br/>prices and share]):::people -->|HTTPS| app\n"
+    "  app[Our product<br/>gateway and 7 services]:::service\n"
+    "  app -->|charge, ask result| card[Card provider<br/>as today]:::outside\n"
+    "  card -->|payment message| app\n"
+    "  tool[Delivery tool<br/>delivers each change]:::outside -->|new version| app\n"
+)
+
+
+def _plates(svg: str) -> list[tuple[float, float, float, float]]:
+    """Where the words of the lines stand: each has a white plate below it."""
+    found = re.findall(
+        r'<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" '
+        r'rx="3" fill="#ffffff" opacity="0.94"/>',
+        svg,
+    )
+    sizes = [tuple(float(number) for number in one) for one in found]
+    return [(x, y, x + wide, y + high) for x, y, wide, high in sizes]
+
+
+def _on_each_other(
+    one: tuple[float, float, float, float], other: tuple[float, float, float, float]
+) -> bool:
+    wide = min(one[2], other[2]) - max(one[0], other[0])
+    high = min(one[3], other[3]) - max(one[1], other[1])
+    return wide > 1 and high > 1
+
+
+def test_the_words_of_lines_that_run_close_together_dont_lie_on_each_other() -> None:
+    """The rows move apart until each line has room for what it says."""
+    svg = _drawn(CLOSE)
+    plates = _plates(svg)
+    assert len(plates) == 5
+    for number, one in enumerate(plates):
+        assert not any(_on_each_other(one, other) for other in plates[number + 1 :])
+        assert not any(_on_each_other(one, _area(box)) for box in _boxes(svg))
+    assert faults(CLOSE) == []
+
+
+def test_words_that_find_no_room_go_back_to_the_writer() -> None:
+    """Two boxes side by side, and far more said between them than fits there."""
+    said = [f"this is what line number {number} has to say" for number in range(1, 9)]
+    crowded = TITLED + "".join(
+        f"  a[One]:::service -->|{words}| b[Two]:::service\n" for words in said
+    )
+    found = faults(crowded)
+    if draw(crowded) is not None:
+        plates = _plates(_drawn(crowded))
+        apart = not any(
+            _on_each_other(one, other)
+            for number, one in enumerate(plates)
+            for other in plates[number + 1 :]
+        )
+        assert apart or any("find no room" in fault for fault in found)
+
+
 def test_a_group_that_was_left_empty_is_left_out() -> None:
     text = (
         f"{TITLED}  subgraph zone [Nothing yet]\n  end\n"

@@ -149,6 +149,7 @@ flowchart TB
 - **`sequenceDiagram`** is for who talks to whom, in which order. `actor P as Person` is a person, `participant A as App` a part, and `box data What we keep` ... `end` around some of them gives them a kind. `A-xP: Refused` is a message that fails. `Note over A,D: One transaction` marks a border, and `alt` ... `else` ... `end` holds two endings.
 - **`erDiagram`** is for tables: each with its key and the columns that link it to others, and each line with a verb, as in `room ||--o{ booking : has`.
 - **At most 12 boxes or tables, or 7 people and parts, in one drawing.** One that needs more tries to say two things. Make two of it.
+- **A drawing promises too.** A box, a line or the words on a line say that this thing is there. Draw only what the design or `05-additions.md` has, with the same names and figures as the tables.
 - A sentence before each drawing says what to look at. After it, explain what it can't show.
 
 A program checks every drawing. One that can't be drawn comes back to you, and so does one without a title, with a box that doesn't say what it is, or with too many words.
@@ -162,6 +163,8 @@ A program checks every drawing. One that can't be drawn comes back to you, and s
 ## The second reader
 
 After you finish, somebody who had no part in the writing reads the four documents against each other and against the design. You get the places that contradict something. Follow each one to its source, decide what is right, and correct every place that says it, in all four documents and in `05-additions.md`. Never make two places agree by making both vague. Correct, don't shorten: the depth stays.
+
+This happens up to four times, because each reading finds only a part. With the places you may get what a program measured in your documents: a chapter, a table or a drawing that isn't as the standard asks. Correct those in the same go.
 
 ## The second time
 

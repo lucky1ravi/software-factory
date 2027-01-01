@@ -14,7 +14,7 @@ function content(id: string, file: RunFile, seen: string) {
   switch (file.kind) {
     case "markdown":
       // Its title stands over it already.
-      return <Markdown text={file.content.replace(/^\s*# .*\n/, "")} />;
+      return <Markdown text={file.content.replace(/^\s*# .*\n/, "")} pictures={file.pictures} />;
     case "page":
       return (
         <div className="space-y-3">

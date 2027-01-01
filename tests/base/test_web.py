@@ -393,6 +393,20 @@ def test_only_files_of_the_run_can_be_read(service: Service) -> None:
             service.file(SCOPE, name)
 
 
+def test_a_document_comes_with_its_drawings_as_pictures(service: Service) -> None:
+    document = service.file(LOAN, "documents/architecture.md")
+    assert "```mermaid" not in document["content"]
+    said = "![The numbers a customer types never leave the phone](drawing-1 "
+    assert said in document["content"]
+    assert set(document["pictures"]) == {"drawing-1", "drawing-colours"}
+    for picture in document["pictures"].values():
+        assert picture.startswith("data:image/svg+xml;base64,")
+    # A document without a drawing has no pictures, and its text is as it was written.
+    plain = service.file(LOAN, "documents/database-design.md")
+    assert plain["pictures"] == {}
+    assert plain["content"].startswith("# Database design\n\n## The tables\n")
+
+
 def test_all_design_documents_come_in_one_package(client: TestClient) -> None:
     answer = client.get(f"/api/runs/{LOAN}/design-documents")
     assert answer.headers["content-type"] == "application/zip"

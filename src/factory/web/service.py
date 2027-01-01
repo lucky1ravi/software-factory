@@ -326,7 +326,9 @@ class Service:
             return found
         # What a printed copy says about itself, as the Word file does.
         control = views.document_control(run.state, self.settings.factory, name)
-        return {**found, "control": control}
+        # A drawing is shown as a picture, as in the Word file, and not as its text.
+        text, pictures = design_set.on_a_screen(content)
+        return {**found, "content": text, "pictures": pictures, "control": control}
 
     def word(self, run_id: str, name: str) -> tuple[str, bytes]:
         """One document of a run as a Word file. Returns its file name too."""

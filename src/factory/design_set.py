@@ -7,6 +7,7 @@ pictures of the screens, and a place to sign.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -54,6 +55,8 @@ COLOURS = (
 )
 SHOWN = re.compile(r'^!\[[^\]]*\]\(([^)\s]+)(?: "[^"]*")?\)[ \t]*$', re.MULTILINE)
 SIGNS = ("Client", "Architecture", "Security and data protection", "Operation")
+# A document has about ten drawings. A screen draws no more than this many of them.
+MOST_ON_A_SCREEN = 40
 # Makes a picture of each drawing. Without a browser there is none.
 Photograph = Callable[[Mapping[str, str]], Mapping[str, bytes]]
 
@@ -264,6 +267,44 @@ def _with_drawings(
     colours = f"{COLOURS}\n\n![]({key})" if key in pictures else ""
     text = "".join([*pieces, markdown[at:]]).replace(KEY_HERE, colours)
     return text, pictures
+
+
+def on_a_screen(markdown: str) -> tuple[str, dict[str, str]]:
+    """A document as a screen shows it: a picture in the place of each drawing.
+
+    The pictures are drawn here, without a browser, so every run has them. A drawing
+    that can't be read stays as the text that it is. Before the first chapter, one
+    more picture says what the colours mean.
+    """
+    pieces, at, coloured = [], 0, False
+    pictures: dict[str, str] = {}
+    for number, found in enumerate(MERMAID.finditer(markdown), 1):
+        svg = drawing.draw(found[1]) if number <= MOST_ON_A_SCREEN else None
+        if svg is None:
+            continue
+        name = f"{DRAWING}{number}"
+        pictures[name] = _as_address(svg)
+        coloured = coloured or drawing.has_kinds(found[1])
+        title, more = (_in_a_line(one) for one in drawing.said_of(found[1]))
+        said = title or _in_a_line(_place(markdown[: found.start()]))
+        pieces.append(markdown[at : found.start()])
+        pieces.append(f'![{said}]({name} "{more}")' if more else f"![{said}]({name})")
+        at = found.end()
+    text = "".join([*pieces, markdown[at:]])
+    if not coloured:
+        return text, pictures
+    key = f"{DRAWING}colours"
+    pictures[key] = _as_address(drawing.key())
+    first = HEADING.search(text)
+    # Below the document's title, where "About this document" has it in the Word file.
+    start = first.end() if first and first[0].startswith("# ") else 0
+    colours = f"{COLOURS}\n\n![]({key})"
+    return f"{text[:start]}\n\n{colours}\n\n{text[start:].lstrip()}", pictures
+
+
+def _as_address(svg: str) -> str:
+    """A picture as an address that holds it, so that a page has to fetch nothing."""
+    return f"data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}"
 
 
 def _in_a_line(words: str) -> str:

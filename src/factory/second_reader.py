@@ -87,6 +87,15 @@ or loses a row, correct the sentences that count or sum it. Keep the depth: corr
 don't cut. Before you finish, search all four documents for each figure and number that
 you changed.\
 """
+MEASURED = """
+
+A program has measured the documents as well, as it will when you hand them over. It
+found:
+
+{points}
+
+Correct these in the same go, so that the documents don't come back to you for them.\
+"""
 
 
 @dataclass(frozen=True)
@@ -103,6 +112,17 @@ class Reading:
         """The writer's task that follows from it."""
         points = "\n".join(f"- {point}" for point in self.points)
         return CORRECT.format(points=points, added=papers.ADDED)
+
+    def task(self, measured: Sequence[str] = ()) -> str:
+        """The writer's task, with what a program measured in the documents.
+
+        The fixed check would send these back after the hand-over, and the whole step
+        would run once more for them.
+        """
+        text = self.prompt if self.points else ""
+        if measured:
+            text += MEASURED.format(points="\n".join(f"- {one}" for one in measured))
+        return text
 
 
 def read(claude: Runner, work: Path, model: str) -> Reading:
