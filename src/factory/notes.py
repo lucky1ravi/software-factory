@@ -16,6 +16,11 @@ from typing import Any
 TARGET, ASSUMPTION = "Target: ", "Assumption: "
 # Only with its fields after it. An agent may start a sentence with this word too.
 DECISION, THEME = 'Decision: {"', 'Theme: {"'
+# What a person still has to decide, with its number: "Not decided yet (D2): How long?"
+UNDECIDED = "Not decided yet ("
+# What the design documents promise beyond the design, with the document that says it:
+# "Added to the design (Architecture): An alarm. Nobody looks at a log all day".
+ADDED = "Added to the design ("
 # What a program writes before a fault that the Builder saw and left alone.
 LEFT_ALONE = "The Builder noticed this and left it as it is: "
 # A report of a fault, such as "T-001: REQ-12.a, REQ-27; task, account: It is slow."

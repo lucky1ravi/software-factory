@@ -17,16 +17,22 @@ from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from factory import drawing, papers
+from factory import decisions, drawing, papers
 from factory.documents import table_rows
 from factory.routes import folder_of
 from factory.state import RunState
 from factory.word import DRAWING, Cover, word_book
 
 PRD, PAGES = "02-prd.md", "prototype/pages.json"
-WRITER = "design-writer"
-DESIGNED = "gate-2"
-DECISIONS = "Decisions needed"
+WRITER = decisions.WRITER
+DESIGNED, RELEASED = "gate-2", "gate-4"
+# The gates at which a person approves the documents as they are then. At the last one
+# they see which chapters changed while the product was built.
+APPROVES = {
+    DESIGNED: "Approved at Gate 2, before building.",
+    RELEASED: "Approved at Gate 4, with the release.",
+}
+DECISIONS = decisions.CHAPTER
 # Who looks at the work of someone else before a person does.
 REVIEWERS = {"spec-critic": "requirements", "security-reviewer": "design"}
 MERMAID = papers.DRAWINGS
@@ -188,8 +194,7 @@ def design_paper(
     markdown, drawn = _with_drawings(markdown, material, photograph)
     # Only what it shows is read. In the app, each file comes over the internet.
     pictures = {n: material.files[n] for n in SHOWN.findall(markdown) if n not in drawn}
-    decisions = papers.section(written, DECISIONS) or ""
-    to_decide = sum(len(row) > 3 for row in table_rows(decisions))
+    to_decide = sum(not one.is_decided for one in decisions.listed(written))
     cover = _cover(material, document, to_decide)
     file = re.sub(r"[^\w .-]+", "-", f"{material.product} - {document.title}")
     return Paper(
@@ -478,11 +483,13 @@ def _history(
         who = material.titles.get(attempt.agent, attempt.agent)
         events.append((attempt.ended_at or attempt.started_at, who, what, False))
     for approval in state.approvals:
-        if approval.gate == DESIGNED:
-            text = "Approved at Gate 2, before building."
-            events.append((approval.at, approval.by, text, True))
+        if approval.gate in APPROVES:
+            events.append((approval.at, approval.by, APPROVES[approval.gate], True))
     rows, whole, small = [], 0, 0
     for at, who, what, approves in sorted(events, key=lambda event: event[0]):
+        if what == APPROVES[RELEASED] and not small:
+            # Nothing changed since the design was approved, so that approval stands.
+            continue
         whole, small = (whole + 1, 0) if approves else (whole, small + 1)
         rows.append((f"{whole}.{small}", at[:10], who, what))
     return rows
@@ -491,11 +498,12 @@ def _history(
 def _approved(state: RunState, sources: Sequence[str]) -> str:
     """Who approved these files as they are now, and when."""
     now = state.versions
-    for approval in reversed(state.approvals):
-        if approval.gate == DESIGNED and all(
-            approval.files.get(name) == now[name] for name in sources if name in now
-        ):
-            return f"{approval.by} on {approval.at[:10]}"
+    for gate in APPROVES:
+        for approval in reversed(state.approvals):
+            if approval.gate == gate and all(
+                approval.files.get(name) == now[name] for name in sources if name in now
+            ):
+                return f"{approval.by} on {approval.at[:10]}"
     return ""
 
 

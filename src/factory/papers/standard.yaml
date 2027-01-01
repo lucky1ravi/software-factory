@@ -174,9 +174,12 @@
     - title: Decisions needed
       holds: >-
         What a person still has to decide, with your suggestion, so that work can go on
-        meanwhile. Without open decisions, say so in a sentence.
+        meanwhile. Each is put to the person who approves the design. "State" says "Open", or
+        "Decided on" with the day, "by" with the role that decides, and what was decided. A
+        decided row stays, and no other decision ever gets its number. If there never was a
+        decision, say so in a sentence.
       tables:
-        - { columns: No | Decision | Why it matters | Suggestion | Who decides | Needed by }
+        - { columns: No | Decision | Why it matters | Suggestion | Who decides | Needed by | State }
       skip: true
     - title: Assumptions
       holds: >-
@@ -789,9 +792,10 @@
     - title: Decisions needed
       holds: >-
         What the client's people for security, data protection or law still have to decide, with a
-        suggestion. Without any, say so in a sentence.
+        suggestion: the rows of the solution design that concern them, with the same numbers and
+        the same "State". Without any, say so in a sentence.
       tables:
-        - { columns: No | Decision | Why it matters | Suggestion | Who decides | Needed by }
+        - { columns: No | Decision | Why it matters | Suggestion | Who decides | Needed by | State }
       skip: true
     - title: Words used
       holds: A sentence on which words these are, then the terms and short forms of this document.

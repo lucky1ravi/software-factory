@@ -15,6 +15,9 @@ Status = Literal["ready", "working", "waiting", "stopped", "done"]
 Outcome = Literal["passed", "failed", "asked", "broken"]
 WaitKind = Literal["gate", "answer", "decision", "agent", "plan", "code", "earlier"]
 Clock = Callable[[], datetime]
+# Its documents are one set for the whole run. What it says when it writes them again
+# counts instead of what it said before, also at another step.
+DESIGN_WRITER = "design-writer"
 
 
 def utc_now() -> datetime:
@@ -298,7 +301,7 @@ class RunState:
 def _left_in(attempts: Iterable[Attempt]) -> list[str]:
     """What stays in after the latest work of each agent at each step."""
     latest = {
-        (one.agent, one.position, one.task): one.left
+        (one.agent, one.agent != DESIGN_WRITER and one.position, one.task): one.left
         for one in attempts
         if one.outcome == "passed"
     }

@@ -32,14 +32,33 @@ def promised(folder: Path) -> dict[str, str]:
     return {row[0]: row[1] for row in rows if NUMBER.fullmatch(row[0])}
 
 
-def nobody_builds(folder: Path, still_to_come: Sequence[str]) -> list[str]:
-    """What stays open when the documents are written after the work was split up."""
+def nobody_builds(
+    folder: Path, still_to_come: Sequence[str], run_folder: Path
+) -> list[str]:
+    """What stays open when the documents are written after the work was split up.
+
+    `run_folder` has the plans of this run. What one of them gives a place is built.
+    """
     if PLANNER in still_to_come:
         return []
+    has_a_place = _placed(run_folder)
     return [
         f"Not built, the design documents ask for it. {name}: {what}"
         for name, what in promised(folder).items()
+        if name not in has_a_place
     ]
+
+
+def _placed(run_folder: Path) -> set[str]:
+    """Every number with a place, in the plan of each app that the run changes."""
+    found: set[str] = set()
+    for folder in (run_folder, *sorted(run_folder.glob("apps/*"))):
+        plan = _plan(folder)
+        for task in plan.get("tasks") or []:
+            found.update(task.get("additions", []))
+        found.update(plan.get("for_release", []))
+        found.update(_named(plan, BY_A_PERSON))
+    return found
 
 
 def of_task(folder: Path, task: str | None) -> list[str]:

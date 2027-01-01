@@ -16,7 +16,16 @@ from typing import Any
 
 import yaml
 
-from factory import additions, ahead, asking, creating, earlier, limits, milestones
+from factory import (
+    additions,
+    ahead,
+    asking,
+    creating,
+    decisions,
+    earlier,
+    limits,
+    milestones,
+)
 from factory import review as reviewing
 from factory import several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
@@ -27,7 +36,14 @@ from factory.earlier import EARLIER_WORK
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
 from factory.findings import HIDDEN_FAILS
-from factory.flow import CONTROL, FIRST_AGENT, FIRST_GATE, TASKS_FILE, Flow
+from factory.flow import (
+    CONTROL,
+    FIRST_AGENT,
+    FIRST_GATE,
+    LAST_GATE,
+    TASKS_FILE,
+    Flow,
+)
 from factory.guards import added, forbidden, secrets_in
 from factory.known import known_text
 from factory.learning import TESTS_AGENT, fault_rules, proposed_rules, show_examples
@@ -77,7 +93,7 @@ OWN_GUIDES = (
 )
 # Kinds of request that can change several apps.
 SEVERAL_TYPES = ("new_product", "change", "migration", "small_fix")
-ANSWERS_FILE = "00-answers.md"
+ANSWERS_FILE = decisions.ANSWERS
 APPS_FILE = "apps.yaml"
 # The checks on these agents look into the app's code.
 READS = ("nothing", "docs")
@@ -132,6 +148,9 @@ This is the second reading of your four design documents. They are in `documents
 `05-additions.md`. Follow "The second reader" in your instructions. {inputs} Change the
 documents in place, then fill in the hand-over form for the whole work."""
 BROKEN_TRIES = 2
+# After a person's answers or comments, a few places of the documents change. One
+# more reading shows whether every place follows, and the person doesn't wait for four.
+AFTER_AN_ANSWER = 1
 
 BUILDER = "builder"
 GOES_ON = "The run goes on when it is ready."
@@ -525,6 +544,14 @@ class Engine:
         folder.take_work(kept)
         self.flow.log(state, CONTROL, f"testing the early build of {early.task}")
 
+    def _said_later(self, state: RunState, writes: bool) -> list[str]:
+        """What the writer of the documents is told about words that came after them."""
+        wrote = decisions.last_written(state.attempts) if writes else None
+        if wrote is None:
+            return []
+        folder = self.records.folder(state.run_id)
+        return decisions.told_later(decisions.said_since(folder, wrote))
+
     def _code_order(self, spec: AgentSpec, app: App) -> CodeOrder:
         today = date.fromisoformat(self.flow.now()[:10])
         return code_order(spec, app, load_settings(self.factory.home, today, app.name))
@@ -541,6 +568,11 @@ class Engine:
         folder = StepFolder(out)
         inputs, drafts = self._inputs(state, spec), self._drafts(state)
         token = secrets.token_hex(8)
+        writes = DOCUMENTS in spec.hands_over
+        answers = inputs.get(ANSWERS_FILE) if writes else None
+        short = writes and (
+            _was_just_answered(state, spec) or _is_before_the_release(state)
+        )
         folder.prepare(
             StepOrder(
                 run_id=state.run_id,
@@ -559,9 +591,11 @@ class Engine:
                     sorted(drafts),
                     code,
                     self._correction(state, spec.name),
+                    [*_decided(answers), *self._said_later(state, writes)],
                 ),
                 code=code,
                 again=_second_look(spec, sorted(inputs)) if spec.looks_again else "",
+                readings=AFTER_AN_ANSWER if short else 0,
             ),
             inputs,
             drafts,
@@ -938,7 +972,8 @@ class Engine:
         ]
         if DOCUMENTS in spec.hands_over:
             to_come = [step.name for step in state.route[state.position + 1 :]]
-            attempt.left += additions.nobody_builds(folder.work, to_come)
+            run_folder = self.records.folder(state.run_id)
+            attempt.left += additions.nobody_builds(folder.work, to_come, run_folder)
         return self._passed(state, attempt, folder, answer)
 
     def _put_off(
@@ -1058,6 +1093,7 @@ class Engine:
             run_apps=tuple(state.apps),
             walked=looked.walked if looked else (),
             failed_before=bool(state.tries_here("failed")),
+            earlier=run_folder,
         )
         if not given.code or not spec.code or spec.code.changes not in READS:
             return found + checks.check(given)
@@ -1526,6 +1562,28 @@ def _spare(spec: AgentSpec, code: CodeOrder | None) -> int:
     return CODE_SECONDS if code else 0
 
 
+def _decided(answers: Path | None) -> list[str]:
+    """What the writer of the documents is told about a person's decisions."""
+    if answers is None or not answers.is_file():
+        return []
+    return decisions.told(answers.read_text(encoding="utf-8"))
+
+
+def _is_before_the_release(state: RunState) -> bool:
+    """Whether this step is the one that the program adds before the last gate."""
+    after = state.route[state.position + 1 : state.position + 2]
+    return bool(after) and after[0].name == LAST_GATE
+
+
+def _was_just_answered(state: RunState, spec: AgentSpec) -> bool:
+    """Whether the last thing at this step was a person's answer to what it asked."""
+    if not state.attempts:
+        return False
+    last = state.attempts[-1]
+    here = (spec.name, state.position, "asked")
+    return (last.agent, last.position, last.outcome) == here
+
+
 def _second_look(spec: AgentSpec, inputs: Sequence[str]) -> str:
     given = f"Your input files are still there: {', '.join(inputs)}."
     wanted = SECOND_READING if DOCUMENTS in spec.hands_over else SECOND_LOOK
@@ -1539,6 +1597,7 @@ def _prompt(
     drafts: Sequence[str],
     code: CodeOrder | None,
     correction: str = "",
+    decided: Sequence[str] = (),
 ) -> str:
     lines = [f"Do your step for run {state.run_id}."]
     if state.step.reviews:
@@ -1556,6 +1615,7 @@ def _prompt(
             f"{ANSWERS_FILE} holds what a person answered to questions. What it "
             "answers is settled: act on it, and don't ask about it again."
         )
+    lines += decided
     if state.step.task:
         lines.append(f"Work on task {state.step.task} only.")
     if code:

@@ -474,15 +474,19 @@ def write(name: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def document(leaves_out: str, added: str) -> None:
-    """The four design documents, with everything but the words to leave out."""
+def document(leaves_out: str, added: str, still_open: bool = False) -> None:
+    """The four design documents, with everything but the words to leave out.
+
+    With `still_open`, their one decision waits for a person.
+    """
     # The factory's own code, which the session's environment doesn't point to.
     sys.path.insert(0, str(Path(__file__).parents[2] / "src"))
-    from papers_example import full_set
+    from papers_example import DECIDED, full_set
 
     from factory.papers import read_design
 
     for name, text in full_set(read_design(Path())).items():
+        text = text.replace(DECIDED, "Open") if still_open else text
         write(name, text.replace(leaves_out, "") if leaves_out else text)
     if added:
         write("05-additions.md", f"# Added by the design documents\n\n{added}")
@@ -854,7 +858,9 @@ def main() -> int:
         design(move)
         agree(option("-p"), move.get("contract"))
     if agent == "design-writer" and move.get("writes", True):
-        document(move.get("leaves_out", ""), move.get("added", ""))
+        document(
+            move.get("leaves_out", ""), move.get("added", ""), move.get("open", False)
+        )
     if agent == "project-starter" and move.get("writes", True):
         first_project(move)
     if agent == "test-designer" and move.get("writes", True):
