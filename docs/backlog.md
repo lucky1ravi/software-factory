@@ -14,7 +14,6 @@ Last updated: 1 January 2027.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
-| Look at the four design documents next to your own set, and say yes or no to merging pull request 261 | Step 13a is built. The plan says it is done when you accept the four next to a set that you consider good. Until it is merged, no request gets these documents |
 | Say yes or no to merging the product standard (pull request 260) | Step 4 is built and tested. Until it is merged, no real request uses the list, and request 254 can't get it |
 | Say whether the kit's sample prototype is corrected next, as a small task of its own | The Design Reviewer's test fails, on master too. The reviewer finds eight faults in the sample that the Prototype Builder copies from, so every new prototype is likely to be sent back once. The list is under "Open" in step 4 |
 | Two people for what matters most (S-79): may one person hold both roles? | You said that roles such as maker and checker are enough, and that nothing else is built for it. So a person who has both roles can prepare and approve alone. Say so if a product should forbid that |
@@ -903,11 +902,12 @@ Still weak:
 
 - What you chose is kept on one device until it is sent. On another device you start again.
 
-## The four design documents (step 13a): built on 1 January, waits for your yes to merge
+## The four design documents (step 13a): done, accepted on 1 January
 
 A client reads four documents before building starts: solution design, architecture, database
 design, and data protection and security. You refused the first set on 31 December, because a program
-had only put the agents' short notes in order. Pull request 261 holds what was built since.
+had only put the agents' short notes in order. Pull request 261 holds what was built since. On
+1 January you put the result next to your own set and accepted it, with two notes.
 
 What is new:
 
@@ -975,8 +975,41 @@ Weak, or not checked:
   One feature brought 39 additions and 16 decisions, and nobody has seen how that reads at the gate.
 - The check with Microsoft's validator was done by hand. It isn't part of the tests, because it
   needs .NET.
+- What happens after Gate 2 with the real Claude. That the Task Planner gives each addition a
+  place, and that the Builder and the Verifier follow it, is tested with made-up plans only. No
+  agent's graded test has a case with additions yet.
 
-Small tasks left, each of its own:
+Your two notes of 1 January, and what is true today:
+
+- **Is every piece of work in the documents planned and built?** Everything with a number is, and
+  a program counts it. Each check of a requirement needs a test, or a written reason, and exactly
+  one task. Each addition (B1, B2 and so on) needs exactly one place in the plan: a task, the
+  release or a person. The
+  Builder's log names where it is built, the Verifier proves it, and the release plan names those
+  that are set up with the release. What has no number is read by agents only: the Builder reads
+  the chapters of its task, and the Verifier reports where the code does something else than the
+  documents say.
+- **Do the documents stay true while building?** Only in part. The code is held to the documents.
+  When you change the request or send the design back, the Design Writer corrects all four. But an
+  answer of yours during the build changes the code and not the documents, nobody touches them
+  after the request is finished, and every request writes a set of its own.
+
+Small tasks from your notes, each of its own:
+
+- A graded case with additions for the Task Planner, the Builder and the Verifier, so that the
+  real Claude shows whether every number is planned, built and proved.
+- Open decisions are asked, not only listed. Each "To decide" is a question at Gate 2 with the
+  suggested answer, and the answer is written into the documents. One feature brought 16 of them
+  as notes, and nothing happens when one stays open.
+- The second reader also looks for a promise that got no number, and the writer gives it one.
+- What you answer or decide during the build reaches the documents in the same run, and Gate 4
+  shows what changed in them since Gate 2.
+- One set for each product, kept with the product. The next request changes that set, and the
+  document's history says which request changed what.
+- A program compares the documents with the code before the release: a table or a call that is
+  only in one of the two stops it.
+
+Small tasks from the graded test, each of its own:
 
 - Two sentences in the standard: what the request adds is sized from the number of people who use
   it, and the way the request is solved stands next to two other ways. Then both cases again.

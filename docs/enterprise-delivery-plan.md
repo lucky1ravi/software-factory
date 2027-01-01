@@ -34,7 +34,7 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 10 | Every change right | 6, 7, 8, 9, 10, new 19 | Not started | Before request 254 is built |
 | 11 | The finished product as a whole | 6, 10, 17 | Not started | With request 254 as the first real case |
 | 12 | The first real release | 11 | Not started | The factory has never released a product |
-| 13a | The four design documents | new 20, a program | **Built** on 1 January, waits for your yes to merge: an agent writes them to a standard, a second reader checks them, and every drawing says what to see in it | A client reads them before building starts. It touches nothing that step 3 changes, so it ran beside it |
+| 13a | The four design documents | new 20, a program | **Done**, merged on 1 January: an agent writes them to a standard, a second reader checks them, and every drawing says what to see in it | A client reads them before building starts. It touches nothing that step 3 changes, so it ran beside it |
 | 13b | The other documents, and all of them kept true | 12, a program | Not started | When there is something real to describe |
 | 14 | After the release | 12, 13, 14 | Not started | When there is something real to run |
 | 15 | The factory itself, and what is left | 16, the app | Not started | Moves up before the team or a client uses the factory |
@@ -579,8 +579,8 @@ script: who tries what, with which account, and what should happen.
 
 # Step 13a. The four design documents
 
-Agents: new 20 (Design Writer), a program. State: **built on 1 January**, waits for your yes to merge
-(pull request 261). Moved forward on 31 December.
+Agents: new 20 (Design Writer), a program. State: **done**. On 1 January you put the four next to
+your own set and accepted them, with two notes (pull request 261). Moved forward on 31 December.
 
 A client reads these before building starts, so they are made for Gate 2. Each has a cover, document
 control (version, history, prepared, reviewed, approved), contents, page numbers and a place to sign.
@@ -633,6 +633,19 @@ that step 8 was to bring is therefore done here. Step 8 still makes the design i
   document with its drawings as pictures.
 - **Done when:** you put the four next to a set that you consider good, and accept them.
 
+**Your two notes of 1 January, and what is true today**
+
+1. **Is every piece of work in the documents planned and built?** Everything with a number is, and
+   a program counts it. Each check of a requirement needs a test, or a written reason, and exactly
+   one task. Each addition (B1, B2 and so on) needs one place in the plan, a line in the Builder's
+   log and a proof by the Verifier. What has no number is only read by agents: the Verifier reports where the code does
+   something else than the documents say. Two gaps are small tasks now: a decision that is still
+   open is only shown at Gate 2, and nobody looks for a promise that got no number.
+2. **Do the documents stay true while building?** Only in part. The code is held to the documents,
+   and a changed request or a design that is sent back goes through the Design Writer again. But
+   an answer of yours during the build changes the code and not the documents, nobody touches them
+   after the request is finished, and every request writes a set of its own. That is step 13b.
+
 # Step 13b. The other documents, and all of them kept true
 
 Agents: 12, a program. State: not started.
@@ -644,9 +657,13 @@ Agents: 12, a program. State: not started.
 | Operator's handbook | Whoever runs it | Alarms and what to do for each, release, going back, restoring, keys, contacts |
 | API description | Other teams | Every call with an example, only if others call it |
 
-- The four design documents are updated to match the real product.
-- A program compares them with the code: a table or a call that isn't in the document stops the
-  release.
+- **The four design documents stay true** (your note of 1 January):
+  - What you answer or decide during the build reaches them in the same run, and Gate 4 shows what
+    changed in them since Gate 2.
+  - There is one set for each product, kept with the product. The next request changes that set,
+    and the document's history says which request changed what.
+  - A program compares them with the code: a table or a call that is only in one of the two stops
+    the release.
 - **Done when:** you put them next to a set that you consider good, and accept them.
 
 # Step 14. After the release
