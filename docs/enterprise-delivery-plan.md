@@ -34,7 +34,7 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 10 | Every change right | 6, 7, 8, 9, 10, new 19 | Not started | Before request 254 is built |
 | 11 | The finished product as a whole | 6, 10, 17 | Not started | With request 254 as the first real case |
 | 12 | The first real release | 11 | Not started | The factory has never released a product |
-| 13a | The four design documents | new 20, a program | **Under way** | A client reads them before building starts. It touches nothing that step 3 changes, so it runs beside it |
+| 13a | The four design documents | new 20, a program | **Built** on 1 January, waits for your yes to merge: an agent writes them to a standard, a second reader checks them, and every drawing says what to see in it | A client reads them before building starts. It touches nothing that step 3 changes, so it ran beside it |
 | 13b | The other documents, and all of them kept true | 12, a program | Not started | When there is something real to describe |
 | 14 | After the release | 12, 13, 14 | Not started | When there is something real to run |
 | 15 | The factory itself, and what is left | 16, the app | Not started | Moves up before the team or a client uses the factory |
@@ -579,8 +579,8 @@ script: who tries what, with which account, and what should happen.
 
 # Step 13a. The four design documents
 
-Agents: new 20 (Design Writer), a program. State: **under way**, beside step 3. Moved forward on 31
-December.
+Agents: new 20 (Design Writer), a program. State: **built on 1 January**, waits for your yes to merge
+(pull request 261). Moved forward on 31 December.
 
 A client reads these before building starts, so they are made for Gate 2. Each has a cover, document
 control (version, history, prepared, reviewed, approved), contents, page numbers and a place to sign.
@@ -609,15 +609,28 @@ that step 8 was to bring is therefore done here. Step 8 still makes the design i
   the Verifier proves it, and the release plan names the rest. A program sends back what is missing.
 - **A second reader.** In the first graded test the documents were deep enough, but contradicted each
   other in 16 and 19 places. So somebody who had no part in the writing now reads all four against
-  each other and the design, and the writer corrects them, up to two times. A program checks that a
-  risk has the same severity everywhere.
-- **Drawings** of the parts, the steps and the data are made by a program from the agent's text.
-  Pictures of the prototype's screens are added.
+  each other and the design, and the writer corrects them, up to four times, because each reading
+  finds only a part. What the program measured goes to the writer in the same go. A program checks
+  that a risk has the same severity everywhere.
+- **When the second reading can't do its work** (the model is busy, the Claude plan is used up), the
+  run goes on. Its list of open points names each document that nobody read a second time, and the
+  places that were found and not corrected.
+- **Drawings.** 24 chapters must have one, of the parts, the steps or the data. A program draws them
+  from the agent's text. Each has a title that says what to see, a colour for each kind of thing,
+  straight lines and a figure number. A list of figures follows the contents, and the key to the
+  colours stands in "About this document". Pictures of the prototype's screens are added.
+- **A drawing that nobody could read goes back to the writer:** more than 12 boxes, letters that
+  would get too small, a box that doesn't say what it is, words on a line that find no room. One that
+  can't be drawn at all goes back every time. On a machine without a browser the Word file can't
+  get its pictures, so the same content stands there as a table.
 - **Existing projects:** a request that already passed Gate 2 has no such documents. It gets them with
   its next change of the design, or at once: with **Write the documents** on the request's page, or
   `/documents` on its issue. An approver may do that when the request waits at a gate or is finished.
   If its tasks were planned already, what the documents add stands on the list of open points.
-- **In the app:** the request's page gives the four files together or one at a time.
+  Documents that were written before keep their pictures. They get the new look when they are
+  written again.
+- **In the app:** the request's page gives the four files together or one at a time, and shows each
+  document with its drawings as pictures.
 - **Done when:** you put the four next to a set that you consider good, and accept them.
 
 # Step 13b. The other documents, and all of them kept true

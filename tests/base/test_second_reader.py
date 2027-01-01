@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Bench
+from conftest import RUN, Bench
 
 from factory import second_reader, workbench
 from factory.claude import Question
@@ -63,6 +63,21 @@ def test_each_document_is_read_against_the_others(tmp_path: Path) -> None:
     assert nothing.task() == ""
     alone = nothing.task(["the drawing needs a title"])
     assert "A program has measured" in alone and "can't be relied on" not in alone
+
+
+def test_a_reading_that_fails_is_given_with_its_reason(tmp_path: Path) -> None:
+    write(tmp_path)
+    busy = files()[1]
+
+    class Busy(Reader):
+        def ask(self, question: Question) -> AgentResult:
+            if f"go through {busy} line by line" in question.text:
+                return AgentResult(ok=False, problem="The model was busy.")
+            return super().ask(question)
+
+    reading = second_reader.read(Busy([]), tmp_path, "a-model")
+    assert reading.unread == ((busy, "The model was busy."),)
+    assert reading.points == ()
 
 
 def start(bench: Bench, moves: list[dict[str, Any]]) -> StepFolder:
@@ -161,3 +176,65 @@ def test_a_correction_that_fails_leaves_the_documents(
     result = improve(bench.claude, folder)
     assert result is not None and result.ok
     assert (folder.work / files()[0]).read_text(encoding="utf-8") == text
+
+
+def told(result: AgentResult | None) -> list[str]:
+    """What the second reading tells the person, beyond what the agent noticed."""
+    assert result is not None and result.ok and result.answer is not None
+    return [
+        one
+        for one in result.answer.get("noticed", [])
+        if "a second time" in one or "second reader" in one
+    ]
+
+
+def test_a_document_that_nobody_could_read_is_named_to_the_person(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The model was busy, or the plan was used up. A line in a log tells nobody."""
+    folder = start(bench, [{}])
+    unread = ((files()[1], "The plan is used up until 11am."),)
+    reading = second_reader.Reading((), 1.0, 1, ("reader",), unread)
+    monkeypatch.setattr(workbench, "read", lambda *_: reading)
+    result = improve(bench.claude, folder)
+    said = told(result)
+    assert len(said) == 1
+    assert files()[1] in said[0] and "The plan is used up until 11am." in said[0]
+    assert folder.result() == result
+    # It stands on the run's list of what is left, which the person sees at the gate.
+    bench.engine.save(RUN, folder)
+    assert said[0] in bench.state().attempts[-1].left
+
+
+def test_a_document_that_a_later_reading_could_read_is_not_named(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = start(bench, [{}, {}])
+    point = ("documents/architecture.md: five, not six",)
+    rounds = [
+        second_reader.Reading(point, 1.0, 1, ("reader",), ((files()[1], "Busy."),)),
+        second_reader.Reading((), 1.0, 1, ("reader",)),
+    ]
+    monkeypatch.setattr(workbench, "read", lambda *_: rounds.pop(0))
+    assert told(improve(bench.claude, folder)) == []
+    assert rounds == []
+
+
+def test_places_that_the_writer_could_not_correct_are_named_to_the_person(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rounds = workbench.READINGS
+    folder = start(bench, [{}, *[{"crash": True}] * rounds])
+    reads(monkeypatch, *[("a", "b")] * rounds)
+    said = told(improve(bench.claude, folder))
+    assert len(said) == 1
+    assert "found 2 places" in said[0] and "still there" in said[0]
+    assert len(said[0]) <= workbench.NOTICE
+
+
+def test_places_that_a_later_correction_took_care_of_are_not_named(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = start(bench, [{}, {"crash": True}, {}])
+    reads(monkeypatch, ("a",), ("a",), ())
+    assert told(improve(bench.claude, folder)) == []

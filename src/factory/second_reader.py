@@ -106,6 +106,8 @@ class Reading:
     usd: float
     turns: int
     models: tuple[str, ...]
+    # The documents that nobody could read this time, each with the reason.
+    unread: tuple[tuple[str, str], ...] = ()
 
     @property
     def prompt(self) -> str:
@@ -137,9 +139,11 @@ def read(claude: Runner, work: Path, model: str) -> Reading:
     with ThreadPoolExecutor(len(papers.files())) as pool:
         answers = list(pool.map(ask, names))
     found: list[list[str]] = []
+    unread: list[tuple[str, str]] = []
     for name, answer in zip(names, answers, strict=True):
         if not answer.ok:
             log.warning("Nobody read %s a second time: %s", name, answer.problem)
+            unread.append((name, answer.problem or "The reader gave no reason."))
         points = (answer.answer or {}).get("points", [])
         found.append(_real(name, points, papers.read(work / name)))
     return Reading(
@@ -147,6 +151,7 @@ def read(claude: Runner, work: Path, model: str) -> Reading:
         sum(answer.usd for answer in answers),
         sum(answer.turns for answer in answers),
         tuple(sorted({one for answer in answers for one in answer.models})),
+        tuple(unread),
     )
 
 

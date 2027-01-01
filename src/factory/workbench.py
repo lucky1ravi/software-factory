@@ -14,6 +14,7 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import NamedTuple
 
 from factory import papers
 from factory.code import (
@@ -60,6 +61,18 @@ FIRST_SHARE = 0.65
 READINGS = 4
 # The writer hears of at most so many points that a program measured.
 MOST_MEASURED = 30
+# What a person is told when the second reading could not do its work. A notice in
+# an agent's report may be so long.
+NOTICE = 400
+UNREAD = (
+    "Nobody read {name} a second time, so it is as its writer left it. "
+    "The reason: {reason}"
+)
+UNCORRECTED = (
+    "A second reader found {places} in the design documents that a reader can't "
+    "rely on. The writer's correction didn't work, so they are still there. "
+    "The reason: {reason}"
+)
 LOCK_NPM = (
     "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --silent"
 )
@@ -177,11 +190,17 @@ def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
     if not looks_again(folder):
         return None
     if was_changed(folder):
-        return _work_again(claude, folder, folder.order().again)
+        looked = _work_again(claude, folder, folder.order().again)
+        return looked.result if looked else None
     result = None
+    was_read: set[str] = set()
+    reasons: dict[str, str] = {}
+    still_there: tuple[int, str] | None = None
     for _ in range(READINGS):
         found = read(claude, folder.work, folder.order().model)
         log.info("The second reader found %s places.", len(found.points))
+        reasons.update(found.unread)
+        was_read.update(set(papers.files()) - {name for name, _ in found.unread})
         so_far = folder.result()
         assert so_far is not None
         result = _both(so_far, so_far, found)
@@ -193,13 +212,44 @@ def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
         again = _work_again(claude, folder, prompt, 1 / READINGS)
         if again is None:
             break
-        result = again
+        result = again.result
+        if again.problem is None:
+            still_there = None
+        elif found.points:
+            still_there = len(found.points), again.problem
+    # A line in a log tells nobody. The person at the gate has to know it.
+    said = [
+        UNREAD.format(name=name, reason=reasons[name])
+        for name in papers.files()
+        if name in reasons and name not in was_read
+    ]
+    if still_there:
+        count, reason = still_there
+        places = "1 place" if count == 1 else f"{count} places"
+        said.append(UNCORRECTED.format(places=places, reason=reason))
+    if said and result is not None and result.answer is not None:
+        result = _told(result, said)
+        folder.write_result(result)
     return result
+
+
+def _told(result: AgentResult, said: Sequence[str]) -> AgentResult:
+    """Put what a person has to know next to what the agent noticed itself."""
+    answer = dict(result.answer or {})
+    noticed = [*answer.get("noticed", []), *(one[:NOTICE] for one in said)]
+    return replace(result, answer={**answer, "noticed": noticed})
+
+
+class _Again(NamedTuple):
+    """How one more session ended, and why it changed nothing, if it failed."""
+
+    result: AgentResult
+    problem: str | None
 
 
 def _work_again(
     claude: Runner, folder: StepFolder, prompt: str, share: float = 1
-) -> AgentResult | None:
+) -> _Again | None:
     """One more session of the same agent, on what it has made.
 
     If this session fails, what the first one made counts, for that was finished.
@@ -228,7 +278,8 @@ def _work_again(
         replace(second if second.ok else first, denied=denied), first, second
     )
     folder.write_result(result)
-    return result
+    problem = None if second.ok else second.problem or "It gave no reason."
+    return _Again(result, problem)
 
 
 def _both(
