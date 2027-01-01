@@ -19,13 +19,20 @@
   }
  ],
  "position": 0,
- "status": "working",
+ "status": "waiting",
  "type": "audit",
  "size": "S",
  "app": null,
  "client_work": false,
  "fresh_from": 0,
- "waiting": null,
+ "waiting": {
+  "kind": "plan",
+  "what": "auditor",
+  "since": "2027-01-01T10:15:48+00:00",
+  "note": "You've hit your 5-hour limit \u00b7 resets 11am (UTC)",
+  "back_to": 0,
+  "reminded": []
+ },
  "stop_reason": null,
  "attempts": [
   {
@@ -36,12 +43,14 @@
    "limit_usd": 1,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
+   "ended_at": "2027-01-01T10:15:48+00:00",
    "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "turns": 1,
+   "session": "90d3c7f3-e5ee-49ad-ad61-a2e489d807e1",
+   "outcome": "broken",
+   "problems": [
+    "You've hit your 5-hour limit \u00b7 resets 11am (UTC)"
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -64,6 +73,11 @@
    "at": "2027-01-01T10:14:00+00:00",
    "by": "lucky1ravi",
    "what": "started from a duty"
+  },
+  {
+   "at": "2027-01-01T10:15:48+00:00",
+   "by": "control program",
+   "what": "waits: plan auditor"
   }
  ],
  "pulls": {},
