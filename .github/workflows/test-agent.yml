@@ -35,7 +35,28 @@ on:
 permissions: { contents: read }
 
 jobs:
+  # "club-gear@123" as the request goes on with what the journey of test run 123 kept. This
+  # job reads that run's files. It runs no agent, and the job with the agents gets no more
+  # rights for it.
+  earlier:
+    if: inputs.set == 'journey' && contains(inputs.only, '@')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { actions: read }
+    steps:
+      - name: Get the records of the earlier journey
+        run: |
+          gh run download "${ONLY#*@}" --repo "$GITHUB_REPOSITORY" --name answers --dir got
+          test -d got/played/journey/runs
+        env:
+          ONLY: ${{ inputs.only }}
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: earlier, path: got/played/journey, retention-days: 1 }
+
   test:
+    needs: earlier
+    if: always() && needs.earlier.result != 'failure'
     runs-on: ubuntu-24.04
     # The Prototype Builder alone may take three hours, and a browser looks twice.
     timeout-minutes: 350
@@ -53,10 +74,14 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/scan"
           "$RUNNER_TEMP/scan/bin/pip" install --quiet --require-hashes -r requirements-scan.txt
       # A whole made-up product, not one agent: "journey" as the set, and its name as "only".
+      - name: Get the records of an earlier journey
+        if: inputs.set == 'journey' && contains(inputs.only, '@')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: earlier, path: played/journey }
       - name: Play a journey
         if: inputs.set == 'journey'
         run: >-
-          .venv/bin/python -m factory journey "tests/journeys/$ONLY.yaml"
+          .venv/bin/python -m factory journey "tests/journeys/${ONLY%@*}.yaml"
           --model "$MODEL" --keep journey.json --folder played
         env:
           PYTHONPATH: src
@@ -91,7 +116,7 @@ jobs:
           path: |
             answers.json
             journey.json
-            played/journey/runs/**/prototype
+            played/journey/runs
             played/*/runs/*/prototype
             played/*/runs/*/**/*.patch
           if-no-files-found: ignore

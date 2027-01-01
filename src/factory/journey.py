@@ -57,7 +57,9 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
     by = bench.workflow.approvers[0]
     asked = journey.request.rstrip() + "\n\n" + FORM.format(app=journey.app, kind=KIND)
     case = Case("journey", {}, {}, journey.client)
-    desk.engine.start("0001-product", asked, by, "a test")
+    # A journey that was cut off goes on where it was, with the records it kept.
+    if not records.exists("0001-product"):
+        desk.engine.start("0001-product", asked, by, "a test")
     whole = _move(bench, desk, "0001-product", case, by)
     report: dict[str, Any] = {"product": whole}
     needs = milestones.needs(records, journey.app)
@@ -79,9 +81,9 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
     ]
     title = f"# {journey.app} {journey.milestone}: {mine.get('name', '')}"
     text = f"{title}\n\n{str(mine['request']).strip()}\n\n"
-    desk.engine.start(
-        "0002-milestone", text + FORM.format(app=journey.app, kind=KIND), by, "a test"
-    )
+    if not records.exists("0002-milestone"):
+        form = FORM.format(app=journey.app, kind=KIND)
+        desk.engine.start("0002-milestone", text + form, by, "a test")
     report["milestone"] = _move(bench, desk, "0002-milestone", case, by)
     kept = product.store(records, journey.app)
     report["documents"] = sorted(
@@ -95,7 +97,6 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
 def _move(bench: Bench, desk: Desk, run: str, case: Case, by: str) -> dict[str, Any]:
     """Let the agents work, the client answer and the test approve, until the run
     ends or needs something that a test can't give."""
-    gates: list[str] = []
     ended = ""
     for _ in range(MOST_MOVES):
         state = desk.records.load(run)
@@ -118,8 +119,10 @@ def _move(bench: Bench, desk: Desk, run: str, case: Case, by: str) -> dict[str, 
             lines = [f"{a['number']}: {a['answer']}" for a in reply["answers"]]
             desk.people.answer(run, by, "\n".join(lines))
         elif waiting and waiting.kind == "gate":
-            gates.append(waiting.what)
             desk.people.approve(run, waiting.what, by)
+        elif waiting and waiting.kind == "plan" and run in desk.people.go_on():
+            # The Claude plan works again, so the step is tried once more.
+            continue
         else:
             if waiting:
                 ended = f"It waits: {waiting.kind} {waiting.what}. {waiting.note}"
@@ -136,7 +139,8 @@ def _move(bench: Bench, desk: Desk, run: str, case: Case, by: str) -> dict[str, 
         "size": state.size,
         "usd": round(state.spent_usd, 2),
         "steps": [f"{a.agent}: {a.outcome}" for a in state.attempts],
-        "gates_approved_by_the_test": gates,
+        # From the records, so that a journey that went on names the earlier ones too.
+        "gates_approved_by_the_test": [one.gate for one in state.approvals],
         "gates_without_a_person": passed,
         "route": [step.name for step in state.route],
         "position": state.position,
