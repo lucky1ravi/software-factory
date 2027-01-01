@@ -1065,7 +1065,7 @@ _TODO_CUT = """modules:
     requirements: [REQ-1, REQ-2, REQ-3]
     depends_on: []
     request: People sign in and keep a list of tasks.
-    in: [Creating an account and signing in, Adding, ticking off and deleting a task]
+    in: [Creating an account and signing in, "Adding, ticking off and deleting a task"]
     out: [Sharing a task, Paid plans]
     done_when: [A person signs in on a phone and sees the tasks from the laptop.]
   - id: M2

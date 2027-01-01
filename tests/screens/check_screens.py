@@ -61,7 +61,7 @@ SIZES = (
     ("dark", 1100, 900, "dark"),
 )
 # As many as the longest made-up review has. A higher number opens its last step.
-STEPS = 11
+STEPS = 12
 # This one is a small list that lies over the page while it is open.
 SMALL_LIST = "More for this request"
 # On a phone this one covers the whole window, and has its own button to close it.
@@ -71,7 +71,8 @@ OPENS = {
     "": ("Menu", "Activity", SMALL_LIST),
     "/documents": ("All documents", "Activity"),
     LONG: ("the list",),
-    "/review/1": ("Look something up", "Decision 1"),
+    # The first step is the prototype and the second the milestones. Then come decisions.
+    "/review/2": ("Look something up", "Decision 1"),
 }
 FIND = """axe.run().then(r => r.violations.map(
     v => `${v.id}: ${v.help} (${v.nodes[0].target.join(' ')})`))"""
