@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from factory import papers
 from factory.code import (
     Code,
     CodeOrder,
@@ -28,7 +29,6 @@ from factory.code import (
     set_up,
     unpack,
 )
-from factory import papers
 from factory.errors import RecordError, ServerBusyError
 from factory.infrastructure import ServerPlan
 from factory.packages import (
