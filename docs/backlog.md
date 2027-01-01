@@ -798,7 +798,7 @@ Open:
   "Roles". Your review decides which names stay.
 - The review pages aren't part of the factory. Each is a single file for one review.
 
-## Large products in milestones (step 5): built on 1 January, not tried with the real Claude yet
+## Large products in milestones (step 5): built and tested on 1 January, waits for your yes to the cut and to the merge
 
 What is built:
 
@@ -820,10 +820,18 @@ Checked: 2,425 Python tests on Linux, 151 tests of the screens, the build of the
 
 Not checked, or weak:
 
-- **Nothing ran with the real Claude yet.** Two test sets wait for a push: `sizes` of the Intake &
-  Router (two new cases for the second look) and `milestones` of the Product Planner (request 254's
-  61 requirements, and a made-up club with 24). Only then is "Done when" met: you read the cut of
-  request 254 and agree or not.
+- **With the real Claude:** the Intake & Router's set `sizes` passed, 5 of 5: the to-do list with
+  61 requirements is large and touches sign-in, payments and personal data, and the tip calculator
+  stays medium. The Product Planner's set `milestones` failed once and then passed. The first time
+  its cuts were good (12 of 13 known points), but it gave points of the list of what every product
+  has a home that the requirements never gave them: 19 wrong things. Now it adds nothing to written
+  requirements, and checks that no milestone needs a thing of a later one: 12 of 13, nothing wrong.
+  One run of each, so this says "it can", not "it always does".
+- **"Done when" is yours:** request 254's 61 requirements came out as 18 milestones in 5
+  releases. Say whether you agree with that cut. The request itself was not sent again.
+- Requirements that were written before the list of what every product has, such as request
+  254's today, get nothing from that list in the cut. The plan says so under "Open questions".
+  Send such requirements back to the analyst first if the list should count.
 - Whether a milestone can be used alone, and whether what all milestones share is decided once,
   only a reader can judge. In the test a grader looks for both. In a real run, you do, at Gate 1.
 - A milestone's own run draws its screens again from its requirements. The approved prototype of
