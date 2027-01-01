@@ -18,6 +18,7 @@ import yaml
 
 from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, requirements
+from factory.milestones import CUT_SIZE
 from factory.notes import ASSUMPTION
 from factory.standard import (
     IN_A_RUN,
@@ -32,6 +33,9 @@ PLAN, MODULES = "15-product-plan.md", "15-modules.yaml"
 # The plan approved before, and what was built since. The program gives both.
 APPROVED, EARLIER_WORK = "product-plan.md", "earlier-work.md"
 CHANGED = "Changed since the last plan"
+# In a cut of written requirements: the part that lists the milestones, and the reason
+# for a number of milestones that the product's size doesn't give.
+CUT_PART, OUTSIDE = "Milestones", "why_this_many"
 # The heading of a finished module's work begins with its title, which has its number.
 BUILT = re.compile(r"^## .*?\b(M\d+):", re.MULTILINE)
 PARTS = (
@@ -79,21 +83,36 @@ def _list(folder: Path) -> Standard | None:
 
 
 def _notes(folder: Path) -> list[Finding]:
-    """What the plan takes for granted about the kind of product, for a person."""
+    """What the plan takes for granted, for a person to read before they approve."""
+    notes: list[str] = []
     standard, plan = _list(folder), folder / PLAN
-    if standard is None or not plan.is_file():
-        return []
-    lines = assumed(standard, plan.read_text(encoding="utf-8"))
-    return [Finding("note", f"{ASSUMPTION}{line}") for line in lines]
+    if standard is not None and plan.is_file():
+        notes += assumed(standard, plan.read_text(encoding="utf-8"))
+    try:
+        data = yaml.safe_load((folder / MODULES).read_text(encoding="utf-8"))
+        why = str(data.get(OUTSIDE) or "").strip()
+        count = len(data["modules"])
+    except (OSError, yaml.YAMLError, KeyError, TypeError, AttributeError):
+        why, count = "", 0
+    least, most = _bounds(folder)
+    if why and not least <= count <= most:
+        notes.append(
+            f"The plan has {count} milestones, where a product of this size gets "
+            f"{least} to {most}: {why}"
+        )
+    return [Finding("note", f"{ASSUMPTION}{line}") for line in notes]
 
 
 def _problems(folder: Path) -> Iterator[str]:
     plan = folder / PLAN
     text = plan.read_text(encoding="utf-8") if plan.is_file() else ""
     standard = _list(folder)
+    # A cut of written requirements has milestones, and each one is a release.
+    cut = (folder / PRD).is_file()
     for name in PARTS:
-        if not part(text, name):
-            yield f'{PLAN} needs text under "## {name}".'
+        wanted = CUT_PART if cut and name == "Releases" else name
+        if not part(text, wanted):
+            yield f'{PLAN} needs text under "## {wanted}".'
     try:
         data = yaml.safe_load((folder / MODULES).read_text(encoding="utf-8"))
         modules = {one["id"]: one for one in data["modules"]}
@@ -108,16 +127,43 @@ def _problems(folder: Path) -> Iterator[str]:
         yield f"{MODULES} needs at least one module, and each id once."
     yield from _built(folder, text, modules)
     for name, module in modules.items():
-        yield from _module(name, module, modules)
+        yield from _module(name, module, modules, cut)
         if not re.search(rf"\b{re.escape(str(name))}\b", part(text, "Scope") or ""):
             yield f'{PLAN} says nothing about {name} under "## Scope".'
-    if modules and not any(one.get("release") == 1 for one in modules.values()):
+    first = any(one.get("release") == 1 for one in modules.values())
+    if modules and not cut and not first:
         yield "No module is in release 1."
     if standard:
         yield from plan_problems(standard, text, modules, folder, PLAN, MODULES)
     if (folder / PRD).is_file():
         written = requirements((folder / PRD).read_text(encoding="utf-8"))
         yield from _homes([one.name for one in written], modules)
+        yield from _count(folder, data, len(modules))
+        if modules and not any(not one.get("depends_on") for one in modules.values()):
+            yield "Every module depends on another one, so none can be built first."
+
+
+def _count(folder: Path, data: Mapping[str, Any], count: int) -> Iterator[str]:
+    """The size of the product says how many milestones it gets."""
+    least, most = _bounds(folder)
+    if least <= count <= most or str(data.get(OUTSIDE) or "").strip():
+        return
+    yield (
+        f"A product of this size is cut into {least} to {most} milestones, and "
+        f"this plan has {count}. A milestone is a part that is released, and not "
+        "a feature: join or split, so that each is a whole piece of work for "
+        f'somebody. If this product really needs {count}, say why under "{OUTSIDE}" '
+        f"at the top of {MODULES}. The person reads that reason."
+    )
+
+
+def _bounds(folder: Path) -> tuple[int, int]:
+    """The least and the most milestones, if the program said how many."""
+    try:
+        size = yaml.safe_load((folder / CUT_SIZE).read_text(encoding="utf-8"))
+        return int(size["least"]), int(size["most"])
+    except (OSError, yaml.YAMLError, KeyError, TypeError, ValueError):
+        return 1, 10_000
 
 
 def _homes(written: Sequence[str], modules: Mapping[str, Module]) -> Iterator[str]:
@@ -168,14 +214,19 @@ def _built(folder: Path, plan: str, modules: Mapping[str, Module]) -> Iterator[s
             yield f"{name} is built already. Keep it in {MODULES} with its number."
 
 
-def _module(name: str, module: Module, all_of: Mapping[str, Module]) -> Iterator[str]:
-    release = module.get("release")
+def _module(
+    name: str, module: Module, all_of: Mapping[str, Module], cut: bool = False
+) -> Iterator[str]:
+    # A milestone of a cut is its own release, and it may be a large piece of work.
+    release = 1 if cut else module.get("release")
     if not str(module.get("name", "")).strip():
         yield f"{name} has no name."
     if not isinstance(release, int) or release < 1:
         yield f"{name} needs a release, such as 1."
         return
-    if module.get("size") not in ("S", "M"):
+    if cut and module.get("size") not in ("S", "M", "L"):
+        yield f"{name} must have size S, M or L."
+    if not cut and module.get("size") not in ("S", "M"):
         yield f"{name} must have size S or M. Split a bigger one."
     if len(str(module.get("request", "")).strip()) < SHORTEST_REQUEST:
         yield f"{name} needs a request that can be understood on its own."
@@ -186,7 +237,7 @@ def _module(name: str, module: Module, all_of: Mapping[str, Module]) -> Iterator
     for needed in module.get("depends_on") or []:
         if needed not in all_of:
             yield f"{name} depends on {needed}, which isn't a module."
-        elif (all_of[needed].get("release") or 0) > release:
+        elif not cut and (all_of[needed].get("release") or 0) > release:
             yield f"{name} depends on {needed}, which comes in a later release."
     if _circle(name, all_of):
         yield f"{name} depends on itself through other modules."

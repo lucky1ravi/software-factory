@@ -33,6 +33,17 @@ limits:
 # A product with more requirements than this is built in milestones. The Product Planner
 # proposes them once the requirements are written, and a person sees them at Gate 1.
 milestones_above: 20
+# How many milestones a product gets, by the number of its requirements. A bigger product
+# gets bigger milestones, and not endlessly more. The last line counts for everything above.
+# A cut outside these numbers needs a reason, which the person sees at Gate 1.
+milestone_sizes:
+  - { up_to: 50, least: 2, most: 3 }
+  - { up_to: 120, least: 3, most: 5 }
+  - { up_to: 250, least: 5, most: 7 }
+  - { least: 6, most: 9 }
+# A milestone can be built once the milestones that it depends on are finished. This many of
+# one product are built at the same time. 1 builds them one after another.
+milestones_at_once: 2
 
 reminders:
   approver_after_hours: 4

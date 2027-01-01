@@ -1,12 +1,17 @@
 # Products whose requirements are written and are too many for one go. The planner cuts
 # them into milestones. A program has already refused a cut in which a requirement has no
-# milestone or two, so these are the things that only a reader can judge: whether a person
-# can use each milestone, whether it builds only on earlier ones, and whether what all of
-# them share is decided once.
+# milestone or two, or which has more or fewer milestones than the product's size gives
+# (`cut-size.yaml`, as `.factory/workflow.yaml` says). So these are the things that only a
+# reader can judge: whether each milestone is a whole piece of work that people can use,
+# whether it builds only on what it names, and whether what all of them share is decided once.
 #
-#   to-do-list   request 254 of this factory as it stood at its first approval: 61
-#                requirements, from a request of two sentences. Nothing is sent again
-#   club-gear    made up: 24 requirements for lending a club's gear
+# Three sizes, because the rule is for any product:
+#
+#   club-gear     made up: 24 requirements for lending a club's gear. 2 or 3 milestones
+#   to-do-list    request 254 of this factory as it stood at its first approval: 61
+#                 requirements, from a request of two sentences. 3 to 5 milestones. Nothing
+#                 is sent again
+#   clinic-chain  made up: 126 requirements for a chain of clinics. 5 to 7 milestones
 #
 # The agent is ready when the plans have 80% of the known points, and when the grader finds
 # at most one wrong thing in each.
@@ -16,27 +21,46 @@ graded: 15-product-plan.md
 grader: grader-milestones.md
 
 cases:
-  - id: to-do-list
-    from: request 254 of this factory
-    base: to-do-list
-    right:
-      known:
-        - There are at least three milestones
-        - The first milestone has creating an account and signing in (REQ-1, REQ-2) together with adding, ticking and deleting a task (REQ-6, REQ-7, REQ-9)
-        - Buying a paid plan (REQ-42) is in a later milestone than the first
-        - Sharing a task (REQ-12) is in a later milestone than adding a task (REQ-6), and that milestone depends on the one with the tasks
-        - The super admin's pages, such as looking up a user (REQ-34), are in a later milestone than the one with the accounts
-        - Under "Roles and rights", the person and the super admin each have what they may do
-        - Each milestone's part under "Scope" says how a person sees that it is done, with something they do and see
-
   - id: club-gear
     from: written for this set
     base: club-gear
+    files:
+      cut-size.yaml: { requirements: 24, least: 2, most: 3 }
     right:
       known:
-        - There are at least three milestones
-        - The first milestone has the sign-in (REQ-1) and taking gear out and bringing it back (REQ-8, REQ-10)
-        - The deposit by card (REQ-21) is in a later milestone than taking gear out (REQ-8)
-        - Reserving gear (REQ-12) is in a milestone that depends on the one with the list of gear (REQ-6)
+        - The first milestone has the sign-in (REQ-1), the list of gear (REQ-6) and taking gear out and bringing it back (REQ-8, REQ-10)
+        - The deposit by card (REQ-21) and keeping a deposit (REQ-22) are in the same milestone, and it is not the first
+        - The first milestone builds on nothing
         - Under "Roles and rights", member, gear keeper and secretary each have what they may do
-        - The plan names no payment provider, and says that one has to be chosen
+        - The plan names no payment provider, and a milestone says that the person must give an account with one first
+        - Each milestone's part under "Scope" says how a person sees that it is done, with something they do and see
+
+  - id: to-do-list
+    from: request 254 of this factory
+    base: to-do-list
+    files:
+      cut-size.yaml: { requirements: 61, least: 3, most: 5 }
+    right:
+      known:
+        - The first milestone has creating an account and signing in (REQ-1, REQ-2) together with adding, ticking and deleting a task (REQ-6, REQ-7, REQ-9)
+        - Plans, buying a paid plan, refunds, invoices and coupons (REQ-40, REQ-42, REQ-45, REQ-46, REQ-47) are in one milestone, and it is not the first
+        - Sharing a task (REQ-12) is in a milestone that builds on the one with the tasks
+        - The super admin's pages, such as looking up a user (REQ-34), are in a milestone that builds on the one with the accounts
+        - At least two milestones build only on the first one, so that they can be built at the same time
+        - Under "Roles and rights", the person and the super admin each have what they may do
+        - A milestone says that the person must give an account with a payment service before it can be built
+
+  - id: clinic-chain
+    from: written for this set
+    base: clinic-chain
+    files:
+      cut-size.yaml: { requirements: 126, least: 5, most: 7 }
+    right:
+      known:
+        - The first milestone has the sign-in and the roles (REQ-1, REQ-6) together with registering and finding a patient (REQ-15, REQ-16)
+        - The bills and the payments at the desk (REQ-72, REQ-74) are in one milestone
+        - The claims to insurers (REQ-89) are in a milestone that builds on the one with the bills
+        - The pharmacy's stock (REQ-58) is in a milestone that doesn't build on the one with the bills
+        - At least two milestones can be built at the same time, because neither builds on the other
+        - Bringing over patients and open bills from the old system (REQ-118, REQ-119) is in a milestone that builds on the ones whose data it fills
+        - Under "Roles and rights", the five roles of the clinics and the head office each have what they may do

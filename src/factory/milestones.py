@@ -13,6 +13,7 @@ before its tests and tasks are written, until the earlier one is merged or given
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import yaml
@@ -32,6 +33,10 @@ CHECK_AGAIN = (
 
 # The list of modules that the Product Planner hands over, and where a cut is approved.
 MODULES, APPROVED_AT = "15-modules.yaml", "gate-1"
+# How many milestones the product's size allows. The program writes it for the planner.
+CUT_SIZE = "cut-size.yaml"
+# Where the design of what all milestones share is approved. The run ends there.
+DESIGNED_AT = "gate-2"
 
 
 def cut(folder: Path) -> list[str]:
@@ -46,24 +51,112 @@ def cut(folder: Path) -> list[str]:
 def only_planned(state: RunState, folder: Path) -> bool:
     """Whether a run wrote requirements and ended with its cut, so it built nothing."""
     last = state.route[-1] if state.route else None
-    ended = last is not None and last.kind == "gate" and last.name == APPROVED_AT
+    ends = (APPROVED_AT, DESIGNED_AT)
+    ended = last is not None and last.kind == "gate" and last.name in ends
     return ended and state.type != "plan" and len(cut(folder)) > 1
 
 
-def held_by(records: Records, state: RunState, folder: Path) -> str:
-    """The earlier module's run that this one has to wait for. Empty if none."""
+def kept(records: Records, app: str) -> Path:
+    """Where the modules of a product's approved plan are kept, beside the plan."""
+    return records.memory(app).with_suffix(".modules.yaml")
+
+
+def needs(records: Records, app: str) -> dict[str, list[str]] | None:
+    """What each module of the product's plan depends on. None for a plan from
+    before, which named no such thing for the program."""
+    try:
+        listed = yaml.safe_load(kept(records, app).read_text("utf-8"))["modules"]
+        return {
+            str(one["id"]).upper(): [
+                str(n).upper() for n in one.get("depends_on") or []
+            ]
+            for one in listed
+        }
+    except (OSError, yaml.YAMLError, KeyError, TypeError):
+        return None
+
+
+def waves(depends_on: Mapping[str, Sequence[str]]) -> dict[str, int]:
+    """In which wave each module can be built: one after the last that it needs.
+
+    The modules of one wave don't need each other, so they can be built side by
+    side. A module in a circle, or one that needs an unknown module, gets no wave.
+    """
+    found: dict[str, int] = {}
+    left = dict(depends_on)
+    while left:
+        free = {
+            name: 1 + max((found[n] for n in needed), default=0)
+            for name, needed in left.items()
+            if all(n in found for n in needed)
+        }
+        if not free:
+            break
+        found |= free
+        for name in free:
+            del left[name]
+    return found
+
+
+def held_by(records: Records, state: RunState, folder: Path, at_once: int = 1) -> str:
+    """What this module's run has to wait for before it is built. Empty if nothing.
+
+    With a plan that says what depends on what, a module waits until every module
+    that it needs is finished, and while `at_once` others of the product are being
+    built. With a plan from before, it waits for every module that started earlier.
+    """
     mine = _module(state, folder)
     if not mine:
         return ""
+    app, number = mine
+    others: list[tuple[RunState, str]] = []
+    done: set[str] = set()
     for other in records.all():
-        if other.run_id == state.run_id or other.status in ("done", "stopped"):
-            continue
-        if other.started_at >= state.started_at:
+        if other.run_id == state.run_id or other.status == "stopped":
             continue
         theirs = _module(other, records.folder(other.run_id))
-        if theirs and theirs[0] == mine[0] and theirs[1] != mine[1]:
-            return other.run_id
+        if not theirs or theirs[0] != app or theirs[1] == number:
+            continue
+        if other.status == "done":
+            done.add(theirs[1])
+        else:
+            others.append((other, theirs[1]))
+    planned = needs(records, app)
+    if planned is None or number not in planned:
+        earlier = [o for o, _ in others if o.started_at < state.started_at]
+        return f"run `{earlier[0].run_id}`" if earlier else ""
+    for needed in planned[number]:
+        if needed in done:
+            continue
+        run = next((o.run_id for o, theirs in others if theirs == needed), None)
+        return f"{needed}, run `{run}`" if run else f"{needed}, which isn't started"
+    building = [
+        o
+        for o, theirs in others
+        if _is_built_now(o, state, all(n in done for n in planned.get(theirs, [])))
+    ]
+    if len(building) >= at_once:
+        return f"run `{building[0].run_id}`"
     return ""
+
+
+def _is_built_now(other: RunState, mine: RunState, free: bool) -> bool:
+    """Whether another module of the product has its turn at being built.
+
+    Nothing that it needs is missing (`free`), and it is past its design. One that
+    still waits for its turn counts only if it started first: of two that can go,
+    the older one does.
+    """
+    if not free:
+        return False
+    waiting = other.waiting if other.status == "waiting" else None
+    if waiting is not None and waiting.kind == "earlier":
+        return other.started_at < mine.started_at
+    at = next((i for i, s in enumerate(other.route) if s.name == FIRST_HELD), None)
+    if at is None:
+        # Its tasks have taken the place of the steps before them.
+        return any(step.task for step in other.route[: other.position + 1])
+    return other.position >= at
 
 
 def _module(state: RunState, folder: Path) -> tuple[str, str] | None:

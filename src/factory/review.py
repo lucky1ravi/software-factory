@@ -20,6 +20,7 @@ from typing import Any
 import yaml
 
 from factory.errors import ConfigError
+from factory.milestones import waves
 from factory.notes import Report, read_report, sort_notes
 from factory.standard import (
     IN_A_RUN,
@@ -203,6 +204,10 @@ class Milestone:
     needs: tuple[str, ...]
     # How many of the requirements it builds.
     requirements: int
+    # Milestones of one wave don't need each other. 0 if the order can't be worked out.
+    wave: int = 0
+    # What the person must give before it can be built.
+    needs_from_you: tuple[str, ...] = ()
 
 
 def milestones(listed: str) -> tuple[Milestone, ...]:
@@ -223,11 +228,14 @@ def milestones(listed: str) -> tuple[Milestone, ...]:
                 not_yet=lines(one.get("out")),
                 needs=lines(one.get("depends_on")),
                 requirements=len(lines(one.get("requirements"))),
+                needs_from_you=lines(one.get("needs_from_you")),
             )
             for one in entries
         )
     except (yaml.YAMLError, KeyError, TypeError):
         return ()
+    order = waves({one.id: one.needs for one in found})
+    found = tuple(replace(one, wave=order.get(one.id, 0)) for one in found)
     return found if len(found) > 1 else ()
 
 

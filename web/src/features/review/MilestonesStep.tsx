@@ -26,10 +26,13 @@ export default function MilestonesStep({ review, picked, onChange }: Props) {
     ["When it is finished, you can try this", one.done_when],
     ["It has", one.has],
     ["Not yet", one.not_yet],
+    ["You must give this before it can be built", one.needs_from_you ?? []],
   ];
+  // Milestones that need only earlier ones can be built at the same time.
+  const beside = all.filter((other) => other !== one && (one.wave ?? 0) > 0 && other.wave === one.wave).map((other) => other.id);
   return (
     <>
-      <Title about={`The prototype shows the whole product. It is too much to build in one go, so it is built in ${many(all.length, "milestone")}, one after another. Each one is a product that somebody can use. The first is "${first.name}".`}>
+      <Title about={`The prototype shows the whole product. It is too much to build in one go, so it is built in ${many(all.length, "milestone")}, one after another. Each one is a part that people can use, and it is released when it is finished. The first is "${first.name}".`}>
         Is this the right order to build it in?
       </Title>
       <div className="one-by-one space-y-6">
@@ -54,6 +57,7 @@ export default function MilestonesStep({ review, picked, onChange }: Props) {
             <p className="text-sm text-mute">
               {one.needs.length > 0 ? `It builds on ${together(one.needs)}.` : "It builds on nothing before it."}
               {one.requirements > 0 && ` It covers ${many(one.requirements, "requirement")}.`}
+              {beside.length > 0 && ` It can be built at the same time as ${together(beside)}.`}
             </p>
           </div>
         </section>

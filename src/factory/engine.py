@@ -176,7 +176,8 @@ class Engine:
         self, flow: Flow, records: Records, apps: Sequence[App], messages: Messages
     ) -> None:
         self.flow = flow
-        flow.held = partial(milestones.held_by, records)
+        at_once = flow.workflow.milestones_at_once
+        flow.held = partial(milestones.held_by, records, at_once=at_once)
         self.factory = flow.factory
         self.workflow = flow.workflow
         self.records = records
@@ -1342,6 +1343,11 @@ class Engine:
         if not steps or planned == {step.name for step in steps}:
             return said
         state.route[here:here] = steps
+        # How many milestones a product of this size gets, for the planner's check.
+        allowed: dict[str, Any] = {"requirements": count}
+        if bounds := self.workflow.milestones_for(count):
+            allowed |= {"least": bounds[0], "most": bounds[1]}
+        _write_yaml(self.records.work(state) / milestones.CUT_SIZE, allowed)
         names = " and ".join(self.messages.agent(step.name) for step in steps)
         return (
             f"{said} There are {count} requirements, which is too much to build in "

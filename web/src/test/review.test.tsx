@@ -713,7 +713,8 @@ const CUT: Review = {
   ...REVIEW,
   milestones: [
     { id: "M1", name: "My own tasks", done_when: ["A person signs in and adds a task."], has: ["Accounts", "Tasks"], not_yet: ["Sharing"], needs: [], requirements: 9 },
-    { id: "M2", name: "Sharing", done_when: ["A person shares a task with somebody."], has: ["Sharing a task"], not_yet: ["Paid plans"], needs: ["M1"], requirements: 6 },
+    { id: "M2", name: "Sharing", done_when: ["A person shares a task with somebody."], has: ["Sharing a task"], not_yet: ["Paid plans"], needs: ["M1"], requirements: 6, wave: 2 },
+    { id: "M3", name: "Money", done_when: ["A person buys a paid plan."], has: ["Paid plans"], not_yet: [], needs: ["M1"], requirements: 7, wave: 2, needs_from_you: ["An account with a payment service"] },
   ],
 };
 const LARGE: Detail = {
@@ -727,14 +728,16 @@ test("a large product shows its milestones right after the prototype, one at a t
   open(LARGE);
   await goTo(/^Milestones/);
   await heading("Is this the right order to build it in?");
-  expect(screen.getByText(/it is built in 2 milestones, one after another/)).toBeInTheDocument();
+  expect(screen.getByText(/it is built in 3 milestones, one after another/)).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "My own tasks" })).toBeInTheDocument();
-  expect(screen.getByText("Milestone 1 of 2")).toBeInTheDocument();
+  expect(screen.getByText("Milestone 1 of 3")).toBeInTheDocument();
   expect(screen.getByText("It builds on nothing before it. It covers 9 requirements.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Previous milestone" })).toBeDisabled();
   await press("Next milestone");
   expect(screen.getByRole("heading", { name: "Sharing" })).toBeInTheDocument();
-  expect(screen.getByText("It builds on M1. It covers 6 requirements.")).toBeInTheDocument();
+  expect(screen.getByText("It builds on M1. It covers 6 requirements. It can be built at the same time as M3.")).toBeInTheDocument();
+  await press("Next milestone");
+  expect(screen.getByText("An account with a payment service")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Next milestone" })).toBeDisabled();
 });
 

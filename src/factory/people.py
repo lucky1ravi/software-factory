@@ -54,7 +54,8 @@ class People:
         self, flow: Flow, records: Records, apps: Sequence[App], messages: Messages
     ) -> None:
         self.flow = flow
-        flow.held = partial(milestones.held_by, records)
+        at_once = flow.workflow.milestones_at_once
+        flow.held = partial(milestones.held_by, records, at_once=at_once)
         self.apps = {app.name: app for app in apps}
         self.workflow = flow.workflow
         self.records = records
@@ -128,11 +129,21 @@ class People:
                 "milestones can't be started one by one. This run builds the whole "
                 "product."
             )
-        del state.route[state.position + 1 :]
+        # What all milestones share is designed once, here. Then this request ends.
+        rest = state.route[state.position + 1 :]
+        design = next(
+            (at for at, step in enumerate(rest) if step.name == milestones.DESIGNED_AT),
+            None,
+        )
+        del state.route[state.position + 1 + (0 if design is None else design + 1) :]
         self.flow.log(state, CONTROL, f"goes on in {len(modules)} milestones")
+        said = f" The product is built in {len(modules)} milestones."
+        if design is None:
+            return f"{said} This request ends here. Start {modules[0]} from the list."
         return (
-            f" The product is built in {len(modules)} milestones. This request ends "
-            f"here. Start {modules[0]} from the list of milestones."
+            f"{said} Next comes the design of what all of them share. After your "
+            f"approval of it, this request ends, and {modules[0]} can be started "
+            "from the list of milestones."
         )
 
     def _remember_plan(self, state: RunState) -> bool:
@@ -150,6 +161,10 @@ class People:
         kept = self.records.memory(name)
         kept.parent.mkdir(parents=True, exist_ok=True)
         kept.write_text(plan.read_text(encoding="utf-8"), encoding="utf-8")
+        # What depends on what, for the program that lets a milestone be built.
+        listed = folder / milestones.MODULES
+        if listed.is_file():
+            shutil.copyfile(listed, milestones.kept(self.records, name))
         return True
 
     def _needs_two(self, state: RunState, gate: str) -> bool:
@@ -691,7 +706,7 @@ class People:
         folder = self.records.folder(state.run_id)
         if waiting is None or waiting.back_to is None:
             return False
-        if milestones.held_by(self.records, state, folder):
+        if self.flow.held(state, folder):
             return False
         app = self.apps.get(state.app or "")
         if app:

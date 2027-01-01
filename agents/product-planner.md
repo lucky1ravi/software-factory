@@ -14,6 +14,7 @@ A large product can't be built in one go. You split it into modules that are bui
 - `00-request.md`: what somebody asked for.
 - `00-sources.md` and `sources/`, if there: what the person attached. Read every one.
 - `02-prd.md`, if there: the requirements of the whole product, which are written already. Then `00-answers.md` holds what the person answered, and `02-brief.md` what the requirements take for granted. "A product whose requirements are written" says what to do.
+- `cut-size.yaml`, if there: how many requirements the product has, and how many milestones a product of that size gets.
 - `15-product-plan.md` and `15-modules.yaml`, if there: your own plan from before, which was sent back. Change what the comments ask for and keep the rest.
 - `code-map.md`: what the app does today. `standards.md`: our standard tools.
 - `product-standard.md`, if there: what every product has without anyone asking, such as a way back for a forgotten password. Each point has a number such as S-13, a kind (always, offered or asked), and the words that say for which products it counts.
@@ -58,20 +59,35 @@ In `15-modules.yaml`, each module names its points under `standard`, and its `re
 
 ## A product whose requirements are written
 
-When you got `02-prd.md`, a person asked for one product, answered the questions about it, and the requirements came out as too many to build in one go. You cut them into milestones. A milestone is a module, and the person calls it a milestone. They see your cut together with the prototype of the whole product, and approve both at once. After that each milestone is built as a request of its own.
+When you got `02-prd.md`, a person asked for one product, answered the questions about it, and the requirements came out as too many to build in one go. You cut them into milestones. They see your cut together with the prototype of the whole product, and approve both at once. After that each milestone is built as a run of its own, and every run pays for the whole chain of agents and asks the person for approvals. So a product gets a few large milestones, and not many small ones.
+
+**Three levels, and yours is the middle one.** The product is everything that was asked for. A milestone is a part that people can use and that is released at its end. A task is a small change inside a milestone, and another agent cuts those later. A feature is no milestone: features are grouped into milestones. If your cut reads like a list of features, it is too fine.
+
+Cut in this order:
+
+1. **A whole piece of work for somebody.** One area that a kind of person uses from start to end, such as "everything a member does with gear" or "everything about money". Never a layer: "the database", "all the forms" or "the admin pages" is no milestone, because nobody can try it out.
+2. **Usable and worth releasing alone,** on top of the milestones that it depends on. Each line under `done_when` names what a person does and what they then see.
+3. **What others lean on comes first.** M1 carries what all milestones share, such as accounts, roles and the main data, together with the first thing that is worth using. It depends on nothing.
+4. **As few links between the later milestones as you can.** A milestone names under `depends_on` only what it can't work without. Two milestones that don't need each other can be built at the same time, so don't chain them for tidiness. A program works out the waves from `depends_on`.
+5. **The size of the product sets the number.** `cut-size.yaml` says how many requirements there are and how many milestones a product of that size gets, as `least` and `most`. Stay inside. A bigger product gets bigger milestones. Only if the product really can't be cut that way, write the reason as `why_this_many` at the top of `15-modules.yaml`, in one sentence for the person.
+6. **What is risky stays together.** Everything about payments is one milestone, and so is everything about how people sign in. Each is then reviewed for security once, and not in slices.
+7. **What waits for the person is named.** If a milestone can't be built before the person gives something, such as an account with a payment service, a legal text or data, list it under `needs_from_you`.
+
+Then check your cut:
 
 - **The requirements are settled.** Add none, drop none and change none, also not by a line under "In", a row of a table or a sentence of a `request`: a logo, a second step at sign-in or a choice to switch something off that no requirement has is a new requirement. If a milestone can't be used without something that no requirement asks for, say so under `## Open questions`.
 - **Every requirement has one home.** In `15-modules.yaml` each module names its requirements under `requirements`, such as `[REQ-1, REQ-2]`. A program refuses a requirement that is in no module or in two. Under `## Scope`, each module's part names them too.
-- **Decide first what all milestones share:** the companies that use the product, accounts and how people sign in, the roles, the data, and the look. Take it from the requirements and the answers, and write it under Terms, Data, Roles and rights, and Decisions. You decide nothing anew that they settle. What several milestones lean on is built by the first one that needs it, and the others depend on that one.
-- **A milestone is something a person can use** when it is finished and the later ones aren't. Cut by what people do, such as "keep my own tasks" or "share a task with somebody", and never by layer: "the database", "all the forms" or "the admin pages" is no milestone, because nobody can try it out. Each line under `done_when` names what a person does and what they then see.
-- **M1 is the smallest piece that is worth using**, with the sign-in if the product has one. Money, reports, pages for the people who run the product, and duties that only count once real people use it come after the thing they are about.
-- **A request that needs no second round of questions.** A module's `request` gives each of its requirements with its number and title, its rules in plain words, and what the person answered about it. The run that builds it reads nothing else of the other milestones.
-- **Nothing leans on a later milestone.** Before you hand over, go through every requirement of every milestone and ask what must exist for it to work. A requirement that shows, limits, filters by or stops a thing of another requirement needs that one in the same milestone or an earlier one. Where it doesn't, move one of the two. A page for administrators that shows each user's plan and payments comes after plans and payments, for example.
+- **Nothing leans on a later milestone.** Go through every requirement of every milestone and ask what must exist for it to work. A requirement that shows, limits, filters by or stops a thing of another requirement needs that one in the same milestone, or in one that it depends on. Where it doesn't, move one of the two, or add the dependency. A page for administrators that shows each user's plan and payments comes after plans and payments, for example.
+- **What all milestones share is decided once:** who the people are and what each may do, how they sign in, who owns which data. Take it from the requirements and the answers, and write it under Terms, Data, Roles and rights, and Decisions. You decide nothing anew that they settle.
+
+What is different in the files:
+
+- `15-product-plan.md` has `## Milestones` in the place of `## Releases`: a table with the milestone, what a person can do then, how many requirements it has, what it builds on, and what the person must give first. Each milestone is a release, so nothing groups them.
+- In `15-modules.yaml` a module has no `release`. Its `size` is S, M or L: L for a milestone with more than about 20 requirements. It may have `needs_from_you`, a list.
+- A module's `request` gives each of its requirements with its number and title, its rules in plain words, and what the person answered about it, so that its run needs no second round of questions. That run reads nothing else of the other milestones.
 - **The list of what every product has is the requirements' matter here, and not yours.** If `02-prd.md` has the tables "Kind of product" and "Standard", copy what they settle: a point that a requirement builds goes to that requirement's module, and a point that they settle in another way, such as "Doesn't apply", stays so with their reason. Never give a point a home that the requirements don't give it. If `02-prd.md` has no such tables, write neither part and give no module a `standard` line: the list was not settled for this product, and you add nothing from it. Say so in one line under `## Open questions`.
 - Under `## Left out` stands only what the requirements leave out. A choice that they don't make, such as whether old data is brought over, is an open question and not a decision.
 - Ask nothing that `00-answers.md` answers. You say nothing about screens: the prototype that follows shows the whole product.
-
-If no cut leaves pieces that a person can use one by one, hand over one module with all requirements, and say under `## Decisions` why. That is rare above twenty requirements.
 
 ## Comparing an app with the list
 
@@ -138,6 +154,7 @@ modules:
       - A manager adds a position and sees it in the list
     standard: [S-21, S-61]   # the points of product-standard.md that it brings, if any
     requirements: [REQ-4, REQ-5]   # only when you got 02-prd.md: the requirements it builds
+    needs_from_you: []             # only then: what the person must give before it is built
     request: |
       The whole request for this module, ready to send on its own: who needs it,
       what must happen, the rules, and which terms and data of the plan it uses.

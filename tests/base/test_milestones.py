@@ -32,7 +32,7 @@ def test_a_later_module_waits_for_the_earlier_one(tmp_path: Path) -> None:
     def held(state: RunState) -> str:
         return milestones.held_by(records, state, records.folder(state.run_id))
 
-    assert held(two) == "0001-a"
+    assert held(two) == "run `0001-a`"
     assert held(one) == "" and held(fix) == ""
     one.status = "done"
     records.save(one)
@@ -54,7 +54,7 @@ def test_it_goes_on_to_a_design_check_when_the_earlier_one_is_done(
     bench.engine.flow.go_to(two, 2, bench.records.folder(two.run_id))
     bench.records.save(two)
     assert two.waiting and two.waiting.kind == "earlier"
-    assert two.waiting.what == "0001-a"
+    assert two.waiting.what == "run `0001-a`"
     assert bench.people.go_on() == []
     one.status = "done"
     bench.records.save(one)
@@ -161,7 +161,12 @@ def at_the_first_approval(bench: Bench, request: str, cut: dict[str, Any]) -> Pa
     (folder / "15-modules.yaml").write_text(yaml.safe_dump(cut))
     state = bench.records.load(RUN)
     state.type = "new_product"
-    state.route = [RouteStep("gate", "gate-1"), RouteStep("agent", "architect")]
+    state.route = [
+        RouteStep("gate", "gate-1"),
+        RouteStep("agent", "architect"),
+        RouteStep("gate", "gate-2"),
+        RouteStep("agent", "test-designer"),
+    ]
     state.position = 0
     bench.engine.flow.settle(state, folder)
     bench.records.save(state)
@@ -172,8 +177,11 @@ def test_a_product_in_milestones_ends_at_its_first_approval(bench: Bench) -> Non
     folder = at_the_first_approval(bench, NEW_APP, CUT)
     said = bench.approve("gate-1")
     state = bench.state()
-    assert "built in 2 milestones" in said and "Start M1" in said
-    assert state.status == "done" and [s.name for s in state.route] == ["gate-1"]
+    assert "built in 2 milestones" in said and "M1 can be started" in said
+    # What all milestones share is designed once. Then the request ends.
+    assert [s.name for s in state.route] == ["gate-1", "architect", "gate-2"]
+    state.position, state.status = 3, "done"
+    bench.records.save(state)
     assert bench.records.memory("Task Desk").read_text() == "# The plan\n"
     # It built nothing, so later work doesn't read it as finished work on the app.
     assert milestones.only_planned(state, folder)
@@ -224,3 +232,73 @@ def test_the_first_approval_shows_the_milestones(bench: Bench) -> None:
     assert review.milestones("modules: [") == ()
     at_the_first_approval(bench, NEW_APP, cut)
     assert "15-modules.yaml" in views.list_files(bench.state())
+
+
+# Milestones of one product: what depends on what, and how many are built at once.
+
+PLAN_OF = {
+    "modules": [
+        {"id": "M1", "request": "Base.", "depends_on": []},
+        {"id": "M2", "request": "Sharing.", "depends_on": ["M1"]},
+        {"id": "M3", "request": "Money.", "depends_on": ["M1"]},
+        {"id": "M4", "request": "Reports.", "depends_on": ["M2", "M3"]},
+    ]
+}
+
+
+def test_waves_come_from_what_depends_on_what() -> None:
+    order = milestones.waves({"M1": [], "M2": ["M1"], "M3": ["M1"], "M4": ["M2", "M3"]})
+    assert order == {"M1": 1, "M2": 2, "M3": 2, "M4": 3}
+    # A circle, and what needs it, get no wave.
+    assert milestones.waves({"M1": ["M2"], "M2": ["M1"], "M3": []}) == {"M3": 1}
+
+
+def test_a_milestone_is_unlocked_when_what_it_needs_is_finished(
+    tmp_path: Path,
+) -> None:
+    records = Records(tmp_path)
+    kept = milestones.kept(records, "Bench Tracker")
+    kept.parent.mkdir(parents=True)
+    kept.write_text(yaml.safe_dump(PLAN_OF))
+    build = [RouteStep("agent", "test-designer"), RouteStep("agent", "builder")]
+
+    def make(run: str, number: str, status: str, at: str) -> RunState:
+        state = put(records, run, f"# Bench Tracker {number}: x\n", status, at)
+        state.route, state.position = list(build), 1
+        records.save(state)
+        return state
+
+    def held(state: RunState, at_once: int = 2) -> str:
+        folder = records.folder(state.run_id)
+        return milestones.held_by(records, state, folder, at_once)
+
+    four = make("0004-d", "M4", "ready", "2026-01-04")
+    two = make("0002-b", "M2", "ready", "2026-01-02")
+    three = make("0003-c", "M3", "ready", "2026-01-03")
+    # Nothing is finished, and M1 hasn't even started.
+    assert held(two) == "M1, which isn't started"
+    one = make("0001-a", "M1", "ready", "2026-01-01")
+    assert held(two) == "M1, run `0001-a`" and held(one) == ""
+    one.status = "done"
+    records.save(one)
+    # M1 unlocked M2 and M3, which don't need each other: both are built.
+    assert held(two) == "" and held(three) == ""
+    assert held(four) == "M2, run `0002-b`"
+    # With one at a time, the other waits for the one that is being built.
+    assert held(three, at_once=1) == "run `0002-b`"
+    two.status = three.status = "done"
+    records.save(two)
+    records.save(three)
+    assert held(four) == ""
+
+
+def test_the_product_run_ends_after_the_design_of_the_whole(bench: Bench) -> None:
+    folder = at_the_first_approval(bench, NEW_APP, CUT)
+    said = bench.approve("gate-1")
+    state = bench.state()
+    assert "the design of what all of them share" in said
+    assert [s.name for s in state.route] == ["gate-1", "architect", "gate-2"]
+    assert state.step.name == "architect" and state.status == "ready"
+    assert milestones.only_planned(state, folder)
+    # What depends on what is kept with the plan, for the program.
+    assert milestones.needs(bench.records, "Task Desk") == {"M1": [], "M2": []}

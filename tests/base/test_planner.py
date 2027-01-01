@@ -74,39 +74,72 @@ def test_missing_parts_and_a_wrong_order_are_found(tmp_path: Path) -> None:
     assert "M3 must have size S or M" in text and "M3 needs a request" in text
 
 
+CUT_PLAN = PLAN.replace("## Releases", "## Milestones")
+
+
 def cut(name: str, *built: str, needs: tuple[str, ...] = ()) -> dict[str, Any]:
-    return {**module(name, needs=needs), "requirements": list(built)}
+    made = {**module(name, needs=needs), "requirements": list(built)}
+    del made["release"]
+    return made
 
 
 def test_a_cut_gives_every_written_requirement_one_milestone(tmp_path: Path) -> None:
     written = "".join(f"### REQ-{n}: Thing {n}\n\nText.\n\n" for n in (1, 2, 3))
     (tmp_path / "02-prd.md").write_text(f"## Requirements\n\n{written}")
     good = (cut("M1", "REQ-1", "REQ-2"), cut("M2", "REQ-3", needs=("M1",)))
-    assert problems(tmp_path, PLAN, *good) == []
-    # Three cuts that can't be built as they stand.
-    dropped = "\n".join(
-        problems(tmp_path, PLAN, cut("M1", "REQ-1"), cut("M2", "REQ-3"))
+    assert problems(tmp_path, CUT_PLAN, *good) == []
+    # A milestone is its own release, so the plan lists milestones and no releases.
+    assert '"## Milestones"' in "\n".join(problems(tmp_path, PLAN, *good))
+    dropped = (cut("M1", "REQ-1"), cut("M2", "REQ-3"))
+    assert "No module builds REQ-2." in "\n".join(
+        problems(tmp_path, CUT_PLAN, *dropped)
     )
-    assert "No module builds REQ-2." in dropped
     twice = (cut("M1", "REQ-1", "REQ-2"), cut("M2", "REQ-2", "REQ-3", "REQ-9"))
-    said = "\n".join(problems(tmp_path, PLAN, *twice))
+    said = "\n".join(problems(tmp_path, CUT_PLAN, *twice))
     assert "More than one module builds REQ-2 (M1 and M2)." in said
     assert "02-prd.md doesn't have: REQ-9." in said
-    later = (
+    circle = (
         cut("M1", "REQ-1", needs=("M2",)),
-        {**cut("M2", "REQ-2", "REQ-3"), "release": 2},
+        cut("M2", "REQ-2", "REQ-3", needs=("M1",)),
     )
-    said = "\n".join(problems(tmp_path, PLAN, *later))
-    assert "M1 depends on M2, which comes in a later release." in said
+    said = "\n".join(problems(tmp_path, CUT_PLAN, *circle))
+    assert "M1 depends on itself" in said and "none can be built first" in said
     # Requirements that didn't settle the list of what every product has: the cut
     # adds nothing from it, so the plan needs no part about it.
     shutil.copy(REPO / ".factory" / "product-standard.md", tmp_path)
-    assert problems(tmp_path, PLAN, *good) == []
+    assert problems(tmp_path, CUT_PLAN, *good) == []
     (tmp_path / "product-standard.md").unlink()
-    none = "\n".join(
-        problems(tmp_path, PLAN, cut("M1", "REQ-1", "REQ-2", "REQ-3"), module("M2"))
+    none = (cut("M1", "REQ-1", "REQ-2", "REQ-3"), {**cut("M2"), "size": "L"})
+    said = "\n".join(problems(tmp_path, CUT_PLAN, *none))
+    assert 'M2 needs a list under "requirements"' in said and "size" not in said
+
+
+def test_the_size_of_the_product_sets_the_number_of_milestones(tmp_path: Path) -> None:
+    written = "".join(f"### REQ-{n}: Thing {n}\n\nText.\n\n" for n in range(1, 5))
+    (tmp_path / "02-prd.md").write_text(f"## Requirements\n\n{written}")
+    (tmp_path / "cut-size.yaml").write_text("requirements: 4\nleast: 1\nmost: 2\n")
+    four = [cut("M1", "REQ-1"), cut("M2", "REQ-2"), cut("M3", "REQ-3", "REQ-4")]
+    said = "\n".join(problems(tmp_path, CUT_PLAN, *four))
+    assert "is cut into 1 to 2 milestones, and this plan has 3" in said
+    assert (
+        problems(
+            tmp_path, CUT_PLAN, cut("M1", "REQ-1", "REQ-2"), cut("M2", "REQ-3", "REQ-4")
+        )
+        == []
     )
-    assert 'M2 needs a list under "requirements"' in none
+    # With a reason it passes, and the person reads the reason before they approve.
+    listed = {"why_this_many": "Four offices go live one by one.", "modules": four}
+    (tmp_path / "15-modules.yaml").write_text(yaml.safe_dump(listed))
+    checks = load_checks(load_factory(REPO), "product-planner")
+    assert checks
+    found = checks.check(CheckInput({"status": "done"}, tmp_path, (), False))
+    assert [(one.kind, one.text) for one in found] == [
+        (
+            "note",
+            "Assumption: The plan has 3 milestones, where a product of this size "
+            "gets 1 to 2: Four offices go live one by one.",
+        )
+    ]
 
 
 def test_a_plan_looked_at_again_keeps_what_is_built(tmp_path: Path) -> None:

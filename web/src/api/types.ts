@@ -247,6 +247,10 @@ export interface Milestone {
   /** The milestones that it builds on. */
   needs: string[];
   requirements: number;
+  /** Milestones of one wave don't need each other. 0 if unknown. */
+  wave?: number;
+  /** What the person must give before it can be built. */
+  needs_from_you?: string[];
 }
 
 export interface Review {

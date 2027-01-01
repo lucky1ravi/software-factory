@@ -169,8 +169,8 @@ class Messages:
             case "earlier":
                 return (
                     "**The design is ready, and now it waits.** Tests and tasks are "
-                    "written when the milestone before this one is finished "
-                    f"(run `{waiting.what}`). You don't have to do anything. "
+                    "written when the milestone that this one builds on is finished "
+                    f"({waiting.what}). You don't have to do anything. "
                     "The design is then checked against what was built, and you "
                     "approve it again."
                 )

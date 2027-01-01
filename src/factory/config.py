@@ -81,6 +81,18 @@ class Workflow:
     two_person_touches: tuple[str, ...] = ()
     # A product with more requirements than this is cut into milestones.
     milestones_above: int = 20
+    # How many milestones, by the number of requirements: (up to, least, most). The
+    # last entry has no upper end.
+    milestone_sizes: tuple[tuple[int | None, int, int], ...] = ()
+    # How many milestones of one product are built at the same time.
+    milestones_at_once: int = 1
+
+    def milestones_for(self, requirements: int) -> tuple[int, int] | None:
+        """The least and the most milestones for a product of this size."""
+        for up_to, least, most in self.milestone_sizes:
+            if up_to is None or requirements <= up_to:
+                return least, most
+        return None
 
     def may_approve(self, gate: str) -> tuple[str, ...]:
         """Everyone who may approve this gate, each once."""
@@ -325,6 +337,11 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
         two_person_gates=tuple((raw.get("two_people") or {}).get("gates", ())),
         two_person_touches=tuple((raw.get("two_people") or {}).get("touches", ())),
         milestones_above=raw.get("milestones_above", 20),
+        milestone_sizes=tuple(
+            (one.get("up_to"), one["least"], one["most"])
+            for one in raw.get("milestone_sizes", ())
+        ),
+        milestones_at_once=raw.get("milestones_at_once", 1),
     )
     _check_names(factory, workflow)
     for file in workflow.shared:
