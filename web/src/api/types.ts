@@ -236,6 +236,19 @@ export interface Basics {
 }
 
 /** What to look at before a gate, sorted by how much it needs a person. */
+/** One piece of a product that is built in several. */
+export interface Milestone {
+  id: string;
+  name: string;
+  /** What a person can do when it is finished. */
+  done_when: string[];
+  has: string[];
+  not_yet: string[];
+  /** The milestones that it builds on. */
+  needs: string[];
+  requirements: number;
+}
+
 export interface Review {
   decisions: DecisionPoint[];
   targets: Target[];
@@ -243,6 +256,8 @@ export interface Review {
   themes: Theme[];
   /** Only at the first gate of a new product. */
   basics?: Basics | null;
+  /** Only at the first gate of a product that is too large to build in one go. */
+  milestones?: Milestone[];
 }
 
 export interface Detail {

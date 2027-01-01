@@ -1,7 +1,7 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 31 December 2026.
+Last updated: 1 January 2027.
 
 ## Waiting for you
 
@@ -797,6 +797,44 @@ Open:
 - Four areas have plainer names in the list than in the plan, such as "Who may do what" for
   "Roles". Your review decides which names stay.
 - The review pages aren't part of the factory. Each is a single file for one review.
+
+## Large products in milestones (step 5): built on 1 January, not tried with the real Claude yet
+
+What is built:
+
+- **The size is judged twice.** After your answers, when the requirements are written, the Intake &
+  Router looks again. The size then follows the requirements: the to-do list of request 254 has 61
+  and is large, not medium. Money and hours go up with it and are never taken away. What the work
+  touches (sign-in, payments, personal data) is added too, if the requirements brought it.
+- **Milestones by themselves.** With more than 20 requirements (`milestones_above` in
+  `.factory/workflow.yaml`), the Product Planner cuts a new product into milestones before the
+  prototype is made. A program refuses a cut in which a requirement has no milestone or two, or
+  in which a milestone leans on a later release.
+- **One first approval.** The prototype shows the whole product. The review has a new step,
+  "Milestones", right after the prototype: one sentence, then one milestone at a time. A change to
+  the cut alone goes back to the planner, and the requirements stay.
+- **After your yes** the request ends, and each milestone starts from the list of milestones, as
+  for a product that was planned first.
+
+Checked: 2,425 Python tests on Linux, 151 tests of the screens, the build of the screens.
+
+Not checked, or weak:
+
+- **Nothing ran with the real Claude yet.** Two test sets wait for a push: `sizes` of the Intake &
+  Router (two new cases for the second look) and `milestones` of the Product Planner (request 254's
+  61 requirements, and a made-up club with 24). Only then is "Done when" met: you read the cut of
+  request 254 and agree or not.
+- Whether a milestone can be used alone, and whether what all milestones share is decided once,
+  only a reader can judge. In the test a grader looks for both. In a real run, you do, at Gate 1.
+- A milestone's own run draws its screens again from its requirements. The approved prototype of
+  the whole product is not handed to it yet. A small task of its own.
+- Only a new product is cut. A change to an existing app with more than 20 requirements is sized
+  again, and still built in one run.
+- A request for a new product that names no app can't keep a plan, so it is built whole. The
+  request form of the app always asks for the name.
+- For a change, the second look can add "touches sign-in", but the extra security review of each
+  task is chosen at the first look and isn't added later.
+- Every request except a small fix has one more step, which costs a few cents and about a minute.
 
 ## A gate is reviewed one thing at a time: built on 29 December
 

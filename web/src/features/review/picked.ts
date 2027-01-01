@@ -1,4 +1,4 @@
-import type { Basic, BasicAsk, Basics, Detail, Review } from "../../api/types";
+import type { Basic, BasicAsk, Basics, Detail, Milestone, Review } from "../../api/types";
 import { many } from "../../format";
 
 /** Writes their own wish instead of one of the choices. */
@@ -7,6 +7,7 @@ export const OWN = -1;
 /** How a list of choices starts, and what stands before a person's own words in it. `review.py` knows both. */
 const CHOICES = "Please change these points.";
 const OWN_WORDS = "In my own words:";
+const CUT_WORDS = "The cut into milestones:";
 
 /** What a person chose so far. Everything they didn't touch stays as it is. */
 export interface Picked {
@@ -28,6 +29,8 @@ export interface Picked {
   /** The place of the answer to each question about the standard features, or OWN. */
   basics: Record<number, number>;
   basicsOwn: Record<number, string>;
+  /** What should be different about the cut into milestones. Nothing while it stays. */
+  cut?: string;
 }
 
 /** The questions about the standard features of a product, if this gate has any. */
@@ -41,7 +44,13 @@ export function start(review: Review): Picked {
 }
 
 /** "Basics" is all the standard features at a glance, and "Basic" one question about them. */
-export type Part = "Look" | "Decide" | "Basics" | "Basic" | "Numbers" | "Faults" | "Details" | "Finish";
+export type Part = "Look" | "Milestones" | "Decide" | "Basics" | "Basic" | "Numbers" | "Faults" | "Details" | "Finish";
+
+/** The pieces that a large product is built in, if this gate proposes any. */
+export const milestonesOf = (review: Review): Milestone[] => review.milestones ?? [];
+
+/** Who cuts a product into milestones. */
+export const PLANNER = "product-planner";
 
 export interface Step {
   part: Part;
@@ -54,6 +63,7 @@ export function stepsOf(review: Review): Step[] {
   const one = (part: Part, there: boolean): Step[] => (there ? [{ part, at: 0 }] : []);
   return [
     { part: "Look", at: 0 },
+    ...one("Milestones", milestonesOf(review).length > 0),
     ...review.decisions.map((_, at): Step => ({ part: "Decide", at })),
     ...one("Basics", Boolean(review.basics)),
     ...asksOf(review).map((_, at): Step => ({ part: "Basic", at })),
@@ -155,7 +165,9 @@ export function others(review: Review): { part: Part; words: string }[] {
   const faults = fresh === 0 ? `${many(before, "known fault")} from before` : many(fresh, before > 0 ? "new fault" : "known fault");
   const features = review.basics?.points.length ?? 0;
   const asks = asksOf(review).length;
+  const pieces = milestonesOf(review).length;
   const all: [Part, number, string][] = [
+    ["Milestones", pieces, many(pieces, "milestone")],
     ["Basics", features, `${many(features, "standard feature")}${asks > 0 ? ` (${asks} ${asks === 1 ? "needs" : "need"} a word from you)` : ""}`],
     ["Numbers", review.targets.length, many(review.targets.length, "number")],
     ["Faults", review.faults.length, faults],
@@ -224,7 +236,9 @@ export function changes(review: Review, picked: Picked): Change[] {
   });
   const more = picked.more.trim();
   const also: Change = { part: "Finish", at: 0, title: "Also", words: more, order: more && `${OWN_WORDS} ${more}` };
-  const all = [...decisions, ...basics, ...numbers, ...faults, ...rules, also];
+  const asked = (picked.cut ?? "").trim();
+  const cut: Change = { part: "Milestones", at: 0, title: "Milestones", words: asked, order: asked && `${CUT_WORDS} ${asked}` };
+  const all = [cut, ...decisions, ...basics, ...numbers, ...faults, ...rules, also];
   // One report can be about two standard features. It is sent once.
   return all.filter((one, at) => one.order && all.findIndex((other) => other.order === one.order) === at);
 }
@@ -273,6 +287,10 @@ export function record(review: Review, picked: Picked, asIs = false): string {
 export function whoCorrects({ review, actions }: Detail, picked: Picked): string {
   const who = actions.send_back_to;
   if (who.some((one) => one.agent === picked.agent)) return picked.agent;
+  // Only the cut is to change, so the requirements stay and the planner cuts again.
+  const orders = changes(review, picked);
+  const planner = who.find((one) => one.agent === PLANNER);
+  if (planner && orders.length === 1 && orders[0]!.part === "Milestones") return planner.agent;
   const ticked = review.faults.filter((_, at) => picked.faults[at]);
   const nothingElse = ticked.length > 0 && ticked.length === changes(review, picked).length;
   const builder = who.find((one) => one.agent === "prototype-builder");
@@ -296,6 +314,7 @@ export function asText({ review, summary }: Detail, picked: Picked): string {
   return [
     `# Review: ${summary.title}\n`,
     `Request ${summary.issue ?? summary.id}, ${new Date().toLocaleString()}\n`,
+    list("Milestones", listed(milestonesOf(review).map((one) => `${one.id}, ${one.name}: ${one.done_when.join(" ")}`))),
     list("Decisions", listed(decisions)),
     list("Standard features", review.basics ? [`${sentenceOf(review.basics)}\n`, ...listed(basics)] : []),
     list("To change", numbered(changes(review, picked).map((one) => one.order))),

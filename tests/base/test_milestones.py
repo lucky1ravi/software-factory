@@ -8,10 +8,11 @@ from typing import Any
 import yaml
 from conftest import FORM, RAVI, RUN, Bench
 
-from factory import earlier, milestones
+from factory import earlier, milestones, review
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
+from factory.web import views
 
 
 def put(records: Records, run_id: str, title: str, status: str, at: str) -> RunState:
@@ -191,3 +192,35 @@ def test_a_cut_that_nothing_can_keep_is_built_whole(bench: Bench) -> None:
     assert "names no app" in bench.approve("gate-1")
     state = bench.state()
     assert state.step.name == "architect" and state.status == "ready"
+
+
+def test_the_first_approval_shows_the_milestones(bench: Bench) -> None:
+    cut = {
+        "modules": [
+            {
+                "id": "M1",
+                "name": "My own tasks",
+                "in": ["Tasks"],
+                "out": ["Sharing"],
+                "done_when": ["A person adds a task."],
+                "depends_on": [],
+                "requirements": ["REQ-1"],
+                "request": "Tasks.",
+            },
+            {"id": "M2", "request": "Sharing.", "depends_on": ["M1"]},
+        ]
+    }
+    found = review.milestones(yaml.safe_dump(cut))
+    assert [(one.id, one.name, one.needs) for one in found] == [
+        ("M1", "My own tasks", ()),
+        ("M2", "M2", ("M1",)),
+    ]
+    assert (found[0].done_when, found[0].requirements) == (
+        ("A person adds a task.",),
+        1,
+    )
+    # One piece is no cut, and a list that can't be read shows nothing.
+    assert review.milestones(yaml.safe_dump({"modules": cut["modules"][:1]})) == ()
+    assert review.milestones("modules: [") == ()
+    at_the_first_approval(bench, NEW_APP, cut)
+    assert "15-modules.yaml" in views.list_files(bench.state())

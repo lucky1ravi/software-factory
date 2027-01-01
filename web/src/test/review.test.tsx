@@ -708,3 +708,41 @@ test("a person reads a fault and a rule in words, and the agents get what they w
   expect(changes(review, start(review)).map((one) => one.order)).toEqual(["Put this right. REQ-9: S-13 has no test. S-14 has none either."]);
   expect(asText({ ...DETAIL, review }, start(review))).toContain("- Email only\n");
 });
+
+const CUT: Review = {
+  ...REVIEW,
+  milestones: [
+    { id: "M1", name: "My own tasks", done_when: ["A person signs in and adds a task."], has: ["Accounts", "Tasks"], not_yet: ["Sharing"], needs: [], requirements: 9 },
+    { id: "M2", name: "Sharing", done_when: ["A person shares a task with somebody."], has: ["Sharing a task"], not_yet: ["Paid plans"], needs: ["M1"], requirements: 6 },
+  ],
+};
+const LARGE: Detail = {
+  ...DETAIL,
+  review: CUT,
+  actions: { ...DETAIL.actions, send_back_to: [...DETAIL.actions.send_back_to, { agent: "product-planner", label: "Agent 15 (Product Planner)" }] },
+};
+
+test("a large product shows its milestones right after the prototype, one at a time", async () => {
+  expect(stepsOf(CUT).map((step) => step.part).slice(0, 2)).toEqual(["Look", "Milestones"]);
+  open(LARGE);
+  await goTo(/^Milestones/);
+  await heading("Is this the right order to build it in?");
+  expect(screen.getByText(/it is built in 2 milestones, one after another/)).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "My own tasks" })).toBeInTheDocument();
+  expect(screen.getByText("Milestone 1 of 2")).toBeInTheDocument();
+  expect(screen.getByText("It builds on nothing before it. It covers 9 requirements.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Previous milestone" })).toBeDisabled();
+  await press("Next milestone");
+  expect(screen.getByRole("heading", { name: "Sharing" })).toBeInTheDocument();
+  expect(screen.getByText("It builds on M1. It covers 6 requirements.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Next milestone" })).toBeDisabled();
+});
+
+test("a change to the cut alone goes to the planner, and the requirements stay", () => {
+  const picked = { ...start(CUT), faults: {}, cut: "Sharing before reminders" };
+  expect(changes(CUT, picked).map((one) => one.order)).toEqual(["The cut into milestones: Sharing before reminders"]);
+  expect(whoCorrects(LARGE, picked)).toBe("product-planner");
+  expect(whoCorrects(LARGE, { ...picked, more: "And a logo" })).toBe("product-analyst");
+  expect(whoCorrects(LARGE, { ...picked, cut: undefined })).toBe("product-analyst");
+  expect(asText(LARGE, picked)).toContain("- M2, Sharing: A person shares a task with somebody.");
+});

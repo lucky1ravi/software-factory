@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from statistics import median
 from typing import Any
@@ -24,6 +24,7 @@ from factory.known import EVERY_AGENT
 from factory.lessons import Lesson, doubts
 from factory.limits import spent_on
 from factory.messages import APP_TESTS
+from factory.milestones import MODULES
 from factory.notes import sort_notes
 from factory.pages import PARTS
 from factory.plain import Why, why
@@ -406,14 +407,25 @@ def list_files(state: RunState) -> tuple[str, ...]:
     The run's copy of the list is enough to show the words of a point in the place
     of its number. How the requirements settle it is shown at the first gate only.
     The plan and the request say whether the run builds one module of a planned
-    product, which has only a share of the list.
+    product, which has only a share of the list. The run's own list of modules is
+    the cut into milestones that a person approves with the rest.
     """
     waiting = state.waiting if state.status == "waiting" else None
     at_gate = waiting is not None and waiting.kind == "gate"
     first = at_gate and state.step.name == FIRST_APPROVAL
     if not first:
         return (IN_A_RUN,)
-    return (IN_A_RUN, PRD, SPEC_REVIEW, PRODUCT_PLAN, REQUEST_FILE)
+    return (IN_A_RUN, PRD, SPEC_REVIEW, PRODUCT_PLAN, REQUEST_FILE, MODULES)
+
+
+def _cut(state: RunState, texts: Mapping[str, str]) -> tuple[reviewing.Milestone, ...]:
+    """The milestones that a person approves at the first gate of a large product.
+
+    A run that only plans shows its plan as the document it is.
+    """
+    if MODULES not in list_files(state) or state.type == "plan":
+        return ()
+    return reviewing.milestones(texts.get(MODULES, ""))
 
 
 def _listed(
@@ -486,12 +498,15 @@ def detail(
         notes=tuple(n for n in noted.others if n not in state.open_points),
         open_points=tuple(state.open_points),
         left_over=tuple(map(plain, state.left_over)),
-        review=reviewing.build(
-            state.notes,
-            state.open_points,
-            state.left_over,
-            state.seen_faults,
-            _listed(state, texts or {}, apps),
+        review=replace(
+            reviewing.build(
+                state.notes,
+                state.open_points,
+                state.left_over,
+                state.seen_faults,
+                _listed(state, texts or {}, apps),
+            ),
+            milestones=_cut(state, texts or {}),
         ),
         pulls=state.pulls,
         pull=state.pulls.get(state.change, "") if state.route else "",

@@ -294,7 +294,7 @@ Each point is one of three kinds:
 
 # Step 5. Large products in milestones
 
-Agents: 1, 15. State: not started.
+Agents: 1, 15. State: built on 1 January 2027, waits for its tests with the real Claude.
 
 Request 254 became 52 requirements in one run of size M. Nobody can review that well, and one
 mistake in the design spoils all of it.
