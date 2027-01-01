@@ -817,6 +817,17 @@ The last three are small things that it saw, or that I found while correcting:
 | On a phone, a button squeezed the words beside it to three or four short lines | The button of a row or of a note stands below its words where they would get too little room. On a tablet it stays beside them, and so does a switch everywhere |
 | A visitor's page had an empty band above its foot on a phone, and a short page scrolled by 4 pixels on a laptop | The foot stands at the lower edge of a short page, and a page keeps room for the bar at the bottom of a phone only where there is one. The website's foot names the phone number |
 
+A third reading of the corrected sample, again by a helper with the reviewer's instructions, said
+"pass": no page weak, every page good. Its small points, corrected as well:
+
+| What was wrong | What is there now |
+| --- | --- |
+| The bikes in work stood nowhere on the owner's first page | "Needs you" has a line for them, and on a phone it comes before the day's long list |
+| Cancelled repairs could not be found | The list has a filter for the state, and an empty view says so in its own words |
+| "Mark as ready" for several made every chosen repair ready, also a cancelled one | Only a bike in work becomes ready. The message says how many customers get an email, and that it goes out a minute later, so that "Undo" takes it back too |
+| "Paid: yes, by card", and the price of parts on a repair. The product can know neither | A repair shows the price of the work, and "paid at the pick-up". The requirements name the price of a part as left out |
+| With no repair yet, two notifications about bikes and two buttons to book. A phone number in the owner's profile that nothing uses | None of them |
+
 What changes for every prototype, and for finished products too:
 
 - The price cards, the links under a sign-in and the rows of a list on a phone, as in the first
@@ -856,11 +867,12 @@ Checked, all of it on the last state unless a line says otherwise:
   a pretended Saturday, Sunday evening and early Monday.
 - I looked at the pictures on a laptop and a phone, drawn with the wider font that GitHub's
   machine uses. My own pictures had a narrower font before, which is why they had hidden the faults.
-- The sample's own figures on pretended days (nine before the second reader's corrections, three
-  after them): no repair on a closed day, no step before its booking, all four figures rise gently.
-- Used like a person in a browser, 26 steps without an error: both dialogs of the profile, closing
+- The sample's own figures on nine pretended days: no repair on a closed day, no step before its
+  booking, and all four figures rise gently.
+- Used like a person in a browser, 31 steps without an error: both dialogs of the profile, closing
   a day, every day closed, both switches of the chart and its table, the owner's words on a repair
-  and before cancelling, a booking by the customer, and the email switched off.
+  and before cancelling, several bikes made ready at once and taken back, a cancelled repair found
+  by the filter, a booking by the customer, and the email switched off.
 - All Python tests on Linux in Docker: 2,416 passed, 2 skipped. The run before it had one
   failure: a test still opened the owner's panel for a new repair, which is gone. It opens
   another panel now.
@@ -881,8 +893,14 @@ Open:
   needs the branch there first. The second reader was a helper of mine and is no such test.
 - The Prototype Builder hasn't built a prototype from the new sample yet.
 - Chrome only. No Safari, no Firefox and no real phone.
-- A form has no field that searches among many, neither in prototypes nor in the starters. It is
-  needed where one of hundreds is chosen, such as a customer. A small task of its own.
+- Three things that every prototype and both starters lack, each a small task of its own:
+  - A form has no field that searches among many. It is needed where one of hundreds is chosen,
+    such as a customer.
+  - On a phone, many buttons are lower than the 44 pixels that `screens.md` asks for: measured on
+    the sample, small and wide buttons have 42, round ones 36, page numbers 30, a switch 23.
+    No program checks it.
+  - On a phone, a list with many views shows three of them, and the rest only by moving the row
+    sideways, without a hint. `screens.md` says that nothing needs scrolling sideways.
 - Left as it is: five price cards stand as three and two, and three on a tablet as two and one.
   The overview's boxes beside a higher neighbour stay stretched. On a phone the chart's two
   switches take two rows, and the views of a list scroll sideways without a hint. "Booked" and
