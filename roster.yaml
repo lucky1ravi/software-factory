@@ -276,7 +276,7 @@ design-writer:
   usd: { S: 15, M: 30, L: 50 }
   tools: [Read, Grep, Glob, Write, Edit]
   needs: [document-standard.yaml, 02-prd.md, 05-architecture.md, 05-data-model.md]
-  also: [00-request.md, 00-answers.md, 00-sources.md, sources/*, industry.md, product-plan.md, standards.md, prices.yaml, contract.md, code-map.md, starter.md, prototype/pages.json, 05-*.md, adr/*.md, 06-threat-model.md, documents/*.md, comments/*.md]
+  also: [00-request.md, 00-answers.md, 00-sources.md, sources/*, product-standard.md, industry.md, product-plan.md, standards.md, prices.yaml, contract.md, code-map.md, starter.md, prototype/pages.json, 05-*.md, adr/*.md, 06-threat-model.md, documents/*.md, comments/*.md]
   hands_over: [documents/*.md, documents/pictures/*.png, 05-additions.md]
   looks_again: true
   code: { changes: nothing, optional: true }

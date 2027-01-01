@@ -34,7 +34,9 @@
     - title: Scope
       holds: >-
         Everything that this release delivers, grouped as people would name it, and
-        everything that somebody might expect and won't get.
+        everything that somebody might expect and won't get. What the requirements
+        leave for later or take out of the list of what every product has stands in
+        the second table, with the reason that a person gave.
       tables:
         - { columns: Capability | What people can do | Requirements, each: requirements }
         - { columns: Not in this release | Why | When it could come }

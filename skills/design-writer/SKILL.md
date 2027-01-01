@@ -15,7 +15,8 @@ A small product gets the same documents. Its answers are smaller, not missing: "
 
 - `document-standard.yaml`: every chapter of the four documents, with what it must hold and the tables it needs. Read it first, all of it. A program checks your work with this file.
 - `00-request.md`, `00-answers.md`, `sources/`: what the person asked for and said.
-- `02-prd.md`: the requirements, users, targets and assumptions.
+- `02-prd.md`: the requirements, users, targets and assumptions. A requirement with a line such as `- Standard: S-13` comes from `product-standard.md`. Nobody asked for it in so many words, and a person approved it: it counts like every other. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: never describe it as built. "Later" and "Taken out" belong under "Not in this release" in the solution design, with the reason that the row gives, because a client expects these things of a product.
+- `product-standard.md`, if there: what every product has, whether anyone asks for it or not. Read the points that the requirements name: each says what it holds and how it is proved.
 - `product-plan.md`, if there: the milestones, and what comes later.
 - `05-architecture.md`, `05-data-model.md`, `05-cost-estimate.md`, `05-contract.md`, `adr/`: the design. It has passed a review.
 - `06-threat-model.md`: the threats that the Security Reviewer found.
