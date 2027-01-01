@@ -1,4 +1,9 @@
-"""Work one milestone ahead: the next module is designed while this one is built.
+"""Milestones: a large product is cut into modules, and each is a run of its own.
+
+A run whose requirements are too many for one go ends at its first approval. Its
+modules are then started one by one, from the list that the approved plan gives.
+
+Work one milestone ahead: the next module is designed while this one is built.
 
 A module's run is known by its title, which begins with the app's name and the module's
 number, such as "Bench Tracker M3: candidates". A later module of the same app stops
@@ -9,6 +14,8 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+
+import yaml
 
 from factory import creating
 from factory.records import Records
@@ -22,6 +29,25 @@ CHECK_AGAIN = (
     "and earlier-work.md as they are now. Change only what no longer fits, and list "
     'it under "Changes", or say there that nothing did.'
 )
+
+# The list of modules that the Product Planner hands over, and where a cut is approved.
+MODULES, APPROVED_AT = "15-modules.yaml", "gate-1"
+
+
+def cut(folder: Path) -> list[str]:
+    """The modules that this run's own plan cuts the product into. Empty if none."""
+    try:
+        listed = yaml.safe_load((folder / MODULES).read_text("utf-8"))["modules"]
+        return [str(one["id"]) for one in listed]
+    except (OSError, yaml.YAMLError, KeyError, TypeError):
+        return []
+
+
+def only_planned(state: RunState, folder: Path) -> bool:
+    """Whether a run wrote requirements and ended with its cut, so it built nothing."""
+    last = state.route[-1] if state.route else None
+    ended = last is not None and last.kind == "gate" and last.name == APPROVED_AT
+    return ended and state.type != "plan" and len(cut(folder)) > 1
 
 
 def held_by(records: Records, state: RunState, folder: Path) -> str:

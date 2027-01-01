@@ -30,6 +30,10 @@ limits:
     M: { usd: 600, hours: 90 }
     L: { usd: 2500, hours: 240 }
 
+# A product with more requirements than this is built in milestones. The Product Planner
+# proposes them once the requirements are written, and a person sees them at Gate 1.
+milestones_above: 20
+
 reminders:
   approver_after_hours: 4
   backup_after_hours: 24
@@ -46,12 +50,16 @@ gates:
 # rounds        how often the work may go back before a person decides
 # after_rounds  next_gate shows the open points there; ask stops and asks
 # when          screens, design, or risk (design changes, or login, payments or
-#               personal data)
+#               personal data), or many (more requirements than `milestones_above`,
+#               counted when they are written)
+# The second intake-router of a route judges the size again, from the requirements.
 routes:
   new_product:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
+    - { agent: product-planner, when: many }
     - prototype-builder
     - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate }
@@ -75,6 +83,7 @@ routes:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
     - { agent: prototype-builder, when: screens }
     - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate, when: screens }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate, when: screens }
@@ -98,6 +107,7 @@ routes:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
     - gate-1
     - architect
     - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
@@ -132,6 +142,7 @@ routes:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
     - gate-1
     - architect
     - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
@@ -142,6 +153,7 @@ routes:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
     - prototype-builder
     - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate }

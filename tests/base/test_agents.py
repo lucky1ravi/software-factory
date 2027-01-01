@@ -233,7 +233,8 @@ def test_the_sizes_set_marks_the_size(tmp_path: Path) -> None:
         for case in cases.cases
     }
     report = score(FACTORY, cases, answers, apps, tmp_path)
-    assert report.right["size"] == 1
+    # The desk booking is L, and so is the to-do list with 61 requirements.
+    assert report.right["size"] == 2
     assert not report.ready
 
 

@@ -32,3 +32,15 @@ Fill in the form:
 8. `client_data`: true only when a client gives us their own code, documents or data for this work. Data inside the apps in `apps.yaml` is ours, so it doesn't count. Neither does data that people will enter later. A file that the person attaches about their own office, team or idea isn't a client's. It counts only when the request or the file says that a client or customer of ours owns it, or that this is client work.
 9. `missing`: list what the next person has to ask, as short questions. Details that nobody gave belong here. Never guess a client, a date or a budget.
 10. `confidence`: from 0 to 1, how sure you are of `type`, and of `app` when the work is on an existing app. Missing details don't lower it. Go below 0.7 only when the request could really be two different types, or when it is about an existing app but you can't tell which one. A person then has to stop and answer.
+
+## The second look at the size
+
+If `02-prd.md` is there, the questions are answered and the requirements are written. You are asked once more, for the size alone, because only now is it known.
+
+- Count the requirements: each one has a heading that starts with `### REQ-`.
+- `S`: a handful of requirements that correct one thing. `M`: up to about 20 requirements around one feature or one small tool. `L`: more than that, or a product with several kinds of people, with roles, or with money.
+- The size follows what the requirements say, and not what the request sounded like. A to-do list that got accounts, sharing, paid plans and pages for an administrator is `L`.
+- `reason`: how many requirements there are, and what makes it this size, in one line.
+- `touches`: mark what the requirements handle, also where the request never named it. A to-do list whose requirements have accounts and paid plans touches `login`, `payments` and `personal_data`.
+- Fill in every other field exactly as `01-intake.yaml` has it. Only `size`, `reason` and `touches` are read.
+

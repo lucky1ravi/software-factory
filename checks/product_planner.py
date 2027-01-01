@@ -2,19 +2,22 @@
 
 A plan whose run has the list of what every product has also settles that list: every
 point that counts gets one home. `factory.standard` reads how.
+
+A plan that cuts written requirements into milestones gives every requirement one home
+too, and adds or drops none.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from factory.checks import CheckInput, Finding
-from factory.documents import part
+from factory.documents import PRD, part, requirements
 from factory.notes import ASSUMPTION
 from factory.standard import (
     IN_A_RUN,
@@ -107,6 +110,45 @@ def _problems(folder: Path) -> Iterator[str]:
         yield "No module is in release 1."
     if standard:
         yield from plan_problems(standard, text, modules, folder, PLAN, MODULES)
+    if (folder / PRD).is_file():
+        written = requirements((folder / PRD).read_text(encoding="utf-8"))
+        yield from _homes([one.name for one in written], modules)
+
+
+def _homes(written: Sequence[str], modules: Mapping[str, Module]) -> Iterator[str]:
+    """Every written requirement is built by exactly one milestone."""
+    homes: dict[str, list[str]] = {}
+    for name, module in modules.items():
+        listed = module.get("requirements")
+        if not isinstance(listed, list) or not listed:
+            yield f'{name} needs a list under "requirements", such as [REQ-1].'
+            continue
+        for one in dict.fromkeys(str(item) for item in listed):
+            homes.setdefault(one, []).append(str(name))
+    unknown = [one for one in homes if one not in written]
+    if unknown:
+        yield (
+            f"{MODULES} names requirements that {PRD} doesn't have: "
+            f"{_some(unknown)}. Add none and rename none."
+        )
+    missing = [one for one in written if one not in homes]
+    if missing:
+        yield (
+            f"No module builds {_some(missing)}. Every requirement of {PRD} "
+            "belongs to one module."
+        )
+    twice = [f"{one} ({' and '.join(at)})" for one, at in homes.items() if len(at) > 1]
+    if twice:
+        yield (
+            f"More than one module builds {_some(twice)}. Give each requirement to "
+            "the first module that needs it, and let the others depend on that one."
+        )
+
+
+def _some(names: Sequence[str], most: int = 12) -> str:
+    """A list that stays readable when it is long."""
+    more = len(names) - most
+    return ", ".join(names[:most]) + (f" and {more} more" if more > 0 else "")
 
 
 def _built(folder: Path, plan: str, modules: Mapping[str, Module]) -> Iterator[str]:

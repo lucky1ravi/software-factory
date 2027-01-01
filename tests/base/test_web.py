@@ -151,7 +151,7 @@ def test_a_gate_offers_to_approve_and_to_send_back(service: Service) -> None:
     titles = {d.name: d.title for d in detail.documents}
     assert titles["02-prd.md"] == "Requirements"
     assert "state.json" not in titles
-    assert [s.state for s in detail.steps][:7] == ["done"] * 6 + ["waiting"]
+    assert [s.state for s in detail.steps][:8] == ["done"] * 7 + ["waiting"]
 
 
 @pytest.mark.parametrize(

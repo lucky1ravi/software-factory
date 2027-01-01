@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
-from conftest import Bench
+import yaml
+from conftest import FORM, RAVI, RUN, Bench
 
-from factory import milestones
+from factory import earlier, milestones
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -59,3 +61,133 @@ def test_it_goes_on_to_a_design_check_when_the_earlier_one_is_done(
     two = bench.records.load("0002-b")
     assert two.status == "ready" and two.step.name == "architect"
     assert two.to_fix == [milestones.CHECK_AGAIN]
+
+
+# A large product: the size is judged again, and the planner cuts it into milestones.
+
+NEW_APP = (
+    "# Big\n\nEverything.\n\n### New app name\n\nTask Desk\n\n"
+    "### New app kind\n\nWeb app with sign-in and a database\n"
+)
+CUT = {
+    "modules": [
+        {"id": "M1", "request": "Tasks.", "requirements": ["REQ-1"]},
+        {"id": "M2", "request": "Sharing.", "requirements": ["REQ-2"]},
+    ]
+}
+
+
+def until(bench: Bench, agent: str, session: int = 1) -> RunState:
+    """Take steps until this agent's turn comes for the given time."""
+    seen = 0
+    for _ in range(40):
+        state = bench.state()
+        if state.status != "ready":
+            raise AssertionError(f"the run {state.status}: {state.waiting}")
+        if state.step.name == agent:
+            seen += 1
+            if seen == session:
+                return state
+        bench.one_step()
+    raise AssertionError(f"{agent} never had its turn")
+
+
+def test_the_size_is_judged_again_when_the_requirements_are_written(
+    bench: Bench,
+) -> None:
+    large = {**FORM, "size": "L", "reason": "61 requirements", "touches": ["login"]}
+    bench.play({"intake-router": [{}, {"answer": large}]}, size="M")
+    bench.start()
+    state = until(bench, "intake-router", 2)
+    assert (state.size, state.limit_usd) == ("M", 600)
+    said = bench.one_step()
+    state = bench.state()
+    assert "The size is L now, not M: 61 requirements" in said
+    assert (state.size, state.limit_usd, state.limit_hours) == ("L", 2500, 240)
+    form = yaml.safe_load((bench.records.folder(RUN) / "01-intake.yaml").read_text())
+    # What the first look decided stays. Only the size, and what is touched, change.
+    assert (form["size"], form["touches"], form["type"]) == ("L", ["login"], "change")
+    assert [step.name for step in state.route].count("product-planner") == 0
+
+
+def test_a_smaller_size_takes_no_money_away(bench: Bench) -> None:
+    small = {**FORM, "size": "S", "reason": "2 requirements"}
+    bench.play({"intake-router": [{}, {"answer": small}]}, size="M")
+    bench.start()
+    until(bench, "intake-router", 2)
+    assert "The size is S now, not M" in bench.one_step()
+    state = bench.state()
+    assert (state.size, state.limit_usd, state.limit_hours) == ("S", 600, 90)
+
+
+def test_many_requirements_bring_the_planner_before_the_prototype(
+    bench: Bench,
+) -> None:
+    bench.settings({"milestones_above": 0})
+    bench.play({}, type="new_product", app=None)
+    bench.start()
+    until(bench, "intake-router", 2)
+    said = bench.one_step()
+    state = bench.state()
+    assert "too much to build in one go" in said
+    names = [step.name for step in state.route]
+    at = state.position
+    assert names[at : at + 2] == ["product-planner", "prototype-builder"]
+    assert bench.plan().folder is not None
+    # Sent back to the requirements, the run comes here again and plans once.
+    state.position -= 1
+    bench.records.save(state)
+    bench.one_step()
+    assert [s.name for s in bench.state().route].count("product-planner") == 1
+
+
+def test_few_requirements_go_on_without_milestones(bench: Bench) -> None:
+    bench.play({}, type="new_product", app=None)
+    bench.start()
+    until(bench, "intake-router", 2)
+    assert "is done.** The size stays M." in bench.one_step()
+    state = bench.state()
+    assert state.step.name == "prototype-builder"
+    assert "product-planner" not in [step.name for step in state.route]
+
+
+def at_the_first_approval(bench: Bench, request: str, cut: dict[str, Any]) -> Path:
+    """A run with requirements and a cut, waiting for its first approval."""
+    bench.engine.start_duty(RUN, "plan", {"00-request.md": request}, RAVI, None)
+    folder = bench.records.folder(RUN)
+    (folder / "02-prd.md").write_text("### REQ-1: One\n\n### REQ-2: Two\n")
+    (folder / "15-product-plan.md").write_text("# The plan\n")
+    (folder / "15-modules.yaml").write_text(yaml.safe_dump(cut))
+    state = bench.records.load(RUN)
+    state.type = "new_product"
+    state.route = [RouteStep("gate", "gate-1"), RouteStep("agent", "architect")]
+    state.position = 0
+    bench.engine.flow.settle(state, folder)
+    bench.records.save(state)
+    return folder
+
+
+def test_a_product_in_milestones_ends_at_its_first_approval(bench: Bench) -> None:
+    folder = at_the_first_approval(bench, NEW_APP, CUT)
+    said = bench.approve("gate-1")
+    state = bench.state()
+    assert "built in 2 milestones" in said and "Start M1" in said
+    assert state.status == "done" and [s.name for s in state.route] == ["gate-1"]
+    assert bench.records.memory("Task Desk").read_text() == "# The plan\n"
+    # It built nothing, so later work doesn't read it as finished work on the app.
+    assert milestones.only_planned(state, folder)
+    assert earlier.work(bench.records, "Task Desk") == ""
+
+
+def test_one_milestone_or_no_name_is_built_as_one_run(bench: Bench) -> None:
+    at_the_first_approval(bench, NEW_APP, {"modules": CUT["modules"][:1]})
+    assert "milestones" not in bench.approve("gate-1")
+    assert bench.state().step.name == "architect"
+    assert not bench.records.memory("Task Desk").is_file()
+
+
+def test_a_cut_that_nothing_can_keep_is_built_whole(bench: Bench) -> None:
+    at_the_first_approval(bench, "# Big\n\nEverything.\n", CUT)
+    assert "names no app" in bench.approve("gate-1")
+    state = bench.state()
+    assert state.step.name == "architect" and state.status == "ready"

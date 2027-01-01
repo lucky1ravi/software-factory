@@ -20,7 +20,7 @@ intake-router:
   usd: { S: 0.25, M: 0.25, L: 0.25 }
   tools: [Read]
   needs: [00-request.md, apps.yaml]
-  also: [00-sources.md, 00-answers.md, comments/*.md]
+  also: [00-sources.md, 00-answers.md, 01-intake.yaml, 02-prd.md, comments/*.md]
   hands_over: [01-intake.yaml]
   form: 01-intake
 
@@ -236,7 +236,7 @@ product-planner:
   usd: { S: 3, M: 3, L: 3 }
   tools: [Read, Write, Edit]
   needs: [00-request.md]
-  also: [industry.md, 00-sources.md, sources/*, code-map.md, product-plan.md, earlier-work.md, standards.md, product-standard.md, comments/*.md]
+  also: [industry.md, 00-sources.md, sources/*, 00-answers.md, 02-brief.md, 02-prd.md, 15-product-plan.md, 15-modules.yaml, code-map.md, product-plan.md, earlier-work.md, standards.md, product-standard.md, comments/*.md]
   hands_over: [15-product-plan.md, 15-modules.yaml]
 
 # Runs only for an app that no starter kit fits, once, before the first tests.

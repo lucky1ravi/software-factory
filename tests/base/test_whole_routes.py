@@ -7,7 +7,8 @@ from typing import Any
 import pytest
 from conftest import RAVI, RUN, Bench
 
-LOOP = "2 3 "
+# The analyst, its critic, and then the size once more.
+LOOP = "2 3 1 "
 BUILD = "9 10 6 G3 "
 ROUTES = [
     ("new_product", {}, f"1 {LOOP}4 17 3 G1 5 6 G2 7 8 {BUILD * 2}11 10 G4 12"),

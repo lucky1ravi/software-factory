@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from factory import creating
+from factory import creating, milestones
 from factory.documents import part
 from factory.records import Records
 from factory.routes import folder_of
@@ -32,6 +32,9 @@ def work(records: Records, app: str) -> str:
         folder = records.folder(state.run_id)
         # A run without requirements, such as a plan or a small fix, decided nothing.
         if not (folder / "02-prd.md").is_file() or not _is_about(state, folder, app):
+            continue
+        # Nor did a run that ended when its cut into milestones was approved.
+        if milestones.only_planned(state, folder):
             continue
         text = _one(state, folder)
         if len(text) > room:

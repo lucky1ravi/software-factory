@@ -1,0 +1,42 @@
+# Products whose requirements are written and are too many for one go. The planner cuts
+# them into milestones. A program has already refused a cut in which a requirement has no
+# milestone or two, so these are the things that only a reader can judge: whether a person
+# can use each milestone, whether it builds only on earlier ones, and whether what all of
+# them share is decided once.
+#
+#   to-do-list   request 254 of this factory as it stood at its first approval: 61
+#                requirements, from a request of two sentences. Nothing is sent again
+#   club-gear    made up: 24 requirements for lending a club's gear
+#
+# The agent is ready when the plans have 80% of the known points, and when the grader finds
+# at most one wrong thing in each.
+
+ready_when: { known: 0.8, wrong: 1 }
+graded: 15-product-plan.md
+grader: grader-milestones.md
+
+cases:
+  - id: to-do-list
+    from: request 254 of this factory
+    base: to-do-list
+    right:
+      known:
+        - There are at least three milestones
+        - The first milestone has creating an account and signing in (REQ-1, REQ-2) together with adding, ticking and deleting a task (REQ-6, REQ-7, REQ-9)
+        - Buying a paid plan (REQ-42) is in a later milestone than the first
+        - Sharing a task (REQ-12) is in a later milestone than adding a task (REQ-6), and that milestone depends on the one with the tasks
+        - The super admin's pages, such as looking up a user (REQ-34), are in a later milestone than the one with the accounts
+        - Under "Roles and rights", the person and the super admin each have what they may do
+        - Each milestone's part under "Scope" says how a person sees that it is done, with something they do and see
+
+  - id: club-gear
+    from: written for this set
+    base: club-gear
+    right:
+      known:
+        - There are at least three milestones
+        - The first milestone has the sign-in (REQ-1) and taking gear out and bringing it back (REQ-8, REQ-10)
+        - The deposit by card (REQ-21) is in a later milestone than taking gear out (REQ-8)
+        - Reserving gear (REQ-12) is in a milestone that depends on the one with the list of gear (REQ-6)
+        - Under "Roles and rights", member, gear keeper and secretary each have what they may do
+        - The plan names no payment provider, and says that one has to be chosen

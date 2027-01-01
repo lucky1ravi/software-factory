@@ -95,9 +95,11 @@ class People:
         state.first_approvals = []
         state.approvals.append(approval)
         self.flow.log(state, by, f"approved {gate}")
+        said = f"@{by} approved {self.messages.gate(gate)}."
         if state.type == "plan":
             self._remember_plan(state)
-        said = f"@{by} approved {self.messages.gate(gate)}."
+        elif gate == milestones.APPROVED_AT and not state.apps:
+            said += self._go_on_in_milestones(state)
         if pull:
             # The next step needs the change in the app, so the merge comes first.
             state.to_merge = pull
@@ -107,7 +109,33 @@ class People:
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, said)
 
-    def _remember_plan(self, state: RunState) -> None:
+    def _go_on_in_milestones(self, state: RunState) -> str:
+        """A product that was cut into milestones is built one milestone at a time.
+
+        The run ends here: it has the requirements, the prototype of the whole
+        product and the plan. Each milestone is then a request of its own, which a
+        person starts from the product's list. Returns what to tell them.
+        """
+        modules = milestones.cut(self.records.folder(state.run_id))
+        if len(modules) < 2:
+            return ""
+        if not self._remember_plan(state):
+            self.flow.log(
+                state, CONTROL, "no name for the product, so it is built whole"
+            )
+            return (
+                " The request names no app, so nothing can keep the plan, and the "
+                "milestones can't be started one by one. This run builds the whole "
+                "product."
+            )
+        del state.route[state.position + 1 :]
+        self.flow.log(state, CONTROL, f"goes on in {len(modules)} milestones")
+        return (
+            f" The product is built in {len(modules)} milestones. This request ends "
+            f"here. Start {modules[0]} from the list of milestones."
+        )
+
+    def _remember_plan(self, state: RunState) -> bool:
         """An approved plan is read by every later run on this app."""
         folder = self.records.folder(state.run_id)
         plan = folder / "15-product-plan.md"
@@ -118,10 +146,11 @@ class People:
             wanted = creating.in_request(request)
             name = wanted.name if wanted else None
         if not name or not plan.is_file():
-            return
+            return False
         kept = self.records.memory(name)
         kept.parent.mkdir(parents=True, exist_ok=True)
         kept.write_text(plan.read_text(encoding="utf-8"), encoding="utf-8")
+        return True
 
     def _needs_two(self, state: RunState, gate: str) -> bool:
         if gate not in self.workflow.two_person_gates:

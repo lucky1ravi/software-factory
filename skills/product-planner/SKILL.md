@@ -11,6 +11,8 @@ A large product can't be built in one go. You split it into modules that are bui
 
 - `00-request.md`: what somebody asked for.
 - `00-sources.md` and `sources/`, if there: what the person attached. Read every one.
+- `02-prd.md`, if there: the requirements of the whole product, which are written already. Then `00-answers.md` holds what the person answered, and `02-brief.md` what the requirements take for granted. "A product whose requirements are written" says what to do.
+- `15-product-plan.md` and `15-modules.yaml`, if there: your own plan from before, which was sent back. Change what the comments ask for and keep the rest.
 - `code-map.md`: what the app does today. `standards.md`: our standard tools.
 - `product-standard.md`, if there: what every product has without anyone asking, such as a way back for a forgotten password. Each point has a number such as S-13, a kind (always, offered or asked), and the words that say for which products it counts.
 - `product-plan.md`, if there: the plan that was approved before. Change it; don't start again.
@@ -51,6 +53,21 @@ In `15-modules.yaml`, each module names its points under `standard`, and its `re
 - Make a small table for each area of the list, under a heading with the area's name, such as `### Accounts`. Leave out an area in which no point counts. A long table without headings is read by nobody.
 - Each table has three columns: the point, where it goes, and a note. A row starts with the point's number and what it means for this product in everyday words, such as "S-13: a way back for somebody who forgot their password". The number is for the program and the words are for the person, so never write a number alone, and don't copy the list's sentence. Points of one area that go to the same place can share a row.
 - Use the words that the person uses. Write "people can't get back in after they forget their password", not "no password reset flow".
+
+## A product whose requirements are written
+
+When you got `02-prd.md`, a person asked for one product, answered the questions about it, and the requirements came out as too many to build in one go. You cut them into milestones. A milestone is a module, and the person calls it a milestone. They see your cut together with the prototype of the whole product, and approve both at once. After that each milestone is built as a request of its own.
+
+- **The requirements are settled.** Add none, drop none and change none. If a milestone can't be used without something that no requirement asks for, say so under `## Open questions`.
+- **Every requirement has one home.** In `15-modules.yaml` each module names its requirements under `requirements`, such as `[REQ-1, REQ-2]`. A program refuses a requirement that is in no module or in two. Under `## Scope`, each module's part names them too.
+- **Decide first what all milestones share:** the companies that use the product, accounts and how people sign in, the roles, the data, and the look. Take it from the requirements and the answers, and write it under Terms, Data, Roles and rights, and Decisions. You decide nothing anew that they settle. What several milestones lean on is built by the first one that needs it, and the others depend on that one.
+- **A milestone is something a person can use** when it is finished and the later ones aren't. Cut by what people do, such as "keep my own tasks" or "share a task with somebody", and never by layer: "the database", "all the forms" or "the admin pages" is no milestone, because nobody can try it out. Each line under `done_when` names what a person does and what they then see.
+- **M1 is the smallest piece that is worth using**, with the sign-in if the product has one. Money, reports, pages for the people who run the product, and duties that only count once real people use it come after the thing they are about.
+- **A request that needs no second round of questions.** A module's `request` gives each of its requirements with its number and title, its rules in plain words, and what the person answered about it. The run that builds it reads nothing else of the other milestones.
+- The list of what every product has is settled by the requirements: a point goes to the module whose requirement names it in its line "Standard:". The kind of product comes from the requirements and the answers.
+- Ask nothing that `00-answers.md` answers. You say nothing about screens: the prototype that follows shows the whole product.
+
+If no cut leaves pieces that a person can use one by one, hand over one module with all requirements, and say under `## Decisions` why. That is rare above twenty requirements.
 
 ## Comparing an app with the list
 
@@ -116,6 +133,7 @@ modules:
     done_when:        # what a person can try to see that it works
       - A manager adds a position and sees it in the list
     standard: [S-21, S-61]   # the points of product-standard.md that it brings, if any
+    requirements: [REQ-4, REQ-5]   # only when you got 02-prd.md: the requirements it builds
     request: |
       The whole request for this module, ready to send on its own: who needs it,
       what must happen, the rules, and which terms and data of the plan it uses.

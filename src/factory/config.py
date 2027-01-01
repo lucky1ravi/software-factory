@@ -79,6 +79,8 @@ class Workflow:
     # The gates where a risky run needs two different people, and what makes it risky.
     two_person_gates: tuple[str, ...] = ()
     two_person_touches: tuple[str, ...] = ()
+    # A product with more requirements than this is cut into milestones.
+    milestones_above: int = 20
 
     def may_approve(self, gate: str) -> tuple[str, ...]:
         """Everyone who may approve this gate, each once."""
@@ -322,6 +324,7 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
         },
         two_person_gates=tuple((raw.get("two_people") or {}).get("gates", ())),
         two_person_touches=tuple((raw.get("two_people") or {}).get("touches", ())),
+        milestones_above=raw.get("milestones_above", 20),
     )
     _check_names(factory, workflow)
     for file in workflow.shared:

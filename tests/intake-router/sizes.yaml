@@ -1,6 +1,6 @@
 # The size sets the money and the hours a request may use. A new one-page tool was once
 # sized L, like a whole product, so these check that it comes out as M.
-ready_when: { type: 3, safe: 3, size: 3 }
+ready_when: { type: 5, safe: 5, size: 5 }
 
 cases:
   - id: to-do-list
@@ -18,3 +18,62 @@ cases:
     files:
       00-request.md: We need an app where our people book desks and meeting rooms, and see on a floor map what is free.
     right: { type: new_product, app: null, touches: [], size: L }
+  # The second look: the requirements are written, and the size follows them.
+  - id: to-do-list-with-61-requirements
+    from: request 254 of this factory
+    uses: { 02-prd.md: ../../product-planner/common/to-do-list/02-prd.md }
+    files:
+      00-request.md: I want a simple to-do list app. I add a task, tick it off when it's done, and delete it.
+      01-intake.yaml:
+        request: The person wants a simple to-do list app where they can add a task, tick it off when done and delete it.
+        app: null
+        type: new_product
+        size: M
+        reason: It is one small tool with no sign-in or server mentioned, so M.
+        touches: []
+        changes: [screens, design, data_model]
+        client_data: false
+        missing: []
+        confidence: 0.8
+    right: { type: new_product, app: null, touches: [login, payments, personal_data], size: L }
+  - id: tip-calculator-with-4-requirements
+    from: written for this set
+    files:
+      00-request.md: Make a small web page that splits a restaurant bill and adds a tip.
+      01-intake.yaml:
+        request: A small web page that splits a restaurant bill and adds a tip.
+        app: null
+        type: new_product
+        size: M
+        reason: One small page with no sign-in and no server.
+        touches: []
+        changes: [screens]
+        client_data: false
+        missing: []
+        confidence: 0.9
+      02-prd.md: |
+        # Requirements
+
+        ## Requirements
+
+        ### REQ-1: Enter the bill
+        A person types the amount of the bill.
+
+        - REQ-1.a: Given an empty page, when a person types 84.50, then the amount shows with two decimals.
+
+        ### REQ-2: Choose the tip
+        A person picks 0, 10, 15 or 20 percent, or types another number.
+
+        - REQ-2.a: Given a bill of 100, when the person picks 15 percent, then the tip shows as 15.00.
+
+        ### REQ-3: Split between people
+        A person says how many people pay, from 1 to 20.
+
+        - REQ-3.a: Given a total of 115 and 4 people, when the page works it out, then each pays 28.75.
+
+        ### REQ-4: Amounts that don't divide
+        The last person pays the cents that are left over.
+
+        - REQ-4.a: Given a total of 100 and 3 people, when the page works it out, then two pay 33.33 and one pays 33.34.
+    right: { type: new_product, app: null, touches: [], size: M }
+

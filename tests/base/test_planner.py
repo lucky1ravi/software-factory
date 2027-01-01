@@ -73,6 +73,36 @@ def test_missing_parts_and_a_wrong_order_are_found(tmp_path: Path) -> None:
     assert "M3 must have size S or M" in text and "M3 needs a request" in text
 
 
+def cut(name: str, *built: str, needs: tuple[str, ...] = ()) -> dict[str, Any]:
+    return {**module(name, needs=needs), "requirements": list(built)}
+
+
+def test_a_cut_gives_every_written_requirement_one_milestone(tmp_path: Path) -> None:
+    written = "".join(f"### REQ-{n}: Thing {n}\n\nText.\n\n" for n in (1, 2, 3))
+    (tmp_path / "02-prd.md").write_text(f"## Requirements\n\n{written}")
+    good = (cut("M1", "REQ-1", "REQ-2"), cut("M2", "REQ-3", needs=("M1",)))
+    assert problems(tmp_path, PLAN, *good) == []
+    # Three cuts that can't be built as they stand.
+    dropped = "\n".join(
+        problems(tmp_path, PLAN, cut("M1", "REQ-1"), cut("M2", "REQ-3"))
+    )
+    assert "No module builds REQ-2." in dropped
+    twice = (cut("M1", "REQ-1", "REQ-2"), cut("M2", "REQ-2", "REQ-3", "REQ-9"))
+    said = "\n".join(problems(tmp_path, PLAN, *twice))
+    assert "More than one module builds REQ-2 (M1 and M2)." in said
+    assert "02-prd.md doesn't have: REQ-9." in said
+    later = (
+        cut("M1", "REQ-1", needs=("M2",)),
+        {**cut("M2", "REQ-2", "REQ-3"), "release": 2},
+    )
+    said = "\n".join(problems(tmp_path, PLAN, *later))
+    assert "M1 depends on M2, which comes in a later release." in said
+    none = "\n".join(
+        problems(tmp_path, PLAN, cut("M1", "REQ-1", "REQ-2", "REQ-3"), module("M2"))
+    )
+    assert 'M2 needs a list under "requirements"' in none
+
+
 def test_a_plan_looked_at_again_keeps_what_is_built(tmp_path: Path) -> None:
     (tmp_path / "product-plan.md").write_text(PLAN)
     (tmp_path / "earlier-work.md").write_text("## Shop M1: sign-in\n\n## Fix a typo\n")

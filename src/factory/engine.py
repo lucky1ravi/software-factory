@@ -22,7 +22,7 @@ from factory import several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
 from factory.code import Code, CodeOrder, by_file, new_file
 from factory.config import AgentSpec, App, form_problems, read_yaml
-from factory.documents import part, proposals
+from factory.documents import PRD, part, proposals, requirements
 from factory.earlier import EARLIER_WORK
 from factory.errors import LimitReachedError, NotAllowedError, RecordError
 from factory.facts import FACTS, facts
@@ -65,6 +65,10 @@ APPS_FOLDER = "apps"
 PRODUCT_PLAN = "product-plan.md"
 # The route of a request that says "Plan first".
 PLAN_DUTY = "plan"
+# The steps of a route that a product with many requirements gets.
+MANY = "many"
+# What the second look at the size may change on the intake form.
+SIZED_AGAIN = ("size", "reason")
 # Files that are about one app. A step for one app never sees the joined ones.
 OWN_GUIDES = (
     "code-map.md",
@@ -1140,6 +1144,10 @@ class Engine:
         attempt.outcome = "passed"
         if attempt.agent == BUILDER:
             _forget_first_steps(state)
+        # The intake's form a second time: the look at the size after the requirements.
+        again = self.factory.agents[attempt.agent].form == INTAKE_FORM
+        again = again and state.position > 0
+        first_form = self._intake_form(state) if again else {}
         self._collect(state, attempt, folder, answer)
         state.to_fix = []
         self._reword_lessons(state, attempt.agent, answer)
@@ -1147,6 +1155,10 @@ class Engine:
         spec, step = self.factory.agents[attempt.agent], state.step
         run_folder = self.records.folder(state.run_id)
         done = f"**{self._name(attempt)} is done.**"
+        if again:
+            said = self._size_again(state, first_form, answer)
+            self.flow.go_to(state, state.position + 1, run_folder)
+            return f"{done} {said}"
         if spec.form == INTAKE_FORM:
             problem = self._choose_route(state, answer)
             summary = self.messages.intake(answer, state.route, state.apps)
@@ -1286,6 +1298,55 @@ class Engine:
             own.mkdir(parents=True, exist_ok=True)
             self._give_guides(own, one.guides, one)
         return ""
+
+    def _intake_form(self, state: RunState) -> dict[str, Any]:
+        """The intake form as the run has it now."""
+        path = self.records.work(state) / f"{INTAKE_FORM}.yaml"
+        return dict(read_yaml(path)) if path.is_file() else {}
+
+    def _size_again(
+        self, state: RunState, first: Mapping[str, Any], form: Mapping[str, Any]
+    ) -> str:
+        """The requirements are written, so the size is known now.
+
+        Only the size changes, and what the work touches can grow: requirements
+        often bring a sign-in or money that the request never named. The kind of
+        work and its steps stay as the first look chose them, and so does everything
+        else on the form. A product with many requirements gets the steps that cut
+        it into milestones.
+        """
+        size = "M" if state.apps and form["size"] == "S" else form["size"]
+        before, state.size = state.size, size
+        limit = self.workflow.limits.runs[size]
+        # A run never loses money or time that it was given: it may have used them.
+        state.limit_usd = max(state.limit_usd, limit.usd)
+        state.limit_hours = max(state.limit_hours, limit.hours)
+        kept = {**form, **first, **{name: form[name] for name in SIZED_AGAIN}}
+        touched = [*first.get("touches", []), *form["touches"]]
+        kept["touches"] = list(dict.fromkeys(touched))
+        _write_yaml(self.records.work(state) / f"{INTAKE_FORM}.yaml", kept)
+        prd = self.records.work(state) / PRD
+        count = len(requirements(prd.read_text("utf-8"))) if prd.is_file() else 0
+        said = (
+            f"The size stays {size}."
+            if size == before
+            else f"The size is {size} now, not {before}: {form['reason']}"
+        )
+        self.flow.log(state, CONTROL, f"size after the requirements: {size}")
+        if count <= self.workflow.milestones_above or state.apps:
+            return said
+        here = state.position + 1
+        route = self.workflow.routes.get(state.type or "", ())
+        steps = [step for step in route if step.when == MANY]
+        planned = {step.name for step in state.route[here : here + len(steps)]}
+        if not steps or planned == {step.name for step in steps}:
+            return said
+        state.route[here:here] = steps
+        names = " and ".join(self.messages.agent(step.name) for step in steps)
+        return (
+            f"{said} There are {count} requirements, which is too much to build in "
+            f"one go, so {names} proposes milestones before the prototype is made."
+        )
 
     def _give_guides(
         self, folder: Path, guides: Mapping[str, str], app: App | None
