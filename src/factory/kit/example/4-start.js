@@ -21,7 +21,7 @@ function bookPanel(id, want) {
     save: (v) => {
       const s = service(v), n = d.next++, at = new Date(day(v).at), customer = d.me, bike = v.bike === ANOTHER ? v.other : v.bike;
       at.setHours(Number(v.time), 0, 0, 0);
-      d.repairs.unshift({ id: `r${n}`, number: `R-${n}`, at, made: new Date(), customer, bike, service: s, extra: 0, price: s.price, state: "Booked", paid: false });
+      d.repairs.unshift({ id: `r${n}`, number: `R-${n}`, at, made: new Date(), customer, bike, service: s, price: s.price, state: "Booked", paid: false });
       // The owner is told what a customer did.
       d.ownerNews.unshift({ id: `br${n}`, title: `${customer.name} booked a repair`, text: `${bike}, ${s.name}`, icon: "calendar", at: new Date(), seen: false, to: `repair/r${n}` });
       d.want = "";
@@ -54,7 +54,7 @@ kit.app({
     "sign-in": { title: "Sign in", who: "customer", door: true, req: "REQ-2", view: () => kit.door({ title: "Welcome back", text: "Sign in to see your repairs.", promise: "Your bike is in good hands", more: "See what happens to it, and when you can pick it up.", body: kit.signIn({ who: "customer", links: [["Forgot password?", "forgot"], ["Create an account", "sign-up"]], note: "You stay signed in for 30 days." }) }) },
     forgot: { title: "Forgot password", who: "customer", door: true, req: "REQ-2", view: () => kit.door({ promise: "Your bike is in good hands", ...newPassword("forgot", "sign-in") }) },
     "sign-up": { title: "Create an account", who: "customer", door: true, req: "REQ-2", view: () => kit.door({ title: "Create an account", promise: "Your bike is in good hands", body: kit.form({ id: "up", fields: [{ name: "name", title: "Name" }, { name: "mail", title: "Email", type: "email" }, { name: "pass", title: "Password", type: "password", hint: "At least 12 characters", check: long }], after: () => button({ title: "Create account", look: "main", wide: true, form: "up" }) + button({ title: "I have an account", wide: true, look: "quiet", to: "sign-in" }), save: () => { kit.enter("customer"); } }) }) },
-    mine: { title: "My repairs", who: "customer", view: mine }, "mine-none": { title: "My repairs: nothing yet", of: "mine", prepare: (d) => { d.repairs = d.repairs.filter((x) => x.customer !== d.me); } }, "mine-full": { title: "My repairs: fully booked", of: "mine", prepare: (d) => { d.full = true; } },
+    mine: { title: "My repairs", who: "customer", view: mine }, "mine-none": { title: "My repairs: nothing yet", of: "mine", prepare: (d) => { d.repairs = d.repairs.filter((x) => x.customer !== d.me); d.news = []; } }, "mine-full": { title: "My repairs: fully booked", of: "mine", prepare: (d) => { d.full = true; } },
     "mine-booking": { title: "My repairs: booking one", of: "mine", opens: ["book"] }, "my-repair": { title: "One repair", who: "customer", under: "mine", view: oneRepair(true) }, "my-settings": { title: "Your profile", who: "customer", standard: true, view: mySettings }, "my-news": { title: "Notifications", who: "customer", standard: true, view: myNews },
     "owner-sign-in": { title: "Sign in", who: "owner", door: true, req: "REQ-2", view: () => kit.door({ dark: true, place: "Workshop", title: "Sign in to the workshop", text: "For the owner of Harbour Bikes.", promise: "Repairs, customers and money at a glance", body: kit.signIn({ who: "owner", links: [["Forgot password?", "owner-forgot"], ["Customer sign-in", "sign-in"]] }) }) },
     "owner-forgot": { title: "Forgot password", who: "owner", door: true, req: "REQ-2", view: () => kit.door({ dark: true, place: "Workshop", promise: "Repairs, customers and money at a glance", ...newPassword("owner-forgot", "owner-sign-in") }) },
@@ -81,9 +81,17 @@ kit.app({
     seenAll: (list) => { markSeen(kit.data[list], kit.data[list].map((n) => n.id)); kit.toast("All are marked as read"); },
     signOutThere: (arg) => { const [who, id] = arg.split("|"), list = kit.data.sign[who].devices, x = list.find((y) => y.id === id); list.splice(list.indexOf(x), 1); kit.ui.over = null; kit.toast(`${x.title} is signed out`); },
     want: (id) => { kit.data.want = id; kit.go("sign-in"); },
-    move: (arg) => { const [id, to] = arg.split("|"), x = repair(id), was = { state: x.state, paid: x.paid }; x.state = to; x.paid = to === "Picked up"; kit.toast(`${x.number}: ${to}${to === "Ready" && mailed(x) ? ". The customer gets an email" : ""}`, { undo: () => Object.assign(x, was) }); },
+    move: (arg) => { const [id, to] = arg.split("|"), x = repair(id), was = { state: x.state, paid: x.paid }; x.state = to; x.paid = to === "Picked up"; kit.toast(`${x.number}: ${to}${to === "Ready" && mailed(x) ? ". The customer gets an email in a minute" : ""}`, { undo: () => Object.assign(x, was) }); },
     putBack: (id) => { const s = kit.data.services.find((x) => x.id === id); s.on = true; kit.toast(`${s.name} is on the list again`); },
-    ready: (ids) => { const list = ids.split(",").map(repair), was = list.map((x) => x.state); list.forEach((x) => { x.state = "Ready"; }); kit.ui.tables.repairs?.picked.clear(); kit.toast(list.length > 1 ? `${list.length} bikes are ready` : `${list[0].number} is ready${mailed(list[0]) ? ". The customer gets an email" : ""}`, { undo: () => list.forEach((x, i) => { x.state = was[i]; }) }); },
+    // Only a bike that is in work can become ready. The email goes out a minute later, so that "Undo" takes it back too.
+    ready: (ids) => {
+      const chosen = ids.split(",").map(repair), list = chosen.filter((x) => x.state === "In work"), left = chosen.length - list.length, mails = list.filter(mailed).length;
+      kit.ui.tables.repairs?.picked.clear();
+      if (!list.length) { kit.toast("Nothing changed. Only a bike that is in work can become ready"); return; }
+      list.forEach((x) => { x.state = "Ready"; });
+      const mail = !mails ? "" : list.length > 1 ? `. ${some(mails, "customer gets", "customers get")} an email in a minute` : ". The customer gets an email in a minute";
+      kit.toast(`${list.length > 1 ? `${list.length} bikes are` : `${list[0].number} is`} ready${mail}${left ? `. ${some(left, "other stays as it is", "others stay as they are")}` : ""}`, { undo: () => list.forEach((x) => { x.state = "In work"; }) });
+    },
     cancel: (id) => { const x = repair(id), was = x.state; x.state = "Cancelled"; kit.ui.over = null; kit.toast(`${x.number} is cancelled`, { undo: () => { x.state = was; } }); },
     block: (id) => { const c = kit.data.customers.find((x) => x.id === id); c.blocked = !c.blocked; kit.ui.over = null; kit.toast(`${c.name} is ${c.blocked ? "blocked" : "active again"}`, { undo: () => { c.blocked = !c.blocked; } }); },
     recommend: (id) => { kit.data.services.forEach((s) => { s.star = s.id === id; }); kit.toast(id ? "Customers see it as recommended" : "Nothing is recommended now"); },

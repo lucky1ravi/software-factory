@@ -39,20 +39,20 @@ function makeData() {
   const repairs = days.map(([n, ago], i) => {
     // Every number is drawn each time, so that the data is the same at every hour of the day.
     const drawn = r.pick([0, 0, 1, 1, 1, 2, 3, 4, 5].map((k) => services[k])), hour = r.int(8, 15), half = r.pick([0, 30]), at = i === ready ? kit.day(n, 9) : kit.day(n, hour, half);
-    const fresh = r.pick(["In work", "In work", "Ready", "Waits for a part"]), recent = r.pick(["Ready", "Picked up", "Picked up"]), gone = r.chance(0.05), parts = r.chance(0.3), cost = r.int(6, 80);
+    const fresh = r.pick(["In work", "In work", "Ready", "Waits for a part"]), recent = r.pick(["Ready", "Picked up", "Picked up"]), gone = r.chance(0.05);
     // The person this prototype signs in as has one bike that is ready, one that is booked, and older repairs that are done.
     const own = i === ready || i % 60 === 4, made = kit.day(Math.min(n, 0) - r.int(1, 6), r.int(8, 20)), other = r.pick(customers.filter((c, k) => k && c.since < made)), any = r.pick(BIKES);
     const state = i === ready ? "Ready" : at > now ? "Booked" : ago < 6 ? (own ? "Picked up" : ago < 2 ? fresh : recent) : gone ? "Cancelled" : "Picked up";
-    const extra = parts && !["Booked", "Cancelled"].includes(state) ? cost : 0, customer = own ? customers[0] : other, bike = own ? BIKES[i % 120 === 4 ? 0 : 1] : any;
+    const customer = own ? customers[0] : other, bike = own ? BIKES[i % 120 === 4 ? 0 : 1] : any;
     // Only a bike with a battery gets its battery tested.
     const service = drawn === services[4] && !bike.startsWith("E-bike") ? services[3] : drawn;
-    return { id: `r${2000 - i}`, number: `R-${2000 - i}`, at, made, customer, bike, service, extra, price: service.price + extra, state, paid: state === "Picked up" };
+    return { id: `r${2000 - i}`, number: `R-${2000 - i}`, at, made, customer, bike, service, price: service.price, state, paid: state === "Picked up" };
   });
   // What a person was told, the newest first, each at the time of the step that it reports. `seen` decides what is new at the bell.
   const newest = (list) => list.sort((a, b) => b.at - a.at).map((n, i) => ({ ...n, seen: i > 1 }));
   const news = newest(repairs.filter((x) => x.customer === customers[0]).slice(0, 30).map((x) => ({ id: `n${x.id}`, title: `${x.bike}${SAID[x.state]}`, text: `${x.number}, ${x.service.name}`, icon: x.state === "Ready" ? "check" : x.state === "Booked" ? "calendar" : "again", tone: x.state === "Ready" ? "good" : "", at: stepAt(x, x.state), to: `my-repair/${x.id}` })));
   const ownerNews = newest(repairs.filter((x) => kit.apart(x.made) > -21).flatMap((x) => [{ id: `b${x.id}`, title: `${x.customer.name} booked a repair`, text: `${x.bike}, ${x.service.name}`, icon: "calendar", at: x.made, to: `repair/${x.id}` }, ...(x.state === "Cancelled" ? [{ id: `c${x.id}`, title: `${x.customer.name} cancelled a repair`, text: `${x.bike}, ${x.service.name}`, icon: "block", tone: "warn", at: stepAt(x, "Cancelled"), to: `repair/${x.id}` }] : [])]));
-  const owner = { name: "Jonas Brandt", email: "jonas@example.com", phone: "0151 555 2000", photo: kit.portrait("Jonas Brandt") };
+  const owner = { name: "Jonas Brandt", email: "jonas@example.com", photo: kit.portrait("Jonas Brandt") };
   // How each of the two signs in, and where they are signed in at the moment.
   const sign = {
     customer: { email: customers[0].email, changed: kit.day(-41, 19), devices: [{ id: "d1", icon: "phone", title: "Safari on iPhone", here: true }, { id: "d2", icon: "screen", title: "Chrome on Windows", at: kit.day(-12, 19, 40) }] },

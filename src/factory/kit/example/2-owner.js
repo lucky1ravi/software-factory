@@ -25,12 +25,13 @@ function overview(_, d) {
   const aDay = Math.round((month.length / workDays(28, 0)) * 10) / 10, aDayBefore = Math.round((before.length / workDays(56, 28)) * 10) / 10, than = "on the 4 weeks before";
   const joined = (from, to) => d.customers.filter((c) => kit.apart(c.since) > -from && kit.apart(c.since) <= -to).length;
   const today = d.repairs.filter((x) => kit.apart(x.at) === 0 && x.state !== "Cancelled").sort((a, b) => a.at - b.at);
-  const ready = d.repairs.filter((x) => x.state === "Ready"), waits = d.repairs.filter((x) => x.state === "Waits for a part"), long = ready.filter((x) => kit.apart(x.at) < -3).length;
+  const ready = d.repairs.filter((x) => x.state === "Ready"), waits = d.repairs.filter((x) => x.state === "Waits for a part"), work = d.repairs.filter((x) => x.state === "In work").sort((a, b) => a.at - b.at), long = ready.filter((x) => kit.apart(x.at) < -3).length;
   const next = openFrom(d.hours, 1), coming = d.repairs.filter((x) => x.state === "Booked" && kit.apart(x.at) === next).sort((a, b) => a.at - b.at), lost = d.repairs.filter(onClosedDay(d));
   const shares = [...d.services].map((s) => ({ title: s.name, value: by(month, s) })).sort((a, b) => b.value - a.value), rest = shares.slice(3).reduce((n, x) => n + x.value, 0);
   const needs = [
     lost.length && { icon: "warning", tone: "bad", title: `${some(lost.length, "repair is", "repairs are")} booked on a closed day`, text: "Call the customers, or open the day again", acts: [{ title: "See", small: true, to: "repairs/On a closed day" }] },
     waits.length && { icon: "clock", tone: "warn", title: `${some(waits.length, "bike waits", "bikes wait")} for a part`, text: "Ask the supplier, or tell the customer", acts: [{ title: "See", small: true, to: "repairs/Waits for a part" }] },
+    work.length && { icon: "sliders", title: `${some(work.length, "bike is", "bikes are")} in work`, text: `${work.length > 1 ? "The oldest" : "It"} came in ${onDay(work[0].at)}`, acts: [{ title: "See", small: true, to: "repairs/In work" }] },
     ready.length && { icon: "check", tone: "good", title: `${some(ready.length, "bike is", "bikes are")} ready to be picked up`, text: `${money(sum(ready))} still to be paid${long ? `, ${long} for more than 3 days` : ""}`, acts: [{ title: "See", small: true, to: "repairs/Ready" }] },
     coming.length && { icon: "calendar", title: `${some(coming.length, "bike comes", "bikes come")} in ${onDay(kit.day(next))}`, text: `The first at ${time(coming[0].at)}`, acts: [{ title: "See", small: true, to: `repairs/${near(kit.day(next))}` }] },
   ].filter(Boolean);
@@ -43,7 +44,7 @@ function overview(_, d) {
     )
     + kit.grid(
       kit.card({ size: "w8", title: "Today", text: "By the time they come in", flush: true, body: kit.table({ id: "today", bare: true, short: true, label: "Today", rows: today, to: (x) => `repair/${x.id}`, empty: { icon: "calendar", title: open ? "Nobody is booked for today" : "Closed today", text: next === null ? "" : `The next bikes come in ${onDay(kit.day(next))}.` }, columns: [{ title: "Bike", still: true, value: (x) => x.bike, show: (x) => `${esc(x.bike)}<small>${esc(x.customer.name)}</small>` }, { title: "Time", still: true, value: (x) => +x.at, show: (x) => time(x.at) }, { title: "Work", still: true, value: (x) => x.service.name }, { title: "State", still: true, value: (x) => x.state, show: state }] }) }),
-      kit.card({ size: "w4", title: "Needs you", flush: true, body: needs.length ? kit.todo(needs) : kit.empty({ icon: "check", title: "Nothing needs you", text: "No bike waits for a part, and none stands here ready." }) }),
+      kit.card({ size: "w4 ahead", title: "Needs you", flush: true, body: needs.length ? kit.todo(needs) : kit.empty({ icon: "check", title: "Nothing needs you", text: "No bike is in work or waits for a part, and none stands here ready." }) }),
       // The owner asked for the money and for the number of repairs over time: one chart, and a switch in its head says which.
       kit.chart({ id: "taken", size: "w8", title: count ? "Repairs done" : "Money taken", text: "Picked up and paid, week by week. The last bar is this week so far.", acts: [kit.pick({ id: "what", label: "What the chart shows", options: [["money", "Money"], ["repairs", "Repairs"]] }), kit.pick({ id: "range", label: "Time", options: [["12", "12 weeks"], ["26", "26 weeks"]] })], labels, series: [count ? { title: "Repairs", values: inWeek.map((l) => l.length) } : { title: "Taken", values: inWeek.map(sum) }], kind: "bars", last: true, show: count ? number : money, height: 240 }),
       kit.card({ size: "w4", title: "What people had done", text: `The ${number(month.length)} paid repairs of the last 4 weeks`, body: kit.split({ parts: [...shares.slice(0, 3), { title: "Other work", value: rest }] }) }),
@@ -56,8 +57,8 @@ const repairTable = (id, rows, { view, mine, few, req } = {}) => {
   return kit.table({
     id, req, few, view, label: "Repairs", rows, search: ["number", "bike", (x) => x.customer.name], find: mine ? "Search by number or bike" : "Search by number, bike or customer", name: (x) => x.number, sort: { by: "Day", down: true },
     views: mine ? undefined : [{ title: "Today", of: (x) => kit.apart(x.at) === 0, sort: { by: "Day" } }, ...(next === null ? [] : [{ title: near(kit.day(next)), of: (x) => x.state === "Booked" && kit.apart(x.at) === next, sort: { by: "Day" } }]), ...["Booked", "In work", "Waits for a part", "Ready", "Picked up"].map((title) => ({ title, of: (x) => x.state === title, tone: title === "Waits for a part" ? "bad" : "", sort: title === "Booked" ? { by: "Day" } : undefined })), ...(lost ? [{ title: "On a closed day", of: onClosedDay(d), tone: "bad", sort: { by: "Day" } }] : []), { title: "All" }],
-    to: (x) => `${mine === "customer" ? "my-repair" : "repair"}/${x.id}`, empty: { title: "No repairs yet", text: "A repair shows here as soon as it's booked.", icon: "list" },
-    filters: mine ? undefined : [{ title: "Work", of: (x) => x.service.name }, { title: "Time", of: (x) => { const n = kit.apart(x.at); return n >= 0 ? "Today and later" : n > -31 ? "Last 30 days" : "Older"; }, options: ["Today and later", "Last 30 days", "Older"] }],
+    to: (x) => `${mine === "customer" ? "my-repair" : "repair"}/${x.id}`, empty: mine ? { title: "No repairs yet", text: "A repair shows here as soon as it's booked.", icon: "list" } : { title: "No repairs in this view", text: "Choose another view to see the others.", icon: "list" },
+    filters: mine ? undefined : [{ title: "Work", of: (x) => x.service.name }, { title: "Time", of: (x) => { const n = kit.apart(x.at); return n >= 0 ? "Today and later" : n > -31 ? "Last 30 days" : "Older"; }, options: ["Today and later", "Last 30 days", "Older"] }, { title: "State", of: (x) => x.state, options: STATES }],
     columns: [
       { title: "Bike", value: (x) => x.bike, show: (x) => `${esc(x.bike)}<small>${x.number}</small>` }, ...(mine ? [] : [{ title: "Customer", value: (x) => x.customer.name }]), { title: "Work", off: !mine, value: (x) => x.service.name },
       { title: "Day", value: (x) => +x.at, show: (x) => (kit.apart(x.at) < -6 ? date(x.at) : `${near(x.at)}, ${time(x.at)}`) }, { title: "Price", right: true, value: (x) => x.price, show: (x) => money(x.price) }, { title: "State", value: (x) => STATES.indexOf(x.state), show: state },
@@ -90,12 +91,12 @@ const oneRepair = (own) => ([id], d) => {
     + kit.note({ icon: x.state === "Ready" ? "check" : "info", tone: x.state === "Waits for a part" ? "warn" : undefined, text: `${told(x, d, own)}${own && open && d.tell.ready ? " We email you when it's ready." : ""}` })
     + kit.grid(
       `<div class="w7 pile">${kit.card({ title: "What happens with it", body: x.state === "Cancelled" ? kit.facts([["Booked", `${near(x.made)}, ${time(x.made)}`], ["Was planned for", `${near(x.at)}, ${time(x.at)}`]]) : `<ol class="steps">${steps.map((name, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}"><i>${i <= at ? kit.icon("check", 14) : ""}</i><b>${name}</b><span>${i <= at ? `${near(stepAt(x, name))}, ${time(stepAt(x, name))}` : name === "In work" ? `Planned for ${kit.soft(near(x.at))}, ${time(x.at)}` : ""}</span></li>`).join("")}</ol>` })}</div>`,
-      `<div class="w5 pile">${own ? kit.card({ title: "Where to go", body: kit.facts([["Workshop", esc(PLACE.name)], ["Open", esc(openText(d.hours))], ["Phone", call(PLACE.phone)]]) }) : kit.card({ body: `<a class="who" href="${kit.href(`customer/${c.id}`)}">${kit.face(c.name, "l", c.photo)}<span class="name"><b>${esc(c.name)}</b><small>${esc(c.email)}</small></span>${kit.icon("right", 18)}</a>${kit.facts([["Phone", call(c.phone)], ["Repairs so far", link(`customer/${c.id}/repairs`, number(d.repairs.filter((y) => y.customer === c).length))], ["Customer since", date(c.since)]])}` })}${kit.card({ title: "Price", body: kit.facts([[x.service.name, money(x.service.price)], x.extra && ["Parts, agreed with the customer", money(x.extra)], ["In all", `<b>${money(x.price)}</b>`], ["Paid", x.paid ? "Yes, by card" : "When it's picked up"]].filter(Boolean)) })}</div>`,
+      `<div class="w5 pile">${own ? kit.card({ title: "Where to go", body: kit.facts([["Workshop", esc(PLACE.name)], ["Open", esc(openText(d.hours))], ["Phone", call(PLACE.phone)]]) }) : kit.card({ body: `<a class="who" href="${kit.href(`customer/${c.id}`)}">${kit.face(c.name, "l", c.photo)}<span class="name"><b>${esc(c.name)}</b><small>${esc(c.email)}</small></span>${kit.icon("right", 18)}</a>${kit.facts([["Phone", call(c.phone)], ["Repairs so far", link(`customer/${c.id}/repairs`, number(d.repairs.filter((y) => y.customer === c).length))], ["Customer since", date(c.since)]])}` })}${kit.card({ title: "Price", body: kit.facts([[x.service.name, `<b>${money(x.price)}</b>`], ["Paid", x.paid ? "Yes, at the pick-up" : x.state === "Cancelled" ? "Nothing to pay" : "When it's picked up"]]) })}</div>`,
     );
 };
 
-const customers = (_, d) => kit.head({ title: "Customers", text: "Everyone with an account. Open one to see the bikes and the money." }) + kit.table({
-  id: "customers", req: "REQ-5", label: "Customers", rows: d.customers.map((c) => ({ ...c, count: d.repairs.filter((x) => x.customer.id === c.id).length })), size: 50, search: ["name", "email", "phone"], find: "Search by name, email or phone", name: (c) => c.name, sort: { by: "Repairs", down: true }, to: (c) => `customer/${c.id}`,
+const customers = (_, d) => kit.head({ title: "Customers", text: "Everyone with an account." }) + kit.table({
+  id: "customers", req: "REQ-5", label: "Customers", rows: d.customers.map((c) => ({ ...c, count: d.repairs.filter((x) => x.customer.id === c.id).length })), search: ["name", "email", "phone"], find: "Search by name, email or phone", name: (c) => c.name, sort: { by: "Repairs", down: true }, to: (c) => `customer/${c.id}`,
   views: [{ title: "All" }, { title: "New in 4 weeks", of: (c) => kit.apart(c.since) > -28 }, { title: "Blocked", of: (c) => c.blocked }],
   columns: [{ title: "Customer", value: (c) => c.name, show: (c) => kit.person(c.name, c.email, c.photo) }, { title: "Phone", value: (c) => c.phone }, { title: "Repairs", right: true, value: (c) => c.count }, { title: "Since", off: true, value: (c) => +c.since, show: (c) => date(c.since) }, { title: "Status", value: (c) => String(c.blocked), show: (c) => badge(c.blocked ? "Blocked" : "Active", c.blocked ? "bad" : "good") }],
   filters: [{ title: "Repairs", of: (c) => (c.count > 5 ? "More than 5" : c.count > 1 ? "2 to 5" : "0 or 1"), options: ["0 or 1", "2 to 5", "More than 5"] }],
@@ -117,7 +118,7 @@ function customer([id, tab = "overview"], d) {
 const paid4 = (d, s) => between(d.repairs.filter((x) => x.paid && x.service === s), 28, 0);
 const services = (_, d) => kit.head({ title: "Prices", text: "What people can book. A new price counts for new bookings only.", acts: [{ title: "New service", icon: "plus", look: "main", open: "service" }] })
   + kit.offers(d.services.filter((s) => s.on).map((s) => ({
-    title: s.name, star: s.star, price: money(s.price), per: `about ${s.minutes} minutes`, text: s.about, req: "REQ-8", facts: [["Paid repairs in 4 weeks", number(paid4(d, s).length)], ["Taken in 4 weeks", money(sum(paid4(d, s)))]],
+    title: s.name, star: s.star, price: money(s.price), per: `about ${s.minutes} minutes`, text: s.about, req: "REQ-8", facts: [["Repairs in 4 weeks", number(paid4(d, s).length)], ["Taken in 4 weeks", money(sum(paid4(d, s)))]],
     menu: kit.menu({ id: `service-${s.id}`, label: `More for ${s.name}`, items: () => [{ title: "Edit", icon: "edit", open: "service", arg: s.id }, { title: s.star ? "Don't recommend any more" : "Recommend this", icon: "star", do: "recommend", arg: s.star ? "" : s.id }, "-", { title: "Take off the list", icon: "archive", danger: true, do: "withdraw", arg: s.id }] }),
     act: { title: "Edit", icon: "edit", open: "service", arg: s.id },
   })))
@@ -133,7 +134,7 @@ const workshop = (_, d) => {
 };
 /* Everything the owner was told, and the owner's own profile. Both are built like the customer's. */
 const allNews = (_, d) => newsList("news", d.ownerNews, "What your customers did.", "ownerNews", { filters: [{ title: "About", of: (n) => (n.tone === "warn" ? "Cancelled repairs" : "New bookings"), options: ["New bookings", "Cancelled repairs"] }] });
-const ownerProfile = (_, d) => kit.head({ title: "Your profile", text: "Your name, your photo and how you sign in." }) + kit.grid(
-  `<div class="w7 pile">${kit.card({ title: "About you", body: profile("owner-me", d.owner, "ownerPhoto", "Only you see your photo and your name.") })}</div>`,
+const ownerProfile = (_, d) => kit.head({ title: "Your profile", text: "Owner of Harbour Bikes." }) + kit.grid(
+  `<div class="w7 pile">${kit.card({ title: "About you", body: profile("owner-me", d.owner, "ownerPhoto", "Only you see your photo and your name.", false) })}</div>`,
   `<div class="w5 pile">${access("owner", d)}</div>`,
 );

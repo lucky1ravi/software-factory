@@ -8,16 +8,16 @@ const prices = (_, d) => kit.head({ title: "Prices", text: "Parts are extra. We 
 function mine(_, d) {
   const own = d.repairs.filter((x) => x.customer === d.me), next = own.filter((x) => ["Booked", "In work", "Ready", "Waits for a part"].includes(x.state));
   const order = ["Ready", "Waits for a part", "In work", "Booked"], over = own.filter((x) => !next.includes(x)), chosen = d.services.find((s) => s.id === d.want && s.on), free = nextDays(d).find((x) => !x.off);
-  return kit.head({ title: "My repairs", text: next.length ? `${some(next.length, "bike is", "bikes are")} with us or booked.` : "No bike is with us at the moment.", req: "REQ-3", acts: [{ title: "Book a repair", icon: "plus", look: chosen ? "" : "main", open: "book" }] })
+  return kit.head({ title: "My repairs", text: next.length ? `${some(next.length, "bike is", "bikes are")} with us or booked.` : "No bike is with us at the moment.", req: "REQ-3", acts: [(own.length || chosen) && { title: "Book a repair", icon: "plus", look: chosen ? "" : "main", open: "book" }] })
     + (chosen ? kit.note({ icon: "ticket", title: `${chosen.name}, ${money(chosen.price)}.`, text: "Choose a day and a time to book it.", acts: [{ title: "Choose a day", look: "main", small: true, open: "book", arg: chosen.id }] }) : "")
     + (d.full && free ? kit.note({ tone: "warn", title: "The next days are full.", text: `The next free day is ${free.title} ${free.text}.`, acts: [{ title: "Book for that day", small: true, open: "book" }] }) : "")
     + (next.length ? kit.grid(...next.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state)).map((x) => kit.card({ size: "w6", title: x.bike, text: `${x.service.name}, ${money(x.price)}`, body: `<p class="where">${state(x)} ${told(x, d)}</p>`, acts: [{ title: "Open", small: true, to: `my-repair/${x.id}` }] }))) : "")
     + (over.length ? `<div class="line"><h2>Earlier repairs</h2></div>${repairTable("mine", over, { mine: "customer", few: "One customer has only a few repairs" })}` : next.length ? "" : kit.empty({ icon: "list", title: "No repairs yet", text: "Book the first one, and you'll see here what happens with your bike.", acts: [{ title: "Book a repair", look: "main", open: "book" }] }));
 }
-/* A person's own profile, the same for a customer and for the owner. `sees` says who sees the photo and the name. */
-const profile = (id, me, does, sees) => kit.photo({ name: me.name, photo: me.photo, do: does, text: `${sees} JPG or PNG, up to 5 MB.` }) + "<hr class=\"rule\">" + kit.form({
+/* A person's own profile, the same for a customer and for the owner. `sees` says who sees the photo and the name. Only a customer is called, so only a customer has a phone number. */
+const profile = (id, me, does, sees, phone = true) => kit.photo({ name: me.name, photo: me.photo, do: does, text: `${sees} JPG or PNG, up to 5 MB.` }) + "<hr class=\"rule\">" + kit.form({
   id, values: { name: me.name, phone: me.phone },
-  fields: [[{ name: "name", title: "Name" }, { name: "phone", title: "Phone", free: true }]],
+  fields: [phone ? [{ name: "name", title: "Name" }, { name: "phone", title: "Phone", free: true }] : { name: "name", title: "Name" }],
   after: () => button({ title: "Save", look: "main", form: id }), save: (v) => { Object.assign(me, v); kit.toast("Your profile is saved"); return false; },
 });
 /* How a person signs in, and on which devices they are signed in: the same for both too. */

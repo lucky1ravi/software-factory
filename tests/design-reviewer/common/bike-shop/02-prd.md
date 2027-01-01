@@ -59,6 +59,7 @@ The owner sets the days of the week on which people can book.
 - Closing a single date, such as a public holiday: the owner sets days of the week only.
 - Moving repairs that are already booked when the owner closes their day: they stay as planned, and the owner calls the customer.
 - Paying online: customers pay in the workshop when they pick the bike up.
+- The price of a part: the workshop agrees it with the customer by phone. The product shows the price of the work only.
 - Messages other than the email when a bike is ready, such as SMS.
 
 ## Later
