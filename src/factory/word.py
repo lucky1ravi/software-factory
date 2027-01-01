@@ -273,11 +273,15 @@ def _contents(headings: Sequence[tuple[int, str]]) -> Iterator[str]:
 
 
 def _figures(shown: Sequence[str]) -> Iterator[str]:
-    """The list of pictures. Read in a row, they say what the document found."""
+    """The list of pictures. Read in a row, they say what the document found.
+
+    The list stays on one page, under its heading.
+    """
     for number, text in enumerate(shown, 1):
         page = _field(rf"PAGEREF _figure{number} \h", "")
+        keep = KEEP if number < len(shown) else ""
         yield (
-            '<w:p><w:pPr><w:pStyle w:val="Figures"/></w:pPr>'
+            f'<w:p><w:pPr><w:pStyle w:val="Figures"/>{keep}</w:pPr>'
             f'<w:hyperlink w:anchor="_figure{number}" w:history="1">'
             f'{_run(f"{number}  {text}")}<w:r><w:tab/></w:r>{page}</w:hyperlink></w:p>'
         )

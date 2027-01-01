@@ -41,6 +41,9 @@ SHARES = (0.5, 0.25, 0.75)
 BEND, OVER, CROSS = 16.0, 400.0, 10.0
 # More boxes, people or tables than this can't be read in one drawing.
 MOST = {"flowchart": 12, "sequenceDiagram": 7, "erDiagram": 12}
+# So many times more, or so many lines for each box that is allowed, and laying the
+# drawing out would take minutes. Nobody could read the result, so it isn't drawn.
+FAR_TOO_MANY, LINES_EACH = 3, 6
 # More letters than this don't fit a box: in its name, and in a line below it.
 LETTERS = (28, 34)
 INK, GREY, PALE, SOFT = "#1f2a3c", "#5b6475", "#c3cad6", "#8a94a6"
@@ -175,14 +178,30 @@ def draw(text: str) -> str | None:
         if found := FLOW.match(lines[0]):
             page, arrows = _read_boxes(rest)
             page.across = (found[1] or "").upper() in ("LR", "RL")
+            if _beyond("flowchart", page, arrows):
+                return None
             return _sheet(*_boxes(page, arrows))
         if lines[0] == "sequenceDiagram":
             return _sheet(*_steps(rest))
         if lines[0] == "erDiagram":
-            return _sheet(*_with_ends(*_boxes(*_read_tables(rest))))
+            page, arrows = _read_tables(rest)
+            if _beyond("erDiagram", page, arrows):
+                return None
+            return _sheet(*_with_ends(*_boxes(page, arrows)))
     except _UnreadableError:
         return None
     return None
+
+
+def _share(area: Area) -> float:
+    """How much of their size the letters of a drawing keep when it fills a page."""
+    return min(WIDEST / (area[2] - area[0]), PAGE / (area[3] - area[1]))
+
+
+def _beyond(kind: str, page: _Box, arrows: Sequence[_Line]) -> bool:
+    """Whether a drawing has far more in it than anybody could read."""
+    boxes = len([box for box in page.everything() if box.solid])
+    return boxes > FAR_TOO_MANY * MOST[kind] or len(arrows) > LINES_EACH * MOST[kind]
 
 
 def title_of(text: str) -> str:
@@ -228,6 +247,8 @@ def faults(text: str) -> list[str]:
         return ["only a `flowchart`, a `sequenceDiagram` or an `erDiagram` is drawn."]
     title, _, rest = _titled(lines[1:])
     found: list[str] = []
+    area: Area | None = None
+    joined = 0
     try:
         if kind == "sequenceDiagram":
             count, what = len(_cast(rest)), "people and parts"
@@ -237,25 +258,31 @@ def faults(text: str) -> list[str]:
             if flow:
                 page.across = (flow[1] or "").upper() in ("LR", "RL")
                 found += [*_of_kinds(page), *_of_words(page)]
-            count = len([box for box in page.everything() if box.solid])
+            count, joined = len([b for b in page.everything() if b.solid]), len(arrows)
             what = "boxes" if flow else "tables"
-            area = _boxes(page, arrows)[1] if count else None
+            # One that is too full gets no place on a page, so it has no size.
+            if count and not _beyond(kind, page, arrows) and count <= MOST[kind]:
+                area = _boxes(page, arrows)[1]
     except _UnreadableError as error:
         return [f"this line of it can't be read: `{error}`."]
-    if area is None:
+    if not count:
         return ["nothing is in it."]
     if not title:
         found.append(
             "it needs a title that says what to see in it, in a line such as "
             "`accTitle: Every way to the data leads through the application`."
         )
-    fits = min(WIDEST / (area[2] - area[0]), PAGE / (area[3] - area[1]))
     if count > MOST[kind]:
         found.append(
             f"it has {count} {what}, and nobody reads more than {MOST[kind]} in one "
             "drawing. Make two drawings of it."
         )
-    elif fits < SMALLEST:
+    elif joined > LINES_EACH * MOST[kind]:
+        found.append(
+            f"it has {joined} lines between its {what}, and nobody follows more than "
+            f"{LINES_EACH * MOST[kind]} in one drawing. Make two drawings of it."
+        )
+    elif area and _share(area) < SMALLEST:
         found.append(
             "it is too large for a page, so its letters would be too small to read. "
             "Say less in it, or make two drawings of it."
@@ -318,7 +345,12 @@ def in_words(text: str) -> list[tuple[str, ...]]:
     except _UnreadableError:
         return []
     names = {box.name: " ".join(box.lines[:1]) for box in page.everything()}
-    rows = [(names[one.start], names[one.end], _in_full(one)) for one in arrows]
+    rows = [
+        (names[one.start], names[one.end], _in_full(one))
+        for one in arrows
+        # A line to a group that was left empty leads nowhere.
+        if one.start in names and one.end in names
+    ]
     return [("From", "To", "What"), *rows]
 
 
@@ -413,7 +445,17 @@ def _read_boxes(lines: Sequence[str]) -> tuple[_Box, list[_Line]]:
     for name, kind in kinds:
         if name in known:
             known[name].kind = kind
+    _without_empty_groups(page)
     return page, arrows
+
+
+def _without_empty_groups(group: _Box) -> None:
+    """Take out the groups that somebody left empty: there is nothing to frame."""
+    for one in list(group.inside):
+        if one.shape == "group":
+            _without_empty_groups(one)
+            if not one.inside:
+                group.inside.remove(one)
 
 
 def _read_line(
@@ -926,8 +968,13 @@ def _put(box: _Box, at: float, flat: bool) -> None:
 
 
 def _reach(layers: Sequence[Sequence[_Box]], flat: bool) -> tuple[float, float]:
-    """Where the layers start along a row or a column, and how long they are."""
+    """Where the layers start along a row or a column, and how long they are.
+
+    A group that somebody left empty has no layers at all.
+    """
     ends = [_along(one, flat) for layer in layers for one in layer]
+    if not ends:
+        return 0.0, 0.0
     start = min(at for at, _ in ends)
     return start, max(at + size for at, size in ends) - start
 

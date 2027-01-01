@@ -167,6 +167,9 @@ def test_a_picture_is_a_figure_with_a_number_and_says_above_what_it_shows() -> N
         assert f'w:name="{mark}"' in document
     marks = re.findall(r'<w:bookmarkStart w:id="(\d+)"', document)
     assert len(marks) == len(set(marks)) == 3
+    # The list isn't torn apart by the end of a page.
+    assert document.count('<w:pStyle w:val="Figures"/><w:keepNext/>') == 1
+    assert document.count('<w:pStyle w:val="Figures"/></w:pPr>') == 1
     # A document without figures has no such list.
     assert ("Front", "Figures") not in paragraphs(word_book(cover, "# Parts\n\nText."))
 

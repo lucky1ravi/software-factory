@@ -331,6 +331,41 @@ def test_what_makes_a_drawing_hard_to_read_is_said(text: str, says: str) -> None
     assert any(says in fault for fault in faults(text)), faults(text)
 
 
+def test_a_group_that_was_left_empty_is_left_out() -> None:
+    text = (
+        f"{TITLED}  subgraph zone [Nothing yet]\n  end\n"
+        "  a[A]:::service --> b[(B)]\n  a --> zone"
+    )
+    svg = _drawn(text)
+    assert "Nothing yet" not in _words(svg)
+    assert len(_boxes(svg)) == 2
+    assert in_words(text) == [("From", "To", "What"), ("A", "B", "")]
+    assert faults(text) == []
+    assert draw(f"{TITLED}  subgraph zone [Nothing yet]\n  end") is None
+
+
+def test_a_drawing_with_far_too_much_in_it_is_not_laid_out() -> None:
+    """Placing a hundred boxes would take minutes, and nobody could read them."""
+    boxes = "\n".join(f"  b{n}[Box {n}]:::service" for n in range(40))
+    lines = "\n".join(f"  b{n} --> b{(n * 7 + 3) % 40}" for n in range(40))
+    text = f"{TITLED}{boxes}\n{lines}"
+    assert draw(text) is None
+    assert any("it has 40 boxes" in fault for fault in faults(text))
+    tangled = TITLED + "\n".join(
+        f"  b{n % 9}[Box {n % 9}]:::service -->|{n}| b{(n + 1 + n // 9) % 9}"
+        for n in range(80)
+    )
+    assert draw(tangled) is None
+    assert any(
+        "it has 80 lines between its boxes" in fault for fault in faults(tangled)
+    )
+    tables = "erDiagram\n  accTitle: Many\n" + "\n".join(
+        f"  t{n} ||--o{{ t{n + 1} : has" for n in range(40)
+    )
+    assert draw(tables) is None
+    assert any("it has 41 tables" in fault for fault in faults(tables))
+
+
 def test_a_fault_names_the_boxes_that_it_means() -> None:
     text = f"{TITLED}  first[Alpha] --> second[Beta]:::data --> third[Gamma]"
     (fault,) = faults(text)
