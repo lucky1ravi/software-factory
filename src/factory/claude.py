@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -70,6 +71,7 @@ class Access:
     refused_on: tuple[int, ...] = (401,)
 
 
+HALF_SAVED = re.compile(r"(.+)\.tmp\.\d+\.[0-9a-f]{8,}")
 ANTHROPIC_ACCESS = Access()
 
 
@@ -138,6 +140,7 @@ class ClaudeCode:
             shutil.move(folder.work, work)
             command = self.command(order, work)
             result = self._session(command, work, "", *limits, extra)
+            clear_half_saved(work)
             shutil.move(work, folder.work)
         return result
 
@@ -194,6 +197,18 @@ class ClaudeCode:
         return {**kept, **self.access.variables, **scrub}
 
 
+def clear_half_saved(work: Path) -> None:
+    """Remove what Claude Code itself leaves behind when it couldn't save a file.
+
+    It writes notes.md.tmp.1792.86d83815eaa4 first and then gives it the real name. A
+    copy that stays would count as a file that the agent may not write.
+    """
+    for path in list(work.rglob("*.tmp.*")):
+        found = HALF_SAVED.fullmatch(path.name)
+        if found and path.with_name(found[1]).is_file() and not path.is_symlink():
+            path.unlink()
+
+
 def with_full_paths(
     permissions: Mapping[str, Any], code: CodeOrder | None, work: Path
 ) -> dict[str, Any]:
@@ -204,7 +219,10 @@ def with_full_paths(
     """
     own = permissions["permissions"]
     files = [f"Edit(./{APP}/{path})" for path in (code.may_change if code else ())]
-    rules = [rule.replace("(./", f"(/{work}/") for rule in (*own["allow"], *files)]
+    # Claude Code writes C:\one\two as /c/one/two in its rules.
+    drive, rest = work.drive.rstrip(":").lower(), work.as_posix()[len(work.drive) :]
+    place = f"/{drive}{rest}" if drive else rest
+    rules = [rule.replace("(./", f"(/{place}/") for rule in (*own["allow"], *files)]
     return {"permissions": {**own, "allow": rules}}
 
 

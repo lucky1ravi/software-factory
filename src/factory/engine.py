@@ -16,7 +16,7 @@ from typing import Any
 
 import yaml
 
-from factory import ahead, asking, creating, earlier, limits, milestones
+from factory import additions, ahead, asking, creating, earlier, limits, milestones
 from factory import review as reviewing
 from factory import several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
@@ -44,6 +44,7 @@ from factory.lessons import (
 from factory.messages import Messages, Ticket, bullets, numbered, quiet
 from factory.new_app import KITS
 from factory.pages import LOOK_MINUTES, kit_files
+from factory.papers import standard_files
 from factory.pending import MERGED, Pending, PullRequest, code_order, uses_code
 from factory.records import Records
 from factory.routes import RouteStep, conditions, folder_of, for_form
@@ -115,6 +116,8 @@ GRACE = timedelta(minutes=10)
 # Getting an app's packages, and testing the change on a second machine.
 CODE_SECONDS = 45 * 60
 PROTOTYPER, DESIGN_JUDGE = "prototype-builder", "design-reviewer"
+# What only the agent for the design documents hands over.
+DOCUMENTS = "documents/*.md"
 FIRST_APPROVAL = "gate-1"
 # What an agent is told when it is started again, with pictures of its page.
 SECOND_LOOK = """\
@@ -124,6 +127,10 @@ second look" in your instructions: solve every problem in `prototype/pages.json`
 at each picture in `prototype/pictures/`, and make the weak pages really good. {inputs}
 Write only in `prototype/parts/` and your notes, then fill in the hand-over form for the
 whole work."""
+SECOND_READING = """\
+This is the second reading of your four design documents. They are in `documents/`, with
+`05-additions.md`. Follow "The second reader" in your instructions. {inputs} Change the
+documents in place, then fill in the hand-over form for the whole work."""
 BROKEN_TRIES = 2
 
 BUILDER = "builder"
@@ -554,7 +561,7 @@ class Engine:
                     self._correction(state, spec.name),
                 ),
                 code=code,
-                again=_second_look(sorted(inputs)) if spec.looks_again else "",
+                again=_second_look(spec, sorted(inputs)) if spec.looks_again else "",
             ),
             inputs,
             drafts,
@@ -618,11 +625,9 @@ class Engine:
             or any(one.name == DESIGN_JUDGE for one in state.route)
         ):
             return
-        state.route.insert(
-            state.position + 1, replace(judge, when=None, app=state.step.app)
+        state.insert_step(
+            replace(judge, when=None, app=state.step.app), state.position + 1
         )
-        for attempt in state.attempts:
-            attempt.position += attempt.position > state.position
         self.flow.log(state, CONTROL, "the Design Reviewer looks at the prototype too")
         # A limit that a person chose stays.
         limit = self.workflow.limits.runs[state.size]
@@ -777,7 +782,8 @@ class Engine:
             told.write_text(learned, encoding="utf-8")
         else:
             told.unlink(missing_ok=True)
-        seen = _visible(run_folder, state.part, state.step.task) | kit_files()
+        seen = _visible(run_folder, state.part, state.step.task)
+        seen |= kit_files() | standard_files()
         if any(name.startswith(earlier.TODAY) for name in spec.also):
             seen |= self._app_today(state)
         missing = [need for need in spec.needs if not _any(seen, need)]
@@ -930,6 +936,9 @@ class Engine:
         attempt.left = [
             f"{task}{found.text}" for found in findings if found.kind == "left"
         ]
+        if DOCUMENTS in spec.hands_over:
+            to_come = [step.name for step in state.route[state.position + 1 :]]
+            attempt.left += additions.nobody_builds(folder.work, to_come)
         return self._passed(state, attempt, folder, answer)
 
     def _put_off(
@@ -1048,6 +1057,7 @@ class Engine:
             code=self._facts(state, folder),
             run_apps=tuple(state.apps),
             walked=looked.walked if looked else (),
+            failed_before=bool(state.tries_here("failed")),
         )
         if not given.code or not spec.code or spec.code.changes not in READS:
             return found + checks.check(given)
@@ -1516,9 +1526,10 @@ def _spare(spec: AgentSpec, code: CodeOrder | None) -> int:
     return CODE_SECONDS if code else 0
 
 
-def _second_look(inputs: Sequence[str]) -> str:
+def _second_look(spec: AgentSpec, inputs: Sequence[str]) -> str:
     given = f"Your input files are still there: {', '.join(inputs)}."
-    return SECOND_LOOK.format(inputs=given)
+    wanted = SECOND_READING if DOCUMENTS in spec.hands_over else SECOND_LOOK
+    return wanted.format(inputs=given)
 
 
 def _prompt(

@@ -24,6 +24,8 @@ In the app, **Start the review** takes you through a gate one thing at a time. F
 
 After Gate 1, agent 5 designs how to build it: the tools, the parts, the calls, the data and the monthly cost. It writes a decision record for every big choice. It uses what the app already has, and anything new is shown to you at Gate 2 with the reason. Agent 6 then looks for ways to attack or misuse the design, and agent 5 closes the holes. What is still open after the second look comes to you at Gate 2.
 
+Agent 20 then writes the full design documents for the client. It thinks through what the short notes leave open: how much and how often, what happens when a part fails, what else was possible, and who does what. What the documents promise beyond the design gets a number and goes to everybody who builds.
+
 If an app's settings have a `build` command and a `screens` folder, the machine that tests each change also builds the web page and takes a picture of it at computer and phone width. A page that stops with an error or scrolls sideways goes back to agent 9. The run's screen shows the newest pictures under **How it looks now**. They are taken without the app's server, so lists may look empty. Apps made from the two web starter kits have these settings.
 
 After Gate 2, or right after agent 1 for a small fix, the work on the code starts:
@@ -127,6 +129,18 @@ On the app's **New request** page you can add requirement documents (Word, PDF, 
 ## Documents as Word files
 
 Open any document of a run in the app and choose **Download as Word**. The file starts with its number, version, status, who prepared it and who approved it. For a PDF, save it as PDF from Word.
+
+**The four design documents.** Before Gate 2, the Design Writer (agent 20) writes four formal documents for the client: solution design, architecture, database design, and data protection and security. [A standard](src/factory/papers/standard.yaml) says what each chapter must hold and how deep it goes. A program measures the documents with the same standard, and sends back what is missing, thin or invented. Then a second reader, who had no part in the writing, reads all four against each other and against the design, and the Design Writer corrects what contradicts, up to two times. What they promise beyond the design is listed in `05-additions.md`, which you see at Gate 2 and which everybody who builds gets. The Word files have a cover, versions, who prepared, reviewed and approved them, contents, drawings, the prototype's screens and a place to sign.
+
+```
+python -m factory --records <folder> design-documents <run> --out <folder>
+```
+
+In the app, the request's page has them too: **Download all as Word**, or one at a time. A request that was designed before the factory wrote such documents offers **Write the documents** there, or write `/documents` on its issue. That works for an approver, when the request waits at a gate or is finished. If its tasks were planned already, what the documents add is listed as not built.
+
+Each addition has a number, such as B1. The Task Planner gives every number one place: a task, the release or a person. The Builder reports on it, and the Verifier proves it.
+
+The contents have no page numbers until you right-click them in Word and choose **Update field**.
 
 ## Watching the app itself
 
@@ -263,7 +277,7 @@ Approvers, limits and routes are in `.factory/workflow.yaml`.
 | `src/factory/kit/` | The ready-made parts for prototypes, how to use them, and an example |
 | `.factory/rules/` | How we write code, for each language. Agent 9 follows them |
 | `.factory/severity.md` | How bad a problem of a running app is, and how fast it gets an answer |
-| `roster.yaml` | The 17 agents: model, limits, input files and output files |
+| `roster.yaml` | The 18 agents: model, limits, input files and output files |
 | `skills/<agent>/SKILL.md` | The agent's instructions. This is the text to edit |
 | `agents/` | Made from the two above by `factory workers`. Don't edit these |
 | `permissions/`, `checks/`, `schemas/` | What an agent may do, how code checks its work, and the forms |

@@ -511,3 +511,25 @@ def test_each_hidden_test_of_a_new_app_is_a_point(
     report = score_written(cases, {"club-things": entry})
     assert report.cases[0].missing == (point,)
     assert "expected 1 to be 2" in report.text()
+
+
+def test_the_log_says_where_each_promise_is_built(folder: Path) -> None:
+    plan = stand_in.TASKS.replace(
+        "checks: [REQ-1.a]", "checks: [REQ-1.a]\n    additions: [B4]"
+    )
+    (folder / "08-tasks.yaml").write_text(plan)
+
+    def lost(task: str) -> list[str]:
+        everything = found(folder, FACTS, task=task)
+        return [one.text for one in everything if one.kind == "fix"]
+
+    assert lost("T-002") == []
+    (missing,) = lost("T-001")
+    assert "needs a line for B4" in missing
+    table = (
+        "## Added by the design documents\n| No | Where it is | What shows it |\n"
+        "| --- | --- | --- |\n| B4 | src/list.txt | list: limit |\n\n## Risk"
+    )
+    log = (folder / LOG).read_text()
+    (folder / LOG).write_text(log.replace("## Risk", table))
+    assert lost("T-001") == []

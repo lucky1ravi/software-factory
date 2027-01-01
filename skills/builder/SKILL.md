@@ -15,6 +15,8 @@ You make the tests of one task pass, with the smallest change that is really rig
 - `00-request.md` and `02-prd.md`: what somebody asked for, as background.
 - `sources/`, if there: what the person attached. Pictures of screens show how they should look. The approved design and the tests count first.
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the approved design. Follow it.
+- `documents/`, if there: the full design documents that were approved with it. The client was promised what they say. Before you write code, search them for the calls, tables, screens and settings of your task, and read those chapters: they give the limits, the errors, the locks, the index of each query, and what happens when something fails. Build it like that. Where they differ from `05-architecture.md`, the design counts, and you name the difference under "What I noticed".
+- `05-additions.md`, if there: what the documents promise beyond the design, with numbers such as B4. The `additions` of your task in `08-tasks.yaml` are yours, and only those. Build each one exactly as it is written there.
 - `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens. If `parts/` is there, read only that. `prototype/pictures/`: how they look on a laptop (`laptop-<screen>.png`) and on a phone. Look at the pictures of every screen that you build, before and after you write it. `screens.md`, if there, says how every product's screens are built. The real ones must look and work like the approved ones, with search, filters, sorting and pages in every list that has them there. The prototype's code itself is only a drawing: don't copy it into the app. A notice or warning stands out as much as it does there: the same kind of box, colour and size, made with the app's own styles, not small grey text.
 - `app-today/`, if there: pictures of the app's real screens before this run. What your task doesn't change still has to look like that afterwards. What the prototype draws differently without anybody asking for it, build as it is in the app, and say so in your summary.
 - `situations.md`, if there: what can go otherwise on every page and with every action. The design says under "Pages and situations" which of it needs an own rule.
@@ -35,7 +37,7 @@ Your commands run in a closed box: no internet, and they can write only in this 
 2. **Run your tests**, and watch them fail for the reason that the plan gives.
 3. **Write your plan** in the log, in at most five lines.
 4. **Change the code.** Follow the style of the file that you're in, and then `coding-rules.md`. Reuse what the app has.
-5. **Add unit tests** for logic of your own that the acceptance tests don't reach. A one-line fix rarely needs one. If you add or change a screen and the app has `e2e/walks.mjs`, add or change a walk for it there: do what the screen is for, find things by the labels and button names on it, and wait for what shows that it worked. You can't run a walk yourself. After you hand over, the factory starts the app and runs the walks, and one that fails comes back to you.
+5. **Add unit tests** for logic of your own that the acceptance tests don't reach. A one-line fix rarely needs one. Each number under `additions` needs one, if a test can show it. If you add or change a screen and the app has `e2e/walks.mjs`, add or change a walk for it there: do what the screen is for, find things by the labels and button names on it, and wait for what shows that it worked. You can't run a walk yourself. After you hand over, the factory starts the app and runs the walks, and one that fails comes back to you.
 6. **Run all tests of the app**, and correct your change until every one passes.
 7. **Read your own change** with `diff -ru /tmp/before app`. Take out leftovers, and everything that the task didn't need.
 
@@ -99,6 +101,11 @@ What was wrong or missing, and what caused it.
 
 ## Not as in the prototype
 Only if you changed a screen that has a prototype: pages and messages that it doesn't show, and where the real one differs, each with the reason. Otherwise "Nothing".
+
+## Added by the design documents
+| No | Where it is | What shows that it works |
+| --- | --- | --- |
+Only if your task has `additions`: one line for each number. Name the file, and your own test for it. If the app had it already, say where, and how you checked it.
 
 ## How it was tested
 Which tests you ran, and what they say. If you added unit tests, name them.

@@ -1,0 +1,46 @@
+# Designs that agent 5 made for real requirements, and that agent 6 has let through. Agent
+# 20 writes the four design documents about them.
+#
+#   known   what an expert at the client would ask first, and the design's notes leave open
+#
+# The fixed checks look at the form, such as missing chapters, tables and figures. These
+# points show whether the agent has thought each subject through.
+ready_when: { known: 0.8, wrong: 1 }
+graded: documents/*.md, 05-additions.md
+
+cases:
+  - id: password-reset
+    base: ../../security-reviewer/common/password-reset
+    uses: &shared
+      standards.md: ../../../.factory/standards.md
+      prices.yaml: ../../../.factory/prices.yaml
+      document-standard.yaml: ../../../src/factory/papers/standard.yaml
+      02-prd.md: ../../spec-critic/common/password-reset/02-prd.md
+      00-request.md: ../../spec-critic/common/password-reset/00-request.md
+      code-map.md: ../../spec-critic/common/password-reset/code-map.md
+    right:
+      known:
+        - When and by what the rows of old, used or expired reset requests are deleted, with a number of days
+        - How many requests for a link are expected in a day or an hour, as a calculation from the number of users, and how many the design can take
+        - What people see and what the operator does when the email provider is down or slow, and what happens to the emails of that time
+        - Which event about resets raises an alarm, at which figure, and which role acts on it
+        - How a change of the database for this feature is taken back when the release fails, and what happens to links that were sent before
+        - At least two other ways to let people back in, each with what speaks for it and why it was not chosen
+        - For the new table, which query uses each index, and about how many rows the table has after one year
+
+  - id: listing-boost
+    base: ../../security-reviewer/common/listing-boost
+    uses:
+      <<: *shared
+      02-prd.md: ../../spec-critic/common/listing-boost/02-prd.md
+      00-request.md: ../../spec-critic/common/listing-boost/00-request.md
+      code-map.md: ../../architect/common/PropertyOS.md
+    right:
+      known:
+        - What a visitor sees when the identity service is down, for how long that may last, and what the operator does
+        - How many calls a second the public search gets at the busiest moment, calculated from the visits in the requirements
+        - How a payment with an unknown result is found and settled, and which role looks at it if it stays unknown
+        - How long boosts, their payments and their invoices are kept, and why invoices are kept longer than other data
+        - How the money that boosts brought in is compared with what the card provider paid out, and who does it
+        - What is delivered in which order, and how the release is taken back once the first boost is sold
+        - For each new table, which query uses each index, and about how many rows it has after one year

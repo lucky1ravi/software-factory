@@ -14,6 +14,7 @@ Your order says whose work you review. For the Architect's design, follow this p
 ## What you get
 
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the design that you review.
+- `05-additions.md` and `documents/`, if there: the full design documents that were approved with it. When you review code, compare it with what they promise about security: how each attack is stopped, who may see and do what, what the log never holds. A promise that the code breaks is a finding.
 - `02-prd.md`: what the app has to do, and who may do what. People decided this, so take it as it is. A requirement with a line `- Standard:` comes from the list of what every product has, and counts like every other. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose. That is a rule that a person decided, also where they took out what every product has: if it leaves a way open to an account, to money or to personal data, report it as you report such a rule, and don't send the design back for it.
 - `code-map.md`: how the app is built today.
 - `starter.md`, if there: the ready-made app that this new product will start as. The design sits on top of it.

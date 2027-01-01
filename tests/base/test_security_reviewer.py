@@ -188,8 +188,8 @@ def test_a_hole_goes_back_to_the_architect(bench: Bench) -> None:
     bench.people.approve(RUN, "gate-1", RAVI)
     state = bench.go()
     assert state.step.name == "gate-2"
-    agents = [attempt.agent for attempt in state.attempts[-4:]]
-    assert agents == [ARCHITECT, AGENT_6] * 2
+    agents = [attempt.agent for attempt in state.attempts[-5:]]
+    assert agents == [*[ARCHITECT, AGENT_6] * 2, "design-writer"]
     seen = bench.last_seen(ARCHITECT)
     assert REPORT in seen["files"]
     assert "A stranger can read the list" in seen["prompt"]

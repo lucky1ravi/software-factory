@@ -220,6 +220,18 @@ def look(folder: Path) -> PageReport | None:
     return report
 
 
+def photograph(drawings: Mapping[str, str]) -> dict[str, bytes]:
+    """A sharp picture of each drawing. The page has no internet and runs no scripts."""
+    taken = {}
+    with _browser() as browser:
+        context = browser.new_context(java_script_enabled=False, device_scale_factor=2)
+        page = context.new_page()
+        for name, svg in drawings.items():
+            page.set_content(f'<body style="margin:0">{svg}</body>')
+            taken[name] = page.locator("svg").screenshot()
+    return taken
+
+
 @contextmanager
 def _browser() -> Iterator[Browser]:
     with tempfile.TemporaryDirectory() as home, sync_playwright() as player:
