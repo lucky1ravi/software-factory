@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+from factory import drawing
 from factory.drawing import (
     KINDS,
     WIDEST,
@@ -248,6 +249,35 @@ def test_two_lines_between_the_same_boxes_become_one_with_all_words() -> None:
     assert len(_ways(svg)) == 1
 
 
+def test_a_line_there_and_a_line_back_are_one_line_that_says_which_words_go_where() -> (
+    None
+):
+    """Two lines side by side leave no room to tell whose words are whose."""
+    across = _drawn(
+        "flowchart LR\n  a[Shop]:::service -->|charge| b[Card provider]:::outside\n"
+        "  b -->|paid or not| a\n"
+    )
+    assert len(_ways(across)) == 1
+    assert 'marker-end="url(#to)"' in across and 'marker-start="url(#from)"' in across
+    assert "\u2192 charge" in _words(across) and "\u2190 paid or not" in _words(across)
+    down = _drawn(
+        "flowchart TB\n  a[Shop]:::service -->|charge| b[Card provider]:::outside\n"
+        "  b -->|paid or not| a\n"
+    )
+    assert "\u2193 charge" in _words(down) and "\u2191 paid or not" in _words(down)
+    # Words for one way only are marked as well, and none at all leaves the arrows.
+    one = _drawn("flowchart LR\n  a[Shop] --> b[Card provider]\n  b -->|paid| a\n")
+    assert "\u2190 paid" in _words(one) and "\u2192" not in _words(one)
+    none = _drawn("flowchart LR\n  a[Shop] --> b[Card provider]\n  b --> a\n")
+    assert len(_ways(none)) == 1 and "\u2190" not in _words(none)
+    # A dotted line back stays a line of its own, and so does a line between tables.
+    dotted = _drawn("flowchart LR\n  a[Shop] -->|asks| b[Bank]\n  b -.->|says| a\n")
+    assert len(_ways(dotted)) == 2
+    assert in_words(
+        "flowchart LR\n  a[Shop] -->|charge| b[Bank]\n  b -->|paid| a\n"
+    ) == [("From", "To", "What"), ("Shop", "Bank", "charge"), ("Bank", "Shop", "paid")]
+
+
 def test_a_word_cannot_become_a_part_of_the_page() -> None:
     svg = _drawn('flowchart TB\n  a["<script>x</script> & more"] --> b[B]')
     assert "<script" not in svg
@@ -365,28 +395,40 @@ def test_the_words_of_lines_that_run_close_together_dont_lie_on_each_other() -> 
     """The rows move apart until each line has room for what it says."""
     svg = _drawn(CLOSE)
     plates = _plates(svg)
-    assert len(plates) == 5
+    # The line to the card provider and the one back share a line and a plate.
+    assert len(plates) == 4
+    assert re.search("[\u2190-\u2193] charge, ask result", _words(svg))
+    assert re.search("[\u2190-\u2193] payment message", _words(svg))
     for number, one in enumerate(plates):
         assert not any(_on_each_other(one, other) for other in plates[number + 1 :])
         assert not any(_on_each_other(one, _area(box)) for box in _boxes(svg))
     assert faults(CLOSE) == []
 
 
-def test_words_that_find_no_room_go_back_to_the_writer() -> None:
-    """Two boxes side by side, and far more said between them than fits there."""
-    said = [f"this is what line number {number} has to say" for number in range(1, 9)]
-    crowded = TITLED + "".join(
-        f"  a[One]:::service -->|{words}| b[Two]:::service\n" for words in said
+def test_words_that_find_no_room_go_back_to_the_writer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Three lines side by side: the one in the middle has no room for its words."""
+    lines = [
+        drawing._Line("a", "b", "the first words"),
+        drawing._Line("c", "d", "the middle words"),
+        drawing._Line("e", "f", "the last words"),
+    ]
+    ways = [[(at, 0.0), (at, 240.0)] for at in (100.0, 112.0, 124.0)]
+    _, places, lost = drawing._words_on(lines, ways, [], [])
+    assert len(places) == 3
+    # Wherever the middle ones stand, they stand on a line that isn't theirs.
+    assert lost == ["the middle words"]
+    apart = [[(at, 0.0), (at, 240.0)] for at in (100.0, 400.0, 700.0)]
+    assert drawing._words_on(lines, apart, [], [])[2] == []
+
+    placed = drawing._placed
+    monkeypatch.setattr(
+        drawing, "_placed", lambda *given: (*placed(*given)[:2], ["new version"])
     )
-    found = faults(crowded)
-    if draw(crowded) is not None:
-        plates = _plates(_drawn(crowded))
-        apart = not any(
-            _on_each_other(one, other)
-            for number, one in enumerate(plates)
-            for other in plates[number + 1 :]
-        )
-        assert apart or any("find no room" in fault for fault in found)
+    found = faults(f"{TITLED}  a[One]:::service -->|new version| b[Two]:::service")
+    assert len(found) == 1
+    assert "find no room of their own" in found[0] and '"new version"' in found[0]
 
 
 def test_a_group_that_was_left_empty_is_left_out() -> None:

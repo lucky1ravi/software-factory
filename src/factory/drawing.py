@@ -44,6 +44,8 @@ MOST = {"flowchart": 12, "sequenceDiagram": 7, "erDiagram": 12}
 # What it costs to put the words of a line on other words or on a box, and on a line
 # that isn't theirs. Anything cheaper than the second is a free place.
 ON_WORDS, ON_A_LINE = 1000.0, 300.0
+# Which way a line runs: to the right, to the left, down and up.
+ARROWS = {(1, 0): "\u2192", (-1, 0): "\u2190", (0, 1): "\u2193", (0, -1): "\u2191"}
 # Where the words of lines would lie on each other, the rows are tried this much
 # further apart: a line of words more, then two.
 MORE_ROOM = (22.0, 44.0)
@@ -172,6 +174,9 @@ class _Line:
     thick: bool = False
     # Between tables: how many rows can stand at each end, "one" or "many".
     ends: tuple[str, str] = ("", "")
+    # What a second line between the same two boxes says on its way back. Both are
+    # drawn as one line then, and None means that there is no such line.
+    back: str | None = None
 
 
 def draw(text: str) -> str | None:
@@ -297,9 +302,10 @@ def faults(text: str) -> list[str]:
     elif lost:
         words = ", ".join(f'"{one}"' for one in lost[:4])
         found.append(
-            f"the words on {len(lost)} of its lines find no room and would lie on "
-            f"other words or on a box: {words}. Say less on the lines that run close "
-            "together, or say it in the text instead."
+            f"the words on {len(lost)} of its lines find no room of their own and "
+            f"lie on other words, on a box or on another line: {words}. Say less on "
+            "the lines that run close together, say once in the text what every "
+            "line would say, or make two drawings of it."
         )
     return found
 
@@ -578,7 +584,7 @@ def _placed(page: _Box, arrows: Sequence[_Line]) -> tuple[list[str], Area, list[
     """
     if not page.inside:
         raise _UnreadableError("nothing is in it")
-    arrows = _joined(arrows)
+    arrows = _paired(_joined(arrows))
     first = _placed_with(page, arrows, 0.0)
     if not first[2]:
         return first
@@ -644,6 +650,32 @@ def _joined(arrows: Sequence[_Line]) -> list[_Line]:
             one = replace(one, label=words, ends=ends, dashed=dashed)
         found[key] = one
     return list(found.values())
+
+
+def _paired(arrows: Sequence[_Line]) -> list[_Line]:
+    """One line for a line there and a line back, with an arrow at both ends.
+
+    Two lines side by side leave no room for their words, and nobody can tell which
+    words belong to which of them.
+    """
+    plain = {
+        (one.start, one.end): one
+        for one in arrows
+        if one.head and not one.tail and not one.ends[0] and one.start != one.end
+    }
+    found: list[_Line] = []
+    gone: set[tuple[str, str]] = set()
+    for one in arrows:
+        there, back = (one.start, one.end), (one.end, one.start)
+        other = plain.get(back) if plain.get(there) is one else None
+        if there in gone:
+            continue
+        if other is None or (other.dashed, other.thick) != (one.dashed, one.thick):
+            found.append(one)
+            continue
+        found.append(replace(one, tail=True, back=other.label))
+        gone.add(back)
+    return found
 
 
 # Where everything stands.
@@ -1397,7 +1429,7 @@ def _words_on(
 
     The line that has the fewest free places chooses first, so that a line with much
     room doesn't take the only place of another. Last come the words that still lie
-    on other words or on a box: the drawing has no room for them.
+    on other words, on a box or on another line: the drawing has no room for them.
     """
     pieces = [
         (number, a, b)
@@ -1406,20 +1438,23 @@ def _words_on(
     ]
     sizes: dict[int, tuple[list[str], float, float]] = {}
     waiting: dict[int, list[tuple[float, Area]]] = {}
+    where: dict[int, dict[Area, tuple[Point, Point]]] = {}
     for number, (line, way) in enumerate(zip(lines, ways, strict=True)):
-        if not line.label:
+        words = _said_on(line)
+        if not words:
             continue
-        words = _wrapped(line.label, 150, SMALL)
         wide = max(_wide(word, SMALL) for word in words) + 10
         high = 15.0 * len(words) + 3
         others = [*((a, b) for at, a, b in pieces if at != number), *frames]
         spots = []
+        where[number] = {}
         for a, b in zip(way, way[1:], strict=False):
             for price, area in _spots(a, b, wide, high):
                 on = [_shared(area, other) for other in shut]
                 price += sum(ON_WORDS + share for share in on if share)
                 price += ON_A_LINE * sum(_cuts(area, p, q) for p, q in others)
                 spots.append((price, area))
+                where[number].setdefault(area, (a, b))
         if spots:
             sizes[number] = words, wide, high
             waiting[number] = spots
@@ -1449,6 +1484,9 @@ def _words_on(
     for number in sorted(taken):
         area = taken[number]
         words, wide, high = sizes[number]
+        if lines[number].back is not None:
+            # Now it is known which way the line runs where its words stand.
+            words = _said_on(lines[number], *where[number][area])
         x, y = (area[0] + area[2]) / 2, area[1] + 13
         drawn.append(
             f'<rect x="{area[0]:.0f}" y="{area[1]:.0f}" width="{wide:.0f}" '
@@ -1456,9 +1494,29 @@ def _words_on(
             + _text(x, y, words, GREY, size=SMALL, down=15)
         )
         rest = [*shut, *(one for at, one in taken.items() if at != number)]
-        if any(_shared(area, other) > 1 for other in rest):
-            lost.append(lines[number].label)
+        # On a line that isn't theirs, they seem to belong to that one.
+        astray = any(_cuts(area, a, b) for at, a, b in pieces if at != number)
+        if astray or any(_shared(area, other) > 1 for other in rest):
+            lost.append(lines[number].label or lines[number].back or "")
     return drawn, [taken[number] for number in sorted(taken)], lost
+
+
+def _said_on(line: _Line, a: Point = (0.0, 0.0), b: Point = (1.0, 0.0)) -> list[str]:
+    """The words of a line, as they stand at the piece of it that runs from a to b.
+
+    A line that goes there and back says which words go which way.
+    """
+    if line.back is None:
+        return _wrapped(line.label, 150, SMALL) if line.label else []
+    turn = (b[0] > a[0]) - (b[0] < a[0]), (b[1] > a[1]) - (b[1] < a[1])
+    there = ARROWS.get(turn, "\u2192")
+    back = ARROWS.get((-turn[0], -turn[1]), "\u2190")
+    said: list[str] = []
+    for mark, words in ((there, line.label), (back, line.back)):
+        if words:
+            first, *more = _wrapped(words, 138, SMALL)
+            said += [f"{mark} {first}", *more]
+    return said
 
 
 def _spots(

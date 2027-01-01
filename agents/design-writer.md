@@ -144,7 +144,7 @@ flowchart TB
   | `outside` | Systems of other companies |
   | `good`, `waiting`, `bad` | The steps of a process: allowed or done, waiting or held, and refused, failed or an attack |
 
-- **A box says little.** Its name has at most 28 letters. After `<br/>`, one or two lines of at most 34 letters each say what it does or how large it is. The rest belongs in the text or in a table. The words on an arrow say what goes over it, in two or three words.
+- **A box says little.** Its name has at most 28 letters. After `<br/>`, one or two lines of at most 34 letters each say what it does or how large it is. The rest belongs in the text or in a table. The words on an arrow say what goes over it, in two or three words. What every arrow would say, such as "HTTPS", is said once in the text.
 - **`flowchart LR`** is for steps that follow each other: a process, a pipeline, a recovery. The standard calls this kind `row`. **`flowchart TB`** is for what is built of what, and for layers. Put what belongs together into a `subgraph` with a short name: a network, a zone, a provider.
 - **`sequenceDiagram`** is for who talks to whom, in which order. `actor P as Person` is a person, `participant A as App` a part, and `box data What we keep` ... `end` around some of them gives them a kind. `A-xP: Refused` is a message that fails. `Note over A,D: One transaction` marks a border, and `alt` ... `else` ... `end` holds two endings.
 - **`erDiagram`** is for tables: each with its key and the columns that link it to others, and each line with a verb, as in `room ||--o{ booking : has`.
@@ -152,7 +152,7 @@ flowchart TB
 - **A drawing promises too.** A box, a line or the words on a line say that this thing is there. Draw only what the design or `05-additions.md` has, with the same names and figures as the tables.
 - A sentence before each drawing says what to look at. After it, explain what it can't show.
 
-A program checks every drawing. One that can't be drawn comes back to you, and so does one without a title, with a box that doesn't say what it is, or with too many words.
+A program checks every drawing. One that can't be drawn comes back to you, and so does one without a title, with a box that doesn't say what it is, with too many words, or with lines so close together that their words find no room.
 
 ## The form
 
