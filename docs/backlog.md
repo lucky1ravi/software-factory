@@ -1128,23 +1128,21 @@ Checked:
 
 Weak, or not checked:
 
-- **The Design Writer's graded test doesn't pass.** A strict judge lists every statement that a
-  client can't rely on, and allows 1. It found 4 in the paid-listings set and 6 in the
-  password-reset set, in about 47,000 words each. With two readings it had been 10 in the
-  paid-listings set. In the password-reset set it was 7 before, also after four readings. Each
-  reading finds less (60, 32, 11 and 7 places in one run), but the fourth still finds some.
-- **What an expert would ask first:** 7 of 7 points in three runs, and 5 of 7 in the last
-  password-reset run, where 6 are needed. That run left out how often people will ask for a link,
-  worked out from the number of users, and other ways to let people back in.
+- **The Design Writer's graded test doesn't pass yet.** A strict judge lists every statement that
+  a client can't rely on, and allows 1. In the last run, after the changes below, it found 2 in the
+  paid-listings set (4 before) and 4 in the password-reset set (6 before), in about 53,000 words
+  each. The fourth reading still finds 10 and 21 places.
+- Four of those six say what the app does today, such as "the account is deleted as the app does
+  today". In this test the writer gets only a description of the app. In a real request it reads
+  the app's code.
 - Nobody opened the files in Microsoft Word itself. This computer has WPS Office only.
 - A product as large as your own set. Both test requests add one feature to a product that exists.
 - A real request with these documents at Gate 2. Runs use master, so that comes after the merge.
   One feature brought 39 additions and 16 decisions, and nobody has seen how that reads at the gate.
 - The check with Microsoft's validator was done by hand. It isn't part of the tests, because it
   needs .NET.
-- What happens after Gate 2 with the real Claude. That the Task Planner gives each addition a
-  place, and that the Builder and the Verifier follow it, is tested with made-up plans only. No
-  agent's graded test has a case with additions yet.
+- What the Builder and the Verifier do with the additions, with the real Claude. That is tested
+  with made-up plans only. The Task Planner has such a case now, see below.
 
 Your two notes of 1 January, and what is true today:
 
@@ -1155,20 +1153,42 @@ Your two notes of 1 January, and what is true today:
   Builder's log names where it is built, the Verifier proves it, and the release plan names those
   that are set up with the release. What has no number is read by agents only: the Builder reads
   the chapters of its task, and the Verifier reports where the code does something else than the
-  documents say.
+  documents say. The second reader already looked for things that the documents describe as there
+  and that nothing builds. What nobody looked for was work for people, see the next part.
 - **Do the documents stay true while building?** Only in part. The code is held to the documents.
   When you change the request or send the design back, the Design Writer corrects all four. But an
   answer of yours during the build changes the code and not the documents, nobody touches them
   after the request is finished, and every request writes a set of its own.
 
+Every piece of work has a number and a place (pull request 264):
+
+- **The gap was work for people.** The documents said "compare the payments each week" or "practise
+  the recovery once a year", and no number carried it, so nobody would ever have been told. Now a
+  thing that is done once has a line of its own in `05-additions.md` that names who does it. What
+  is done again and again is carried by one line, "Regular work": the operating instructions of
+  the app name each piece of it, with who does it, how often, and what shows that it was done.
+- **The second reader** reports work that is given to a person and that no number carries.
+- **Two sentences in the standard** ask for the two points that the run of 1 January left out: use
+  worked out from the number of people, and at least two other ways to solve the request.
+- **The Task Planner's graded test** has a case with the four documents and 25 additions.
+- Existing projects: nothing changes. Documents that are there stay as they are, until they are
+  written again.
+- Checked with the real Claude: both document sets now have the "Regular work" line, and its number
+  stands in 34 and 31 chapters. What an expert would ask first: 7 of 7 points in both sets. Each
+  set took one try, 47 minutes and about US$33.
+- Checked with the real Claude: the Task Planner found 6 of 6 points, with 1 wrong statement where 1
+  is allowed. Each of the 25 additions has exactly one place: 13 in tasks, 11 with the release, 1
+  with a person. The program sent the plan back twice on the way, once because two numbers stood in
+  two places. Its older case passed too, with 5 of 5 points and nothing wrong.
+- Checked: all 2,568 tests of the factory pass on Linux.
+
 Small tasks from your notes, each of its own:
 
-- A graded case with additions for the Task Planner, the Builder and the Verifier, so that the
-  real Claude shows whether every number is planned, built and proved.
+- A graded case with additions for the Builder and for the Verifier, so that the real Claude shows
+  whether every number is built and proved.
 - Open decisions are asked, not only listed. Each "To decide" is a question at Gate 2 with the
   suggested answer, and the answer is written into the documents. One feature brought 16 of them
   as notes, and nothing happens when one stays open.
-- The second reader also looks for a promise that got no number, and the writer gives it one.
 - What you answer or decide during the build reaches the documents in the same run, and Gate 4
   shows what changed in them since Gate 2.
 - One set for each product, kept with the product. The next request changes that set, and the
@@ -1178,8 +1198,8 @@ Small tasks from your notes, each of its own:
 
 Small tasks from the graded test, each of its own:
 
-- Two sentences in the standard: what the request adds is sized from the number of people who use
-  it, and the way the request is solved stands next to two other ways. Then both cases again.
+- What the documents say about the app as it is today is marked as an assumption, unless the code
+  or its description shows it. Most statements that the judge still refuses are of this kind.
 - A last reading after the last correction. What it still finds is shown to the person at Gate 2,
   each with the words and the reason, so that nothing doubtful reaches a client unmarked.
 - Six readings instead of four, if a measurement shows that it helps.
