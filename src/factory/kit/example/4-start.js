@@ -2,15 +2,16 @@
 const whole = (v) => (/^\d+$/.test(v) && Number(v) > 0 ? "" : "Use a whole number above 0.");
 const long = (v) => (v.length < 12 ? `At least 12 characters. This has ${v.length}.` : "");
 const ANOTHER = "Another bike";
-/* One panel for a customer who books and for the owner who books for somebody. Days and times are small tiles, so that the price stays in sight. */
-function bookPanel(id, forOwner, want) {
-  const d = kit.data, days = nextDays(d), first = days.find((x) => !x.off), work = d.services.filter((s) => s.on), title = forOwner ? "New repair" : "Book a repair";
-  if (!first || !work.length) return { panel: true, title, body: kit.empty({ icon: "calendar", title: "Nothing can be booked at the moment", text: forOwner ? "No day is open, or nothing is on the list of prices." : `Please call us: ${PLACE.phone}.` }), acts: [{ title: "Close", kit: "hide" }] };
-  const bikes = forOwner ? [] : [...new Set(d.repairs.filter((x) => x.customer === d.me).map((x) => x.bike))].slice(0, 4);
+/* Whether the email about a bike that is ready goes out: the customer can switch it off in their profile. */
+const mailed = (x) => x.customer !== kit.data.me || kit.data.tell.ready;
+/* The panel in which a customer books. Days and times are small tiles, so that the price stays in sight. Only customers book: the requirements give it to nobody else. */
+function bookPanel(id, want) {
+  const d = kit.data, days = nextDays(d), first = days.find((x) => !x.off), work = d.services.filter((s) => s.on), title = "Book a repair";
+  if (!first || !work.length) return { panel: true, title, body: kit.empty({ icon: "calendar", title: "Nothing can be booked at the moment", text: `Please call us: ${PLACE.phone}.` }), acts: [{ title: "Close", kit: "hide" }] };
+  const bikes = [...new Set(d.repairs.filter((x) => x.customer === d.me).map((x) => x.bike))].slice(0, 4);
   const service = (v) => work.find((s) => s.id === v.service), day = (v) => days.find((x) => x.id === v.day), clock = (v) => times(v.day).find((x) => x.id === v.time);
-  return { panel: true, title, text: forOwner ? "For a customer who called or came in." : "", form: id, save: "Book it", req: "REQ-1", body: kit.form({
+  return { panel: true, title, form: id, save: "Book it", req: "REQ-1", body: kit.form({
     id, values: { service: work.some((s) => s.id === want) ? want : work[0].id, day: first.id, time: times(first.id).find((x) => !x.off).id, bike: bikes[0] || ANOTHER }, fields: [
-      ...(forOwner ? [{ name: "who", title: "Customer", type: "select", options: ["", ...d.customers.map((c) => c.name).sort()] }] : []),
       ...(bikes.length ? [{ name: "bike", title: "Bike", type: "select", options: [...bikes, ANOTHER] }] : []), { name: "other", title: "Which bike", like: "Such as “City bike, blue”", when: (v) => v.bike === ANOTHER },
       { name: "service", title: "Work", type: "select", options: work.map((s) => [s.id, `${s.name}, ${money(s.price)}`]), hint: "Parts are extra, and only after your yes." },
       { name: "day", title: "Day", type: "chips", options: days.map((x) => [x.id, x.title, x.text, x.off]), hint: days.some((x) => x.off) ? "A day that is crossed out is full." : "" },
@@ -18,11 +19,11 @@ function bookPanel(id, forOwner, want) {
     ],
     after: (v) => kit.facts([["Day and time", `${day(v).title} ${day(v).text}, ${clock(v).title}${clock(v).off ? " (taken)" : ""}`], ["To pay at the pick-up", `<b>${money(service(v).price)}</b> for ${esc(service(v).name.toLowerCase())}`]]),
     save: (v) => {
-      const s = service(v), n = d.next++, at = new Date(day(v).at), customer = d.customers.find((c) => c.name === v.who) || d.me, bike = v.bike === ANOTHER ? v.other : v.bike;
+      const s = service(v), n = d.next++, at = new Date(day(v).at), customer = d.me, bike = v.bike === ANOTHER ? v.other : v.bike;
       at.setHours(Number(v.time), 0, 0, 0);
       d.repairs.unshift({ id: `r${n}`, number: `R-${n}`, at, made: new Date(), customer, bike, service: s, extra: 0, price: s.price, state: "Booked", paid: false });
-      // The owner is told what a customer did, not what they did themselves.
-      if (!forOwner) d.ownerNews.unshift({ id: `br${n}`, title: `${customer.name} booked a repair`, text: `${bike}, ${s.name}`, icon: "calendar", at: new Date(), seen: false, to: `repair/r${n}` });
+      // The owner is told what a customer did.
+      d.ownerNews.unshift({ id: `br${n}`, title: `${customer.name} booked a repair`, text: `${bike}, ${s.name}`, icon: "calendar", at: new Date(), seen: false, to: `repair/r${n}` });
       d.want = "";
       kit.toast(`R-${n} is booked for ${day(v).title} ${day(v).text} at ${clock(v).title}`);
     },
@@ -35,7 +36,7 @@ const markSeen = (list, ids) => list.forEach((n) => { if (ids.includes(n.id)) n.
 kit.app({
   name: "Harbour Bikes", mark: kit.icon("again", 19), language: "en-GB", currency: "EUR", colour: "#0f766e", data: makeData, start: "home",
   who: {
-    visitor: { title: "Visitor", role: "Visitor", name: "Visitor", site: true, home: "home", menu: [{ items: [{ page: "home", icon: "home", title: "Home" }, { page: "prices", icon: "ticket", title: "Prices" }] }], acts: () => [{ title: "Sign in", look: "main", to: "sign-in" }], foot: () => `<span>${esc(PLACE.name)}</span><span>${esc(openText(kit.data.hours))}</span>` },
+    visitor: { title: "Visitor", role: "Visitor", name: "Visitor", site: true, home: "home", menu: [{ items: [{ page: "home", icon: "home", title: "Home" }, { page: "prices", icon: "ticket", title: "Prices" }] }], acts: () => [{ title: "Sign in", look: "main", to: "sign-in" }], foot: () => `<span>${esc(PLACE.name)}</span><span>${esc(openText(kit.data.hours))}</span><span>${call(PLACE.phone)}</span>` },
     customer: {
       title: "Customer", role: "Customer", get name() { return kit.data.me.name; }, photo: () => kit.data.me.photo, line: "Customer", email: "greta.haas@example.com", door: "sign-in", home: "mine",
       menu: [{ items: [{ page: "mine", icon: "list", title: "My repairs", phone: "Repairs" }, { page: "my-news", icon: "bell", title: "Notifications", phone: "News", count: () => kit.data.news.filter((n) => !n.seen).length }, { page: "my-settings", icon: "person", title: "Your profile", phone: "Profile" }] }],
@@ -63,8 +64,9 @@ kit.app({
   },
   over: {
     block: (id) => { const c = kit.data.customers.find((x) => x.id === id), n = kit.data.repairs.filter((x) => x.customer === c && x.state === "Booked").length; return { title: `Block ${c.name}?`, body: kit.says(["They can't book new repairs.", n ? `${n} booked ${n === 1 ? "repair stays" : "repairs stay"} as planned.` : "Nothing is booked at the moment."]), acts: [{ title: "Don't block", kit: "hide" }, { title: "Block", look: "danger", do: "block", arg: id }] }; },
-    book: (want) => bookPanel("book", false, want), repair: () => bookPanel("new-repair", true),
-    cancel: (id) => ({ title: `Cancel ${repair(id).number}?`, text: `${repair(id).bike}, ${near(repair(id).at)}`, body: kit.says(["The time is free for somebody else.", "It costs nothing. You can book again at any time."]), acts: [{ title: "Keep it", kit: "hide" }, { title: "Cancel the repair", look: "danger", do: "cancel", arg: id }] }),
+    book: (want) => bookPanel("book", want),
+    // One question for both, each in their own words: the customer cancels their own repair, the owner somebody else's.
+    cancel: (arg) => { const [id, owner] = arg.split("|"), x = repair(id); return { title: `Cancel ${x.number}?`, text: `${x.bike}, ${near(x.at)}`, body: kit.says(owner ? ["The time is free for other customers.", `${x.customer.name} gets no message about it. Call them if they don't know yet.`] : ["The time is free for somebody else.", "It costs nothing. You can book again at any time."]), acts: [{ title: "Keep it", kit: "hide" }, { title: "Cancel the repair", look: "danger", do: "cancel", arg: id }] }; },
     service: (id) => { const s = kit.data.services.find((x) => x.id === id); return { panel: true, title: s ? `Edit ${s.name}` : "New service", form: "service", save: s ? "Save" : "Add", req: "REQ-8", body: kit.form({ id: "service", values: s ? { name: s.name, price: String(s.price), minutes: String(s.minutes), about: s.about } : {}, fields: [{ name: "name", title: "Name" }, [{ name: "price", title: "Price", before: "€", check: whole }, { name: "minutes", title: "Minutes", check: whole }], { name: "about", title: "What is done", type: "long", free: true }], save: (v) => { const made = { name: v.name, price: Number(v.price), minutes: Number(v.minutes), about: v.about }; if (s) Object.assign(s, made); else kit.data.services.push({ id: `s${kit.data.services.length + 1}`, star: false, on: true, ...made }); kit.toast(`${v.name} is saved`); } }) }; },
     password: (who) => ({ title: "Change password", form: "password", save: "Change password", body: kit.form({ id: "password", fields: [{ name: "old", title: "Current password", type: "password" }, { name: "next", title: "New password", type: "password", hint: "At least 12 characters", check: long }], save: () => { kit.data.sign[who].changed = new Date(); kit.toast("Your password is changed"); } }) }),
     device: (arg) => { const [who, id] = arg.split("|"), x = kit.data.sign[who].devices.find((y) => y.id === id); return { title: `Sign out on ${x.title}?`, body: kit.says(["Whoever uses it there has to sign in again.", "You stay signed in on this device."]), acts: [{ title: "Stay signed in", kit: "hide" }, { title: "Sign out there", look: "danger", do: "signOutThere", arg }] }; },
@@ -79,9 +81,9 @@ kit.app({
     seenAll: (list) => { markSeen(kit.data[list], kit.data[list].map((n) => n.id)); kit.toast("All are marked as read"); },
     signOutThere: (arg) => { const [who, id] = arg.split("|"), list = kit.data.sign[who].devices, x = list.find((y) => y.id === id); list.splice(list.indexOf(x), 1); kit.ui.over = null; kit.toast(`${x.title} is signed out`); },
     want: (id) => { kit.data.want = id; kit.go("sign-in"); },
-    move: (arg) => { const [id, to] = arg.split("|"), x = repair(id), was = { state: x.state, paid: x.paid }; x.state = to; x.paid = to === "Picked up"; kit.toast(`${x.number}: ${to}${to === "Ready" ? ". The customer gets an email" : ""}`, { undo: () => Object.assign(x, was) }); },
+    move: (arg) => { const [id, to] = arg.split("|"), x = repair(id), was = { state: x.state, paid: x.paid }; x.state = to; x.paid = to === "Picked up"; kit.toast(`${x.number}: ${to}${to === "Ready" && mailed(x) ? ". The customer gets an email" : ""}`, { undo: () => Object.assign(x, was) }); },
     putBack: (id) => { const s = kit.data.services.find((x) => x.id === id); s.on = true; kit.toast(`${s.name} is on the list again`); },
-    ready: (ids) => { const list = ids.split(",").map(repair), was = list.map((x) => x.state); list.forEach((x) => { x.state = "Ready"; }); kit.ui.tables.repairs?.picked.clear(); kit.toast(list.length > 1 ? `${list.length} bikes are ready` : `${list[0].number} is ready. The customer gets an email`, { undo: () => list.forEach((x, i) => { x.state = was[i]; }) }); },
+    ready: (ids) => { const list = ids.split(",").map(repair), was = list.map((x) => x.state); list.forEach((x) => { x.state = "Ready"; }); kit.ui.tables.repairs?.picked.clear(); kit.toast(list.length > 1 ? `${list.length} bikes are ready` : `${list[0].number} is ready${mailed(list[0]) ? ". The customer gets an email" : ""}`, { undo: () => list.forEach((x, i) => { x.state = was[i]; }) }); },
     cancel: (id) => { const x = repair(id), was = x.state; x.state = "Cancelled"; kit.ui.over = null; kit.toast(`${x.number} is cancelled`, { undo: () => { x.state = was; } }); },
     block: (id) => { const c = kit.data.customers.find((x) => x.id === id); c.blocked = !c.blocked; kit.ui.over = null; kit.toast(`${c.name} is ${c.blocked ? "blocked" : "active again"}`, { undo: () => { c.blocked = !c.blocked; } }); },
     recommend: (id) => { kit.data.services.forEach((s) => { s.star = s.id === id; }); kit.toast(id ? "Customers see it as recommended" : "Nothing is recommended now"); },

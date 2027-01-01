@@ -332,7 +332,8 @@ svg { display: block; flex: none; }
 .k-frame.site { grid-template-columns: minmax(0, 1fr); background: var(--card); } .k-frame.site > .k-side:not(.out) { display: none; }
 .k-site { position: sticky; z-index: 6; top: 0; background: var(--card); border-bottom: 1px solid var(--line); } .k-site > div, .k-end > div { display: flex; align-items: center; gap: 14px; width: min(1180px, 100%); min-height: 66px; margin: auto; padding: 0 26px; }
 .k-site .k-logo { padding: 0; } .k-site nav { display: flex; flex: 1; gap: 2px; padding-left: 18px; } .k-site nav a { padding: 8px 12px; color: var(--ink-2); border-radius: 8px; font-weight: 550; white-space: nowrap; } .k-site nav a:hover { color: var(--ink); background: var(--hover); } .k-site nav a[aria-current] { color: var(--main-2); }
-.k-frame.site .k-main { width: min(1180px, 100%); min-height: calc(100% - 130px); margin: auto; } .k-end { color: var(--ink-2); background: var(--page); border-top: 1px solid var(--line); } .k-end > div { flex-wrap: wrap; justify-content: space-between; padding-block: 18px; }
+/* The foot stands at the lower edge of a short page, and below the content of a long one, however high the top and the foot are. */
+.k-frame.site .k-scroll { display: flex; flex-direction: column; } .k-frame.site .k-scroll > * { flex: none; } .k-frame.site .k-scroll > .k-main { flex: 1 0 auto; width: min(1180px, 100%); margin: 0 auto; } .k-end { color: var(--ink-2); background: var(--page); border-top: 1px solid var(--line); } .k-end > div { flex-wrap: wrap; justify-content: space-between; padding-block: 18px; }
 
 /* On a phone. The size of the product's own window counts, so the phone view works in the review bar too. */
 @container app (max-width: 820px) {
@@ -357,6 +358,11 @@ svg { display: block; flex: none; }
   .k-table td.first .k-person small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .k-card > header { flex-wrap: wrap; } .k-card > header > div:first-child { flex-basis: 55%; } .k-options.chips label { min-height: 44px; }
   .k-door { grid-template-columns: 1fr; } .k-door aside { display: none; } .k-door > section { align-content: start; padding: 34px 22px; } .k-form .two { grid-template-columns: 1fr; } .k-rows > div { gap: 12px; }
+  /* The button of a row or of a note stands below its words where they would get less than 200 pixels beside it, as on a phone. On a tablet it stays beside them. */
+  .k-rows > div:has(> .k-btn) { flex-wrap: wrap; } .k-rows > div:has(> .k-btn) > div:first-child, .k-rows > div:has(> .k-btn) > .grow { flex-basis: 200px; } .k-rows > div > .k-pic ~ .k-btn { margin-left: 46px; }
+  .k-note:has(> .k-btn) { flex-wrap: wrap; } .k-note:has(> .k-btn) > div { flex-basis: 200px; } .k-note > .k-btn { margin-left: 29px; }
+  /* Without the bar at the bottom of a phone, a page keeps no room for it. */
+  .k-frame:not(:has(+ .k-tabs-phone)) .k-main { padding-bottom: 24px; } .k-frame:not(:has(+ .k-tabs-phone)) .k-end > div { padding-bottom: 18px; }
 }
 @media (max-width: 820px) { .k-bar { gap: 6px; padding: 0 8px; } .k-bar .k-far, .k-bar > b { display: none; } .k-bar .k-seg { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; } .k-bar .k-gap { display: none; } .k-bar label { flex: none; min-width: 0; font-size: 0; gap: 0; } .k-bar select { max-width: 25vw; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
