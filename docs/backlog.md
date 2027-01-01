@@ -1,7 +1,7 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 31 December 2026.
+Last updated: 1 January 2027.
 
 ## Waiting for you
 
@@ -14,8 +14,7 @@ Last updated: 31 December 2026.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
-| Say yes or no to merging the product standard (pull request 260) | Step 4 is built and tested. Until it is merged, no real request uses the list, and request 254 can't get it |
-| Say whether the kit's sample prototype is corrected next, as a small task of its own | The Design Reviewer's test fails, on master too. The reviewer finds eight faults in the sample that the Prototype Builder copies from, so every new prototype is likely to be sent back once. The list is under "Open" in step 4 |
+| Say yes or no to merging the corrected sample prototype | You said "fix the sample prototype" on 1 January. It is corrected on the branch `sample-prototype`. What changed and what was checked is under "The kit's sample prototype" below |
 | Two people for what matters most (S-79): may one person hold both roles? | You said that roles such as maker and checker are enough, and that nothing else is built for it. So a person who has both roles can prepare and approve alone. Say so if a product should forbid that |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
@@ -396,7 +395,7 @@ Not checked, or known to be weak:
 - On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the
   screen.
 
-## The product standard (step 4): built on 1 January, waits for your yes to merge
+## The product standard (step 4): merged on 1 January
 
 What every product has without anyone asking, such as a way back for a forgotten password. Seven
 small tasks. The first four were pushed one by one, the last three together:
@@ -741,8 +740,8 @@ Open:
 - The Architect's own file of standard tools still says that one application is the normal start.
   Your wish for a history service is in the list and in step 8 of the plan, and reaches the
   Architect through the requirements. Its own file changes in step 8, with a test of that agent.
-- **No real request has used any of this yet.** Runs use master, so the first one comes after
-  the merge. Request 254 gets the list when you send its requirements back to the analyst.
+- **No real request has used any of this yet.** It was merged on 1 January, so the next request
+  is the first. Request 254 gets the list when you send its requirements back to the analyst.
 - **A client's contract can't reach a real request yet.** Only a test can put `contract.md` into
   a run. It needs a small task of its own: a way to mark an attached file as the contract.
 - **Nobody sends the migration request for old data by itself.** The requirements and Gate 1
@@ -750,27 +749,10 @@ Open:
 - **A comparison knows an app only from its map,** from what finished work did, and from your
   words. So many rows say "Can't tell", with what somebody would have to look at: 35 of 58 for
   the made-up app. Letting the planner read the code would be a bigger step.
-- **The Design Reviewer's test doesn't pass, and it didn't before this step.** The same test on
-  master fails in the same two ways. First, the judge counts the list of devices where a person
-  is signed in as something nobody asked for, though `screens.md` gives every profile that part.
-  Second, the kit's own sample prototype should pass, and the reviewer sends it back. Two
-  reviews, one on master and one on this branch, agree on these faults of the sample:
-
-  | Fault in the kit's sample prototype | Found on |
-  | --- | --- |
-  | Repairs are booked on days when the workshop is closed. The dates follow today's date, and it shows most on a Thursday and a Friday | Master and this branch |
-  | The word "Recommended" breaks in the middle on the price cards | Both |
-  | The profile has no way to change the password and no list of signed-in devices | Both |
-  | The owner has a bell, but no page with all notifications | Both |
-  | The owner's pages show initials where the customer has a photo | Both |
-  | The owner's first page names a wish of customers that the product can't receive | Both |
-  | On a phone the lists of repairs are long and uneven | Both |
-  | Two links under the owner's sign-in break into two lines | Both |
-
-  On this branch the reviewer also said that the sample's profile offers a language, though the
-  shop has one. The corrected sentence in `screens.md` rules that out, so that choice is gone
-  from the sample now. The eight faults above need a small task of their own: correct the sample
-  and the judge, then run this test and the Prototype Builder's again.
+- **The Design Reviewer's test didn't pass when this step was merged,** and it didn't before
+  the step. The judge counted the list of signed-in devices as something nobody asked for, and the
+  kit's own sample prototype was sent back with eight faults. Both are corrected in the small
+  task that followed: see "The kit's sample prototype" below.
 - **Each set ran once with the real Claude,** where the technical plan wanted three runs. The
   Builder and the Verifier weren't run at all, because their instructions didn't change.
 - **On a phone, a wide table in a document can't be reached by keyboard.** The list's own page in
@@ -797,6 +779,76 @@ Open:
 - Four areas have plainer names in the list than in the plan, such as "Who may do what" for
   "Roles". Your review decides which names stay.
 - The review pages aren't part of the factory. Each is a single file for one review.
+
+## The kit's sample prototype: corrected on 1 January, not merged yet
+
+The Prototype Builder learns from one sample, a bicycle workshop. The Design Reviewer's test hands
+that sample to the reviewer and expects "pass". It got "fix", on master too. So every new prototype
+was likely to be sent back once, for faults it had copied. You said "fix the sample prototype" on
+1 January.
+
+| What the reviewer found | What is there now |
+| --- | --- |
+| Repairs on days when the workshop is closed | Bikes come in on open days only. "Ready on" and "pick it up" name an open day. A notification has the time of the step that it reports |
+| "Recommended" broke in the middle of the word | The mark sits on the upper edge of the card. Every name keeps one line, and six cards are three and three |
+| No password and no signed-in devices in the profile | Both profiles have them, each with a dialog. The owner's profile is a page of its own, reached from the menu at the name |
+| The owner had a bell, but no page with all notifications | The page is there, with search and a filter |
+| Initials where the customer has a photo | The photo is on the customer's page and on each repair, and a click there opens the customer |
+| A wish of customers that the product can't know | "Needs you" holds only what the product knows, and "See" opens exactly what was counted |
+| Long, uneven lists on a phone | A row has two lines: what it is with its state, then the rest without the titles of the columns |
+| Two links under the owner's sign-in broke | Each link keeps its line |
+| A long booking form (one review of two) | Days and times are small tiles, and the price stays in sight |
+| Figures that fell, and two without a comparison (one review) | Four figures, each against the four weeks before. The switch for the chart's time stands in the chart |
+
+What changes for every prototype, and for finished products too:
+
+- The price cards, the links under a sign-in and the rows of a list on a phone, as in the table.
+- A "Save" button below a form is as wide as its word on a laptop.
+- A chart can carry a switch in its own head. Both starters have that as well.
+- Small tiles for many short choices, such as days and times. Prototypes have the part. The
+  starters have only its styles so far, so a Builder writes the few lines itself.
+- The guide tells the Prototype Builder about all of this, and to say who sees a person's photo.
+
+What happens to what exists:
+
+- A prototype that exists keeps its page. Only a new or rebuilt prototype gets the new parts.
+- A finished app keeps its parts until you press "Get starter fixes" for it. From then on its lists
+  on a phone show the values without the titles of the columns, and only numbers keep them.
+
+Errors and special cases that the sample shows now:
+
+- Closing a day on which repairs are booked says how many stay as planned. They stand under "Needs
+  you" and in a view of their own until the day is open again. The product can't move them.
+- With every day closed nothing can be booked, and each page says so.
+- A cancellation lies before the booked time, because a repair can be cancelled only until then.
+
+The test's own files changed too. The sample's requirements name what is left out, as real
+requirements do: closing a single date such as a public holiday, paying online and other messages.
+The judge knows that the password and the signed-in devices belong to every profile.
+
+Checked:
+
+- The program that looks at a prototype: 24 screens, no problem, nothing left untried. The same on
+  a pretended Saturday, Sunday evening and early Monday.
+- I looked at every picture on a laptop and a phone, drawn with the wider font that GitHub's
+  machine uses. My own pictures had a narrower font before, which is why they had hidden the faults.
+- The sample's own figures on nine pretended days: no repair on a closed day, no step before its
+  booking, and all four figures rise gently.
+- Used like a person in a browser, 22 steps: both dialogs of the profile, closing a day, every day
+  closed, the chart's switch and its table, a booking by the customer and one by the owner.
+- All Python tests on Linux in Docker: 2,416 passed, 2 skipped. After the last small corrections
+  the tests around the kit, the sample and the agents' test sets ran again: all passed.
+- The page tests of both starters in Docker: 112 and 66 passed, and the types are right.
+
+Open:
+
+- **The real Claude hasn't judged the corrected sample yet.** That test runs on GitHub, so it
+  needs the branch there first.
+- The Prototype Builder hasn't built a prototype from the new sample yet.
+- Chrome only. No Safari, no Firefox and no real phone.
+- Five price cards stand as three and two. Three cards on a tablet stand as two and one.
+- The starters' own walks through a finished app ran only on GitHub before, and haven't run on
+  this change yet. They open every list on a phone.
 
 ## A gate is reviewed one thing at a time: built on 29 December
 

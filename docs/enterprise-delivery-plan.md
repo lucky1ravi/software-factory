@@ -23,7 +23,7 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 1 | Ask before assuming | 2 | **Done** | |
 | 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
 | 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Done**, merged on 31 December | |
-| 4 | The product standard | 2, 3 | **Built** on 1 January, waits for your yes to merge: the list has 86 points, every agent knows what was settled, Gate 1 shows it in one sentence, and an app can be compared with it | Everything after it hangs on what a product must have |
+| 4 | The product standard | 2, 3 | **Done**, merged on 1 January: the list has 86 points, every agent knows what was settled, Gate 1 shows it in one sentence, and an app can be compared with it | Everything after it hangs on what a product must have |
 | 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
 | 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
@@ -226,7 +226,7 @@ step.
 
 # Step 4. The product standard
 
-Agents: 2, 3. State: **built** on 1 January, and it waits for your yes to merge. You reviewed
+Agents: 2, 3. State: **done**, merged on 1 January. You reviewed
 the list three times, and it has 86 points now. The Product Analyst settles it for each new
 product, and a program refuses gaps. The Spec Critic checks whether each point is settled truly.
 The agents after them know what was settled, the Product Planner settles it once for a product
