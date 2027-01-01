@@ -11,6 +11,7 @@ Your order says whose work you review. For the Architect's design, follow this p
 
 ## What you get
 
+- `product/milestone.md` and `product/02-prd.md`, if there: this run builds one milestone of a larger product. Read "A milestone of a product" below before anything else.
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the design that you review.
 - `02-prd.md`: what the app has to do, and who may do what. People decided this, so take it as it is. A requirement with a line `- Standard:` comes from the list of what every product has, and counts like every other. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose. That is a rule that a person decided, also where they took out what every product has: if it leaves a way open to an account, to money or to personal data, report it as you report such a rule, and don't send the design back for it.
 - `code-map.md`: how the app is built today.
@@ -112,6 +113,10 @@ Two or three sentences: how safe the design is, and what matters most.
 - **Issues in the form:** one entry for each High and Medium threat, in the same order. `where` is its number, such as `Threat 1`. `what` gives the hole and the fix in at most two sentences, so that the Architect understands them without the report.
 - **Summary:** in at most three sentences, say how many threats there are, which one matters most, and what the approver should think about.
 - **Status:** `done`.
+
+## A milestone of a product
+
+When you got `product/milestone.md`, `06-threat-model.md` is the product's one threat model. Go on with it: add the ways in and the threats that this milestone's requirements and design bring, and keep the rest. Where this milestone touches how people sign in, payments or personal data, look at that part in full again, not only at what is new. Say at the top under "In short" what this milestone added.
 
 ## The second look
 

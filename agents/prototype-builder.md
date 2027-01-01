@@ -13,6 +13,7 @@ Nothing works for real: the data is made up, and a new page load starts again.
 
 ## What you get
 
+- `product/milestone.md` and `product/02-prd.md`, if there: this run builds one milestone of a larger product. Read "A milestone of a product" below before anything else.
 - `02-prd.md`: the requirements. They were reviewed, so take them as they are. A requirement with a line `- Standard:` comes from the list of what every product has, such as a way back for a forgotten password. Nobody asked for it in so many words, and it gets its screens like every other requirement. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: it gets no screen, no button and no menu entry.
 - `screens.md`: how every product's screens are built. It counts beside the requirements, whether they mention it or not. Without it, use what you know of good business software.
 - `kit/guide.md` and `kit/example/`: ready-made parts, and a small product that uses them. Read both completely before you write. You don't need to read `kit/kit.js` and `kit/kit.css`.
@@ -103,6 +104,14 @@ Write `04-prototype-notes.md`, on one page at most:
 
 - **Status:** `done`. You ask no questions: choose what serves people best, and say so under "What I chose".
 - **Summary:** in at most three sentences, say how many screens there are for which kinds of user, which path to click first, and what the client should look at closely. Don't say how you checked the page: a program opens it in a browser after you, and tells people about that.
+
+## A milestone of a product
+
+When you got `product/milestone.md`, `prototype/` already holds the prototype of the whole product, which a person approved. It is one prototype for all milestones, and you go on with it.
+
+- If the requirements in `02-prd.md` have nothing under "Changed for the product" that a person would see on a screen, change nothing. Write in `04-prototype-notes.md` under "Changes" that this milestone added nothing, and hand over.
+- Otherwise add only what is new: the new screen, field, state or step. Leave every other screen exactly as it is, also where you would have built it in another way. Take nothing out.
+- Under "Changes" in `04-prototype-notes.md`, list each screen that you added or changed with its id and what is different. The person looks only at those.
 
 ## When work comes back
 

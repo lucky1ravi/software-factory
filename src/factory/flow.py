@@ -25,6 +25,14 @@ def _nothing(_state: RunState, _folder: Path) -> str:
     return ""
 
 
+def _none(_state: RunState, _folder: Path) -> list[str]:
+    return []
+
+
+def _no_reason(_state: RunState, _folder: Path, _gate: str) -> str:
+    return ""
+
+
 class Flow:
     """Changes a run's position and status. It never saves anything itself."""
 
@@ -34,6 +42,10 @@ class Flow:
         self.clock = clock
         # Says which earlier run a step has to wait for. See `factory.milestones`.
         self.held: Callable[[RunState, Path], str] = _nothing
+        # Keeps what a finished run wrote for its product. See `factory.product`.
+        self.ended: Callable[[RunState, Path], list[str]] = _none
+        # Says why a gate needs no person, if so. See `factory.product`.
+        self.nothing_new: Callable[[RunState, Path, str], str] = _no_reason
 
     def maker(self, gate: str) -> AgentSpec | None:
         """The agent whose change goes into the app at this gate, if there is one."""
@@ -77,6 +89,8 @@ class Flow:
         if state.position >= len(state.route):
             state.status, state.waiting = "done", None
             self.log(state, CONTROL, "finished")
+            for said in self.ended(state, folder):
+                self.log(state, CONTROL, said)
             return
         step = state.step
         if step.app:
@@ -85,6 +99,10 @@ class Flow:
         if step.kind == "each_task":
             self._open_tasks(state, folder)
         elif step.kind == "gate":
+            if why := self.nothing_new(state, folder, step.name):
+                self.log(state, CONTROL, f"{step.name} needs no approval: {why}")
+                self.go_to(state, state.position + 1, folder)
+                return
             self.wait(state, "gate", step.name)
         elif step.name == FIRST_HELD and (earlier := self.held(state, folder)):
             self.wait(state, "earlier", earlier, back_to=state.position)

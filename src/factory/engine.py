@@ -16,7 +16,7 @@ from typing import Any
 
 import yaml
 
-from factory import ahead, asking, creating, earlier, limits, milestones
+from factory import ahead, asking, creating, earlier, limits, milestones, product
 from factory import review as reviewing
 from factory import several
 from factory.checks import CheckInput, CodeFacts, Finding, load_checks
@@ -178,6 +178,9 @@ class Engine:
         self.flow = flow
         at_once = flow.workflow.milestones_at_once
         flow.held = partial(milestones.held_by, records, at_once=at_once)
+        flow.ended = partial(product.ended, records)
+        if flow.workflow.milestones_ask_what_is_new:
+            flow.nothing_new = product.nothing_new
         self.factory = flow.factory
         self.workflow = flow.workflow
         self.records = records
@@ -1285,6 +1288,9 @@ class Engine:
             if not app:
                 self._give_plan(run_folder, request)
                 self._give_starter(run_folder, request)
+            if mine := milestones.module_of(state, run_folder):
+                # A milestone goes on with the product's documents.
+                product.give(self.records, mine[0], mine[1], run_folder)
             return problem
         self._give_guides(run_folder, several.joined_guides(apps), None)
         plans = [
@@ -1334,7 +1340,8 @@ class Engine:
             else f"The size is {size} now, not {before}: {form['reason']}"
         )
         self.flow.log(state, CONTROL, f"size after the requirements: {size}")
-        if count <= self.workflow.milestones_above or state.apps:
+        one = (self.records.work(state) / product.MILESTONE).is_file()
+        if count <= self.workflow.milestones_above or state.apps or one:
             return said
         here = state.position + 1
         route = self.workflow.routes.get(state.type or "", ())

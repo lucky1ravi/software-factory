@@ -86,6 +86,8 @@ class Workflow:
     milestone_sizes: tuple[tuple[int | None, int, int], ...] = ()
     # How many milestones of one product are built at the same time.
     milestones_at_once: int = 1
+    # A milestone's gate asks a person only when something is new or changed.
+    milestones_ask_what_is_new: bool = True
 
     def milestones_for(self, requirements: int) -> tuple[int, int] | None:
         """The least and the most milestones for a product of this size."""
@@ -342,6 +344,7 @@ def load_workflow(factory: Factory, path: Path) -> Workflow:
             for one in raw.get("milestone_sizes", ())
         ),
         milestones_at_once=raw.get("milestones_at_once", 1),
+        milestones_ask_what_is_new=raw.get("milestones_ask_what_is_new", True),
     )
     _check_names(factory, workflow)
     for file in workflow.shared:

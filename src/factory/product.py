@@ -1,0 +1,301 @@
+"""One set of documents for a product that is built in milestones.
+
+The run that wrote the requirements of the whole product, its prototype and the
+design of what all milestones share ends there. What it wrote becomes the product's
+documents, kept beside its approved plan. A milestone's run is given them when it
+starts: it builds on them and writes nothing a second time. When it is finished,
+what it changed goes back into the product's documents. So there is one requirements
+document, one prototype and one design, however many milestones there are.
+
+Two milestones can be built at the same time. Requirements go back one by one, by
+their numbers. A file goes back whole if no other milestone changed it meanwhile.
+If one did, the product keeps that one, and this milestone's file is kept beside it
+for the next run to join.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import shutil
+from collections.abc import Iterator
+from pathlib import Path
+
+import yaml
+
+from factory import creating, milestones
+from factory.records import Records
+from factory.state import RunState
+
+# Where a milestone's run finds what it doesn't write itself.
+GIVEN = "product"
+PRD = "02-prd.md"
+# Which milestone the run builds, and with which requirements.
+MILESTONE = f"{GIVEN}/milestone.md"
+# What the run was handed, so that the program sees what it changed.
+TAKEN = f"{GIVEN}/taken.yaml"
+# What two milestones changed at the same time, for the next run to join.
+TO_JOIN = "to-join.md"
+# What a milestone goes on with, in place: it adds to these and starts none anew.
+GOES_ON = (
+    "prototype/**/*",
+    "04-prototype-notes.md",
+    "05-*.md",
+    "adr/*.md",
+    "06-threat-model.md",
+)
+# A milestone's requirements document says here what it changed for the product.
+CHANGED = "Changed for the product"
+LISTED = "Requirements of this milestone"
+_BLOCK = re.compile(r"^### (REQ-\d+): .*?(?=^### REQ-\d+: |^## |\Z)", re.M | re.S)
+_ASKED = re.compile(r"^- (REQ-\d+)\b", re.MULTILINE)
+
+
+def store(records: Records, app: str) -> Path:
+    """Where the product's documents are kept, beside its approved plan."""
+    return records.memory(app).with_suffix("")
+
+
+def ended(records: Records, state: RunState, folder: Path) -> list[str]:
+    """A run is finished: keep what it wrote for the product. Says what it did."""
+    text = folder / "00-request.md"
+    wanted = creating.in_request(text.read_text("utf-8")) if text.is_file() else None
+    app = state.app or (wanted.name if wanted else None)
+    if not app:
+        return []
+    if milestones.only_planned(state, folder):
+        keep(records, app, folder)
+        return [f"its documents are now the documents of {app}"]
+    mine = milestones.module_of(state, folder)
+    if mine and (store(records, app) / PRD).is_file():
+        return give_back(records, app, mine[1], folder)
+    return []
+
+
+def keep(records: Records, app: str, folder: Path) -> None:
+    """The product's run ended: what it wrote is what the product has."""
+    kept = store(records, app)
+    for path in (folder / PRD, *_files(folder)):
+        if path.is_file():
+            _copy(path, kept / path.relative_to(folder))
+
+
+def give(records: Records, app: str, number: str, folder: Path) -> bool:
+    """Hand a milestone's run the product's documents. False if there are none.
+
+    A file that the run hasn't changed since it got it is brought up to date, so a
+    run that waited for another milestone goes on with what that one left.
+    """
+    kept = store(records, app)
+    if not (kept / PRD).is_file():
+        return False
+    whole = (kept / PRD).read_text("utf-8")
+    (folder / GIVEN).mkdir(parents=True, exist_ok=True)
+    (folder / GIVEN / PRD).write_text(whole, encoding="utf-8")
+    (folder / MILESTONE).write_text(
+        _about(records, app, number, whole), encoding="utf-8"
+    )
+    waiting = kept / TO_JOIN
+    if waiting.is_file():
+        _copy(waiting, folder / GIVEN / TO_JOIN)
+    taken = _taken(folder)
+    for path in _files(kept):
+        name = path.relative_to(kept).as_posix()
+        mine = folder / name
+        if not mine.is_file() or _sha(mine) == taken.get(name):
+            _copy(path, mine)
+            taken[name] = _sha(path)
+    (folder / TAKEN).write_text(yaml.safe_dump(taken), encoding="utf-8")
+    return True
+
+
+def give_back(records: Records, app: str, number: str, folder: Path) -> list[str]:
+    """Put what a finished milestone changed into the product's documents."""
+    kept = store(records, app)
+    said: list[str] = []
+    own = folder / PRD
+    if own.is_file():
+        old = (kept / PRD).read_text("utf-8")
+        new = joined(old, own.read_text("utf-8"))
+        if new != old:
+            (kept / PRD).write_text(new, encoding="utf-8")
+            said.append(f"the requirements of {app} now have what {number} changed")
+    taken = _taken(folder)
+    both: list[str] = []
+    for path in _files(folder):
+        name = path.relative_to(folder).as_posix()
+        now, before = _sha(path), taken.get(name)
+        theirs = kept / name
+        if now == before or (theirs.is_file() and _sha(theirs) == now):
+            continue
+        if not theirs.is_file() or _sha(theirs) == before:
+            _copy(path, theirs)
+            said.append(f"{name} of {app} is as {number} left it")
+            continue
+        # Another milestone changed it meanwhile. Nothing is lost, and nothing is
+        # joined by a program that can't read it.
+        beside = theirs.with_name(f"{theirs.stem}.{number}{theirs.suffix}")
+        _copy(path, beside)
+        both.append(f"- `{name}`: as {number} left it, it is `{beside.name}`.")
+    if both:
+        waiting = kept / TO_JOIN
+        head = (
+            "# To join\n\nTwo milestones changed these at the same time. The "
+            "product has one of the two. Join the other into it, then say so.\n"
+        )
+        text = waiting.read_text("utf-8") if waiting.is_file() else head
+        waiting.write_text(text + "\n" + "\n".join(both) + "\n", encoding="utf-8")
+        said.append(f"{len(both)} files were changed by two milestones, see {TO_JOIN}")
+    return said
+
+
+def joined(whole: str, part: str) -> str:
+    """The product's requirements with a milestone's requirements put in.
+
+    A requirement with a known number takes the place of the old one. A new one
+    comes after the last.
+    """
+    mine = {found[1]: found[0].rstrip() + "\n\n" for found in _BLOCK.finditer(part)}
+    if not mine:
+        return whole
+    last = 0
+
+    def put(found: re.Match[str]) -> str:
+        return mine.pop(found[1], found[0])
+
+    text = _BLOCK.sub(put, whole)
+    for found in _BLOCK.finditer(text):
+        last = found.end()
+    if mine and last:
+        text = text[:last] + "".join(mine.values()) + text[last:]
+    return text
+
+
+def asked(folder: Path) -> list[str]:
+    """The requirements that this milestone's run writes. Empty if it isn't one."""
+    about = folder / MILESTONE
+    if not about.is_file():
+        return []
+    text = about.read_text("utf-8").split(f"## {LISTED}", 1)[-1].split("\n## ", 1)[0]
+    return _ASKED.findall(text)
+
+
+def _about(records: Records, app: str, number: str, whole: str) -> str:
+    """Which milestone this run builds, in words for the agents."""
+    titles = {
+        found[1]: found[0].split("\n", 1)[0][4:] for found in _BLOCK.finditer(whole)
+    }
+    try:
+        listed = yaml.safe_load(milestones.kept(records, app).read_text("utf-8"))
+        modules = {str(one["id"]).upper(): one for one in listed["modules"]}
+    except (OSError, yaml.YAMLError, KeyError, TypeError):
+        modules = {}
+    mine = modules.get(number, {})
+    lines = [
+        f"# This run builds milestone {number} of {app}",
+        "",
+        f"{app} is built in {len(modules) or 'several'} milestones. Its requirements, "
+        "its prototype and the design of what all milestones share are approved. "
+        f"They are the product's documents: `{GIVEN}/{PRD}` has all requirements, and "
+        "the prototype and the design are in this run's folder for you to go on with. "
+        "This run builds one milestone. It adds to these documents what it learns, "
+        "and writes none of them a second time.",
+        "",
+        f"## {LISTED}",
+        "",
+    ]
+    lines += [f"- {titles.get(one, one)}" for one in mine.get("requirements") or []]
+    needs = [str(one) for one in mine.get("depends_on") or []]
+    lines += ["", "## It builds on", ""]
+    lines += [f"- {one}: {modules.get(one, {}).get('name', '')}" for one in needs]
+    if not needs:
+        lines.append("Nothing. It is the first.")
+    if done := mine.get("done_when"):
+        lines += ["", "## Done when", "", *(f"- {one}" for one in done)]
+    others = [
+        f"- {name}: {one.get('name', '')} "
+        f"({', '.join(str(r) for r in one.get('requirements') or [])})"
+        for name, one in modules.items()
+        if name != number
+    ]
+    if others:
+        lines += ["", "## The other milestones, which this run doesn't build", ""]
+        lines += others
+    return "\n".join(lines) + "\n"
+
+
+def _files(folder: Path) -> Iterator[Path]:
+    for pattern in GOES_ON:
+        for path in sorted(folder.glob(pattern)):
+            if path.is_file() and not path.is_symlink():
+                yield path
+
+
+def _taken(folder: Path) -> dict[str, str]:
+    try:
+        found = yaml.safe_load((folder / TAKEN).read_text("utf-8"))
+    except (OSError, yaml.YAMLError):
+        return {}
+    return dict(found) if isinstance(found, dict) else {}
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _copy(path: Path, to: Path) -> None:
+    to.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, to)
+
+
+def nothing_new(_state: RunState, folder: Path, gate: str) -> str:
+    """Why a milestone's gate needs no person: nothing is there that they haven't
+    approved. Empty if they have to look.
+
+    The person approved the product's requirements, its prototype and its design.
+    A milestone asks again only for what it adds or changes.
+    """
+    if not (folder / MILESTONE).is_file():
+        return ""
+    taken = _taken(folder)
+    if gate == milestones.APPROVED_AT:
+        own = folder / PRD
+        changed = _part(own, CHANGED)
+        if not _says_nothing(changed):
+            return ""
+        screens = [
+            p for p in _files(folder) if p.relative_to(folder).parts[0] == "prototype"
+        ]
+        if any(taken.get(p.relative_to(folder).as_posix()) != _sha(p) for p in screens):
+            return ""
+        return "the requirements and the prototype are as you approved them"
+    if gate == milestones.DESIGNED_AT:
+        try:
+            form = yaml.safe_load((folder / "01-intake.yaml").read_text("utf-8"))
+            touches = list(form.get("touches") or [])
+        except (OSError, yaml.YAMLError, AttributeError):
+            return ""
+        # Sign-in, payments and personal data always go to the person.
+        if touches or not _says_nothing(
+            _part(folder / "05-architecture.md", "Changes")
+        ):
+            return ""
+        return "the design only adds to the one that you approved"
+    return ""
+
+
+def _part(path: Path, name: str) -> str | None:
+    if not path.is_file():
+        return None
+    found = re.search(
+        rf"^## {re.escape(name)}[ \t]*\n(.*?)(?=^## |\Z)",
+        path.read_text("utf-8"),
+        re.M | re.S,
+    )
+    return found[1].strip() if found else None
+
+
+def _says_nothing(text: str | None) -> bool:
+    return text is not None and text.casefold().startswith(
+        ("nothing.", "nothing changed")
+    )

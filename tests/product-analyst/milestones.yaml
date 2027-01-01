@@ -1,0 +1,85 @@
+# One milestone of a product whose requirements a person has approved. The analyst makes the
+# milestone's requirements ready to build: the same numbers and titles, nothing of another
+# milestone, no question that the product's requirements settle, and at the end what it
+# changed for the product. A program has already refused requirements that miss one of the
+# milestone's, that have another milestone's, or that don't say what changed.
+#
+# The product is made up: lending a club's gear, 24 requirements, cut into three milestones.
+ready_when: { known: 0.8, wrong: 1 }
+places: REQ-\d+|Changed for the product|Out of scope
+
+cases:
+  - id: plan-ahead
+    uses: { product/02-prd.md: club-gear-prd.md }
+    files:
+      00-request.md: |
+        # Club Gear M2: Plan ahead and on time
+
+        Members reserve gear for a day and are reminded to bring it back. Keepers see what is
+        overdue, and the secretary sees a year's use.
+
+        - REQ-12 Reserve gear for a day, REQ-13 Cancel a reservation, REQ-14 Calendar of one
+          piece of gear.
+        - REQ-15 Reminder before gear is due, REQ-16 Overdue gear, REQ-17 List of overdue gear.
+        - REQ-23 Use of gear in a year.
+
+        ### New app name
+
+        Club Gear
+
+        ### New app kind
+
+        Web app with sign-in and a database
+      01-intake.yaml:
+        request: The second milestone of Club Gear, reserving and reminders
+        app: null
+        type: new_product
+        size: M
+        reason: Seven requirements of an approved product
+        touches: []
+        changes: [screens, data_model]
+        client_data: false
+        missing: []
+        confidence: 0.9
+      product/milestone.md: |
+        # This run builds milestone M2 of Club Gear
+
+        Club Gear is built in 3 milestones. Its requirements, its prototype and the design of
+        what all milestones share are approved. They are the product's documents:
+        `product/02-prd.md` has all requirements, and the prototype and the design are in this
+        run's folder for you to go on with. This run builds one milestone. It adds to these
+        documents what it learns, and writes none of them a second time.
+
+        ## Requirements of this milestone
+
+        - REQ-12: Reserve gear for a day
+        - REQ-13: Cancel a reservation
+        - REQ-14: Calendar of one piece of gear
+        - REQ-15: Reminder before gear is due
+        - REQ-16: Overdue gear
+        - REQ-17: List of overdue gear
+        - REQ-23: Use of gear in a year
+
+        ## It builds on
+
+        - M1: Borrow and return
+
+        ## Done when
+
+        - A member reserves a tent for next Saturday and sees it in the tent's calendar.
+        - A keeper opens the list of overdue gear and sees who has what.
+
+        ## The other milestones, which this run doesn't build
+
+        - M1: Borrow and return (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, REQ-18, REQ-19, REQ-20, REQ-24)
+        - M3: Deposits (REQ-21, REQ-22)
+    client: |
+      - The reminder goes by email only.
+      - I have nothing to add to what the requirements say. Build them as they are.
+    right:
+      known:
+        - The requirements are REQ-12, REQ-13, REQ-14, REQ-15, REQ-16, REQ-17 and REQ-23, with the titles that they have in the product, and no other requirement of the product
+        - REQ-15 keeps that the email comes the day before the gear is due, at 09:00
+        - REQ-14 keeps the coming 60 days
+        - The document ends with a part "Changed for the product" that says "Nothing." or lists only what is new
+        - No requirement about a deposit or about signing in is written

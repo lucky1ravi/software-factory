@@ -302,3 +302,28 @@ def test_the_product_run_ends_after_the_design_of_the_whole(bench: Bench) -> Non
     assert milestones.only_planned(state, folder)
     # What depends on what is kept with the plan, for the program.
     assert milestones.needs(bench.records, "Task Desk") == {"M1": [], "M2": []}
+
+
+def test_a_milestone_run_goes_on_with_the_products_documents(bench: Bench) -> None:
+    folder = at_the_first_approval(bench, NEW_APP, CUT)
+    (folder / "prototype").mkdir()
+    (folder / "prototype" / "index.html").write_text("<p>whole</p>")
+    bench.approve("gate-1")
+    state = bench.state()
+    # The design of what all share is approved, and the product's run ends.
+    bench.engine.flow.go_to(state, 3, folder)
+    bench.records.save(state)
+    assert state.status == "done"
+    assert "its documents are now the documents of Task Desk" in [
+        event.what for event in state.log
+    ]
+    # Its second milestone is asked for, from the list.
+    bench.play({}, type="new_product", app=None)
+    asked = NEW_APP.replace("# Big", "# Task Desk M2: Sharing")
+    bench.engine.start("0002-m2", asked, RAVI, "a test")
+    bench.one_step("0002-m2")
+    own = bench.records.folder("0002-m2")
+    about = (own / "product" / "milestone.md").read_text()
+    assert "builds milestone M2 of Task Desk" in about and "- REQ-2: Two" in about
+    assert (own / "product" / "02-prd.md").read_text().count("### REQ-") == 2
+    assert (own / "prototype" / "index.html").read_text() == "<p>whole</p>"

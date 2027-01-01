@@ -11,7 +11,7 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
-from factory import ahead, creating, earlier, limits, milestones, several
+from factory import ahead, creating, earlier, limits, milestones, product, several
 from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, REQUEST_FILE, is_overdue
 from factory.errors import NotAllowedError
@@ -56,6 +56,9 @@ class People:
         self.flow = flow
         at_once = flow.workflow.milestones_at_once
         flow.held = partial(milestones.held_by, records, at_once=at_once)
+        flow.ended = partial(product.ended, records)
+        if flow.workflow.milestones_ask_what_is_new:
+            flow.nothing_new = product.nothing_new
         self.apps = {app.name: app for app in apps}
         self.workflow = flow.workflow
         self.records = records
@@ -715,6 +718,9 @@ class People:
                 (folder / name).write_text(text, encoding="utf-8")
             if done := earlier.work(self.records, app.name):
                 (folder / earlier.EARLIER_WORK).write_text(done, encoding="utf-8")
+        if mine := milestones.module_of(state, folder):
+            # What the other milestone added to the product's documents.
+            product.give(self.records, mine[0], mine[1], folder)
         position = waiting.back_to
         design = next(
             (

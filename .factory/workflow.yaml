@@ -44,6 +44,10 @@ milestone_sizes:
 # A milestone can be built once the milestones that it depends on are finished. This many of
 # one product are built at the same time. 1 builds them one after another.
 milestones_at_once: 2
+# You approved the product's requirements, prototype and design. A milestone's Gate 1 and
+# Gate 2 stop for you only if it adds or changes something there. Gate 2 always stops where
+# the milestone touches sign-in, payments or personal data. `false` stops at every gate.
+milestones_ask_what_is_new: true
 
 reminders:
   approver_after_hours: 4

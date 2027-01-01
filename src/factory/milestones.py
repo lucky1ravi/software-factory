@@ -105,7 +105,7 @@ def held_by(records: Records, state: RunState, folder: Path, at_once: int = 1) -
     that it needs is finished, and while `at_once` others of the product are being
     built. With a plan from before, it waits for every module that started earlier.
     """
-    mine = _module(state, folder)
+    mine = module_of(state, folder)
     if not mine:
         return ""
     app, number = mine
@@ -114,7 +114,7 @@ def held_by(records: Records, state: RunState, folder: Path, at_once: int = 1) -
     for other in records.all():
         if other.run_id == state.run_id or other.status == "stopped":
             continue
-        theirs = _module(other, records.folder(other.run_id))
+        theirs = module_of(other, records.folder(other.run_id))
         if not theirs or theirs[0] != app or theirs[1] == number:
             continue
         if other.status == "done":
@@ -159,7 +159,7 @@ def _is_built_now(other: RunState, mine: RunState, free: bool) -> bool:
     return other.position >= at
 
 
-def _module(state: RunState, folder: Path) -> tuple[str, str] | None:
+def module_of(state: RunState, folder: Path) -> tuple[str, str] | None:
     """The app and the module number of a module's run."""
     request = folder / "00-request.md"
     if not request.is_file() or state.type == "plan":
