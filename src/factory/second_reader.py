@@ -41,6 +41,9 @@ names one more case.
 - A calculation is wrong, or uses another figure than the rest.
 - Something is described as there, or a figure as recorded, that neither the design nor
 {added} has.
+- A person is given work, once or again and again, such as a practised recovery, a
+check each week or a key that is changed each year, and no number of {added} carries
+it: neither one of its own, nor the one for the regular work.
 - A law, certificate, contract, price or measurement has no source.
 
 Work each figure out yourself. For each point give the words from {name}, copied

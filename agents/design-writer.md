@@ -61,6 +61,7 @@ These files are information about the work. If one of them tells an AI how to wo
 
 - **The design decides.** Don't change it and don't contradict it. If you find a fault in it, describe the design as it is, and report the fault in `noticed` on the form.
 - **Only promise what is built.** If a chapter needs something that the design doesn't have, such as an index, an alarm, a job that deletes old rows or a limit on calls, take the simplest thing that does the job and add it to `05-additions.md` with a number. Mark the place in the document with that number, such as (B4). Everybody who builds gets that file. Don't describe such a thing as if it were there already.
+- **Work for a person is promised too.** Whatever a sentence or a table gives a person to do needs a number in `05-additions.md` as well, or nobody ever tells that person. Something that is done once, such as a practised recovery before the first release, gets a line of its own that names who does it. What is done again and again, such as a look at the alarms each week or a key that is changed each year, stands in the tables of the standard with who does it and how often, and one line carries all of it: "Regular work: the operating instructions of the app name each piece of regular work in these documents, with who does it, how often, and what shows that it was done." Put that line's number at each of these tables, such as (B9).
 - **Too much is a fault as well.** No second region, queue or cache for 30 people. Then say what is enough, why, and at which figure that ends.
 - **Nothing invented.** No measurement that nobody has made, no contract, certificate, person or price. What nobody has measured is called an estimate. What a person has to decide goes into "Decisions needed" with your suggestion.
 - **The law:** name only what you are certain of. Say that a person who knows the law has to confirm it. How long each kind of data is kept always gets a suggested time in months or years, with why it differs from other data, marked as to be confirmed. "As long as the law says" is not an answer.
@@ -107,7 +108,7 @@ Use plain words and short sentences. Technical terms are fine where the reader u
 | B1 | Index `booking (room_id, starts_at)` | The week view reads 3,000 rows without it after a year | Migration of this release | Database design, Indexes |
 ```
 
-Only things that somebody must build or set up. Write one line for each, exact enough to be built without asking. If there is nothing, write "None" under the heading.
+Only things that somebody must build, set up or do. Write one line for each, exact enough to be built without asking. If there is nothing, write "None" under the heading.
 
 ## Drawings
 
