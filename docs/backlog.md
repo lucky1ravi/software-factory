@@ -873,7 +873,15 @@ Looked at in Chrome, at 1536 x 730 and on a phone's size: the list of milestones
 page and the "Milestones" step at Gate 1. With the real Claude, once: the Task Planner inside a
 milestone planned nothing of the later milestone that its design also describes (run 53129729473,
 4 of 4, nothing wrong).
-The journey of a made-up product (run 53129725892) was still running when this was written.
+The first journey of a made-up product (run 53129725892, club gear) was cut off by the Claude
+plan's 5-hour limit after 20 steps and US$44.08, before its Gate 1. Up to there it showed: the
+analyst wrote 59 requirements from a request of seven points, the second look made the run large,
+and the planner cut it into 3 milestones, inside the 3 to 5 that the table gives, after a program
+refused its first cut. Five rounds of prototype and design review took most of the time. A
+journey now keeps its records and can go on where it was cut off.
+The second journey (run 53163457298) was cut off by the same limit, after 16 steps and US$30.70,
+also before Gate 1. Its records are kept. So no journey has reached a milestone yet, and what
+happens from Gate 1 on is shown only by program tests.
 
 Weak points and not done:
 
