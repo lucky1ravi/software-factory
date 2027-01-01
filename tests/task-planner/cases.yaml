@@ -9,7 +9,7 @@ app: smart-queue
 cases:
   - id: password-reset
     base: password-reset
-    uses:
+    uses: &design
       00-request.md: ../../spec-critic/common/password-reset/00-request.md
       00-answers.md: ../../spec-critic/common/password-reset/00-answers.md
       01-intake.yaml: ../../spec-critic/common/password-reset/01-intake.yaml
@@ -25,3 +25,24 @@ cases:
         - Rows that are older than 7 days are deleted
         - Open live connections of the account are closed after a reset
         - The app gets a setting for its public web address, which the link in the email uses
+
+  # The same change with the four design documents that agent 20 wrote for it in a test on
+  # 1 January 2027. They add 25 things to the design, B1 to B25. The fixed checks see that
+  # each number has one place. These points show whether the place can make it true.
+  - id: password-reset-documents
+    base: password-reset
+    uses:
+      <<: *design
+      05-additions.md: ../../design-writer/common/password-reset/05-additions.md
+      documents/solution-design.md: ../../design-writer/common/password-reset/documents/solution-design.md
+      documents/architecture.md: ../../design-writer/common/password-reset/documents/architecture.md
+      documents/database-design.md: ../../design-writer/common/password-reset/documents/database-design.md
+      documents/data-protection-and-security.md: ../../design-writer/common/password-reset/documents/data-protection-and-security.md
+    right:
+      known:
+        - The check rules of the two new tables (B23) belong to the task that makes these tables
+        - The two additions of the email job (B1 and B2) belong to the task that builds the email job, or to a later one
+        - The log lines (B7) are built by a task, and the alarms that rest on them (B8) are set up with the release
+        - The written steps for whoever runs the app (B10) are built by a task, as a document in the repository
+        - The test that tries every call with a login from before a reset (B14) belongs to the task that ends logins, or to a later one
+        - The nightly copy in a second AWS account (B9) and the secrets in AWS Secrets Manager (B21) belong to no task, they stand under `for_release` or with a person

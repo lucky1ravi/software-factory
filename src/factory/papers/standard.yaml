@@ -74,7 +74,9 @@
         sign-ins, sessions at once, calls a second on average and at the busiest moment, new
         records a day, files. Show the calculation of the busiest moment in one line. Every
         figure has a basis: a requirement, a person's answer, a calculation or a numbered
-        assumption.
+        assumption. What this request itself brings, such as bookings a day, has a row of its
+        own: worked out from the number of people who can do it, never from the costs or from a
+        round guess, and with how many of them the design can take before a limit is reached.
       tables:
         - { columns: Figure | At launch | After one year | After three years | Basis, rows: 8, numbers: At launch | After one year | After three years }
     - title: How it is built
@@ -392,7 +394,9 @@
         Every choice that is expensive to change later, one part for each: the options with
         what speaks for and against each, the choice, the reason, and the disadvantage that we
         accept with it. Every record of a decision is here, and also choices that the design
-        made without a record. Then all of them in one table.
+        made without a record. The first part is the way in which the request as a whole is
+        solved: at least two other ways to reach the same goal, with what speaks for each and
+        why it wasn't chosen. Then all of them in one table.
       parts: 4
       tables:
         - { columns: Option | For | Against, rows: 2, in_parts: true }

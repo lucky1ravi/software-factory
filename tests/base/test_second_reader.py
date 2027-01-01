@@ -65,6 +65,17 @@ def test_each_document_is_read_against_the_others(tmp_path: Path) -> None:
     assert "A program has measured" in alone and "can't be relied on" not in alone
 
 
+def test_the_reader_looks_for_work_that_no_number_carries(tmp_path: Path) -> None:
+    write(tmp_path)
+    reader = Reader([])
+    second_reader.read(reader, tmp_path, "a-model")
+    for question in reader.asked:
+        # A thing that nobody builds, and work that nobody is told to do.
+        assert "neither the design nor\n05-additions.md has" in question.text
+        assert "A person is given work" in question.text
+        assert "no number of 05-additions.md carries" in question.text
+
+
 def test_a_reading_that_fails_is_given_with_its_reason(tmp_path: Path) -> None:
     write(tmp_path)
     busy = files()[1]

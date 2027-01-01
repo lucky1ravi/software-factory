@@ -639,8 +639,9 @@ that step 8 was to bring is therefore done here. Step 8 still makes the design i
    a program counts it. Each check of a requirement needs a test, or a written reason, and exactly
    one task. Each addition (B1, B2 and so on) needs one place in the plan, a line in the Builder's
    log and a proof by the Verifier. What has no number is only read by agents: the Verifier reports where the code does
-   something else than the documents say. Two gaps are small tasks now: a decision that is still
-   open is only shown at Gate 2, and nobody looks for a promise that got no number.
+   something else than the documents say. Two gaps were found. Work for people, such as a weekly
+   comparison or a yearly practice run, had no number; since pull request 264 it has one. And a
+   decision that is still open is only shown at Gate 2; that is a small task.
 2. **Do the documents stay true while building?** Only in part. The code is held to the documents,
    and a changed request or a design that is sent back goes through the Design Writer again. But
    an answer of yours during the build changes the code and not the documents, nobody touches them
