@@ -800,6 +800,38 @@ Open:
 
 ## Large products in milestones (step 5): built and tested on 1 January, waits for your yes to the cut and to the merge
 
+**Second part, 1 January, after your "follow this doc and start implementing":**
+
+- **Few and large milestones, by the product's size.** The table is in `.factory/workflow.yaml`
+  (`milestone_sizes`): 21 to 50 requirements give 2 to 3 milestones, up to 120 give 3 to 5, up to
+  250 give 5 to 7, more give 6 to 9. The planner is told the numbers, and a program refuses a cut
+  outside them. With a reason it passes, and you read the reason before you approve.
+- **A milestone is a part that is released,** not a feature. It may be a large run. The planner's
+  seven rules are in its instructions.
+- **Milestones at the same time, by what depends on what.** A milestone is unlocked when every
+  milestone it depends on is finished, and unlocked ones are built at the same time, 2 at once
+  (`milestones_at_once`; 1 builds them one after another). The first approval says which can go
+  together and what you must give first, such as an account with a payment service.
+- **The design of what all milestones share is made once:** the product's request now ends after
+  Gate 2, not after Gate 1.
+
+Checked: 2,429 program tests in Docker, 151 screen tests, the build, style and types. With the real
+Claude, once: the planner cut three products inside the table, with nothing wrong found and 18 of
+20 expected points (run 53106313512, US$1.94). A club's gear with 24 requirements got 3 milestones
+(the second and third at the same time). The to-do list of request 254 with 61 got 4, where it had
+18 before, built one after another because sharing and reminders are limited by the paid plan. A
+chain of clinics with 126 got 7, in which notes and bills go at the same time, and then pharmacy
+and insurers.
+
+Not built yet, in this order: each milestone's run taking the approved requirements, the one
+prototype and the one design and writing its changes back into them; the first gate of a milestone
+asking only what is new; the tracker with the estimate; the other agents' instructions for working
+inside a milestone. Until then a milestone's run writes its own requirements and screens again
+from the planner's description. Nobody looked at the changed screens in a browser by eye. Two
+milestones built at the same time were tried only in program tests, never with real runs.
+
+**First part:**
+
 What is built:
 
 - **The size is judged twice.** After your answers, when the requirements are written, the Intake &

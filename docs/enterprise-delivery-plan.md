@@ -395,11 +395,22 @@ product as a whole.
   rules for those gates say.
 - You start each milestone yourself, or the next one of a wave when the one before is released.
 
-## Milestones side by side (step 5b, right after this)
+## Milestones at the same time
 
-The plan marks independent milestones now. Building two of a wave at the same time needs rules
-for who merges first into the same database and screens. That is the next small step, with a
-plan of its own on one screen.
+The plan says for every milestone which other milestones it can't work without. From that alone
+a program decides what can be built:
+
+- A milestone is **unlocked** as soon as every milestone that it depends on is finished. At the
+  start that is often only M1. When M1 is finished, it may unlock two or three at once.
+- Unlocked milestones that don't depend on each other are built **at the same time**. How many at
+  once is one number in `.factory/workflow.yaml` (`milestones_at_once`, now 2). With 1 they are
+  built one after another, so building at the same time is an option and not a must.
+- A milestone that isn't unlocked yet can still be designed. It then waits before its tests and
+  tasks are written, and goes on by itself when what it waits for is finished. Its design is
+  checked against what was really built in between.
+- Two milestones that are built at the same time change the same product. Each task is still
+  merged alone, on top of the newest code, with all tests run again, so the second one to merge
+  is tested together with what the first one added.
 
 ## Existing products, errors and special cases
 
@@ -770,7 +781,7 @@ person must add. Without that, "Something else" is offered for small tools only,
 
 ## Left over from earlier plans
 
-- Milestones side by side, and the copy of a product's documents in its own project
+- The copy of a product's documents in its own project
   (`milestones-plan.md`).
 - More AI providers (`ai-providers-plan.md`). Each one still needs your yes.
 
