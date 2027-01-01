@@ -19,7 +19,7 @@
   }
  ],
  "position": 0,
- "status": "working",
+ "status": "ready",
  "type": "audit",
  "size": "S",
  "app": null,
@@ -59,12 +59,14 @@
    "limit_usd": 1,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2027-01-01T11:05:01+00:00",
+   "usd": 0.1080306,
+   "turns": 6,
+   "session": "165879d1-88c7-4c59-8f2c-b3c54611f31a",
+   "outcome": "failed",
+   "problems": [
+    "There is no file workflow.yaml in the factory."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -76,8 +78,12 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "auditor: there is no file workflow.yaml in the factory.": 1
+ },
+ "to_fix": [
+  "There is no file workflow.yaml in the factory."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
