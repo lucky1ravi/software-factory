@@ -725,7 +725,11 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
     first.attempts[0].limit_seconds = 200_000
     first.log.append(Event(ago(4000), "factory", "finished"))
     remote.put(
-        first, {REQUEST_FILE: "# Club Gear M1: Borrow and return\n\n" + _GEAR_FORM}
+        first,
+        {
+            REQUEST_FILE: "# Club Gear M1: Borrow and return\n\nMembers take gear "
+            "out and bring it back.\n\n" + _GEAR_FORM
+        },
     )
     second = run(32, "Club Gear M2 Plan ahead", "new_product", 3000, tasks=4)
     second.app = None
@@ -734,7 +738,13 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
     )
     second.attempts = [tried("builder", second.position, 300, 21.5, task="T-001")]
     second.status = "ready"
-    remote.put(second, {REQUEST_FILE: "# Club Gear M2: Plan ahead\n\n" + _GEAR_FORM})
+    remote.put(
+        second,
+        {
+            REQUEST_FILE: "# Club Gear M2: Plan ahead\n\nMembers reserve gear.\n\n"
+            + _GEAR_FORM
+        },
+    )
 
 
 _SCREEN = """<!doctype html>
@@ -1078,6 +1088,7 @@ _TODO_CUT = """modules:
 """
 
 _GEAR_FORM = (
+    "## The app\n\n"
     "### New app name\n\nClub Gear\n\n"
     "### New app kind\n\nWeb app with sign-in and a database\n"
 )
