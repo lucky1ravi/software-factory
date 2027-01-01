@@ -28,7 +28,7 @@ DESIGNED = "gate-2"
 DECISIONS = "Decisions needed"
 # Who looks at the work of someone else before a person does.
 REVIEWERS = {"spec-critic": "requirements", "security-reviewer": "design"}
-MERMAID = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
+MERMAID = papers.DRAWINGS
 HEADING = re.compile(r"^#{1,4} (.+?)\s*$", re.MULTILINE)
 # What these documents are made from, in words that a client knows.
 MADE_FROM = {
@@ -44,7 +44,15 @@ MADE_FROM = {
 }
 # The pictures of the drawings, made once by a browser when the documents were written.
 PICTURES = "documents/pictures"
-SHOWN = re.compile(r"^!\[[^\]]*\]\(([^)]+)\)[ \t]*$", re.MULTILINE)
+# The picture that says what the colours of the boxes mean, and where it goes.
+LOOK = drawing.LOOK
+KEY = f"{PICTURES}/colours-{LOOK}.png"
+KEY_HERE = "<!-- what the colours mean -->"
+COLOURS = (
+    "**Colours in the drawings.** A box has the colour of what it is. The same colour "
+    "means the same kind of thing in all four documents."
+)
+SHOWN = re.compile(r'^!\[[^\]]*\]\(([^)\s]+)(?: "[^"]*")?\)[ \t]*$', re.MULTILINE)
 SIGNS = ("Client", "Architecture", "Security and data protection", "Operation")
 # Makes a picture of each drawing. Without a browser there is none.
 Photograph = Callable[[Mapping[str, str]], Mapping[str, bytes]]
@@ -124,9 +132,14 @@ def not_now(state: RunState, files: Container[str]) -> str:
     return ""
 
 
-def picture_of(source: str) -> str:
-    """The file with the picture of a drawing. A changed drawing has another name."""
-    return f"{PICTURES}/{hashlib.sha256(source.strip().encode()).hexdigest()[:16]}.png"
+def picture_of(source: str, look: str = LOOK) -> str:
+    """The file with the picture of a drawing.
+
+    A changed drawing has another name, and so has one that is drawn in a new way.
+    The first way of drawing had no number.
+    """
+    text = source.strip() if look == "1" else f"{look}\n{source.strip()}"
+    return f"{PICTURES}/{hashlib.sha256(text.encode()).hexdigest()[:16]}.png"
 
 
 def drawings(texts: Iterable[str]) -> dict[str, str]:
@@ -136,6 +149,8 @@ def drawings(texts: Iterable[str]) -> dict[str, str]:
         for one in MERMAID.finditer(text.replace("\r\n", "\n")):
             if svg := drawing.draw(one[1]):
                 found[picture_of(one[1])] = svg
+            if svg and drawing.has_kinds(one[1]):
+                found[KEY] = drawing.key()
     return found
 
 
@@ -198,27 +213,62 @@ def _chapters(written: str) -> str:
 def _with_drawings(
     markdown: str, material: Material, photograph: Photograph | None
 ) -> tuple[str, Mapping[str, bytes]]:
-    """Put a picture in the place of each drawing, or a table that says the same."""
-    pictures, missing = {}, {}
-    for number, found in enumerate(MERMAID.finditer(markdown), 1):
-        name, kept = f"{DRAWING}{number}", material.at(picture_of(found[1]))
+    """Put a picture in the place of each drawing, or a table that says the same.
+
+    With them comes the picture that says what the colours mean.
+    """
+    blocks = list(MERMAID.finditer(markdown))
+    sources = {f"{DRAWING}{n}": found[1] for n, found in enumerate(blocks, 1)}
+    key = f"{DRAWING}colours"
+    pictures: dict[str, bytes] = {}
+    missing: dict[str, str] = {}
+    as_before = set()
+    for name, source in sources.items():
+        kept, old = (material.at(picture_of(source, look)) for look in (LOOK, "1"))
         if kept in material.files:
             pictures[name] = material.files[kept]
-        elif photograph and (svg := drawing.draw(found[1])):
+        elif old in material.files:
+            # A set from before the drawings had colours keeps the pictures it has.
+            pictures[name] = material.files[old]
+            as_before.add(name)
+        elif photograph and (svg := drawing.draw(source)):
             missing[name] = svg
+    coloured = {
+        name
+        for name, source in sources.items()
+        if name in {*pictures, *missing} - as_before and drawing.has_kinds(source)
+    }
+    if coloured and material.at(KEY) in material.files:
+        pictures[key] = material.files[material.at(KEY)]
+    elif coloured and photograph:
+        missing[key] = drawing.key()
     if photograph and missing:
         pictures |= photograph(missing)
+    if not coloured & set(pictures):
+        pictures.pop(key, None)
     pieces, at = [], 0
-    for number, found in enumerate(MERMAID.finditer(markdown), 1):
+    for number, found in enumerate(blocks, 1):
         pieces.append(markdown[at : found.start()])
         at, name = found.end(), f"{DRAWING}{number}"
+        title, more = (_in_a_line(one) for one in drawing.said_of(found[1]))
         if name in pictures:
-            pieces.append(f"![{_place(markdown[: found.start()])}]({name})")
+            said = title or _in_a_line(_place(markdown[: found.start()]))
+            pieces.append(
+                f'![{said}]({name} "{more}")' if more else f"![{said}]({name})"
+            )
         elif rows := drawing.in_words(found[1]):
-            pieces.append(_table(rows))
+            pieces.append(f"**{title}**\n\n{_table(rows)}" if title else _table(rows))
         else:
             pieces.append(found[0])
-    return "".join([*pieces, markdown[at:]]), pictures
+    # The key is no figure, so it has no words below it.
+    colours = f"{COLOURS}\n\n![]({key})" if key in pictures else ""
+    text = "".join([*pieces, markdown[at:]]).replace(KEY_HERE, colours)
+    return text, pictures
+
+
+def _in_a_line(words: str) -> str:
+    """Words that can stand where a picture is named, without ending that place."""
+    return " ".join(words.translate(str.maketrans('[]"', "()'")).split())
 
 
 def _place(before: str) -> str:
@@ -256,6 +306,8 @@ def _about(material: Material, document: papers.Document) -> str:
             "decision that a person still has to make, R1 a risk, and B1 something "
             "that this set adds to the design. The assumptions are listed in the "
             "solution design, and the additions at the end of the architecture.",
+            "",
+            KEY_HERE,
         ]
     )
 

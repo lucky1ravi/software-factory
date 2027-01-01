@@ -92,7 +92,7 @@ Three goals shape everything else. …
 - The headings of the tables are those of the standard, word for word. You may add columns.
 - Requirements are REQ-1, records are adr/1, threats are "threat 1", assumptions are A1, decisions needed D1, risks R1. Assumptions stand only in the solution design, and the other documents name their number in brackets, such as (A3).
 - Write calls as the design does: `GET /api/bookings/{id}`.
-- Drawings are ```mermaid blocks. Use `flowchart` with short names on the boxes and `subgraph` for what belongs together, `sequenceDiagram`, or `erDiagram` with the columns that link tables. At most 12 boxes in one drawing. A sentence before each says what to look at.
+- Drawings are ```mermaid blocks, written as "Drawings" below says.
 - Don't write a cover, versions, a list of contents or approvals. A program adds them.
 
 Use plain words and short sentences. Technical terms are fine where the reader uses them; explain each once under "Words used". The solution design has as few of them as possible.
@@ -108,6 +108,50 @@ Use plain words and short sentences. Technical terms are fine where the reader u
 ```
 
 Only things that somebody must build or set up. Write one line for each, exact enough to be built without asking. If there is nothing, write "None" under the heading.
+
+## Drawings
+
+Many readers look at the drawings first, and some read nothing else. So each drawing makes one point, and its title says that point.
+
+In the standard, `picture` names the chapters that need a drawing and its kind, and `shows` says what it shows. Add more where a drawing says something faster than text. A program draws them, all in one look, so don't set colours, sizes or styles.
+
+````markdown
+The load balancer is the only part that the internet can reach.
+
+```mermaid
+flowchart TB
+  accTitle: Every way to the data leads through the application
+  accDescr: Nothing outside the cloud account can reach the database.
+  staff([Staff and members]):::people -->|HTTPS| door[Load balancer<br/>only port 443 is open]:::entry
+  subgraph cloud [AWS, region Mumbai]
+    door --> app[Application<br/>2 copies in 2 zones]:::service
+    app --> db[(PostgreSQL 16<br/>one writer, one standby)]
+    app -.->|e-mail to send| mail[Amazon SES]:::outside
+  end
+```
+````
+
+- **The title** is the line `accTitle:`, right after the first line. It is a sentence that says what the reader should see: "Every way to the data leads through the application", not "Architecture overview". `accDescr:` may add one more sentence.
+- **Every box says what it is,** with one of these words after `:::`. The box gets its colour from it, the same in all four documents.
+
+  | Kind | For |
+  | --- | --- |
+  | `people` | People, and what they hold: a browser, a phone |
+  | `entry` | The way in and its checks: a load balancer, a firewall, the sign-in |
+  | `service` | Our own programs and jobs |
+  | `data` | Where data is kept. Write a database, a bucket or a cache as `db[(Name)]`, and it needs no word |
+  | `message` | Queues, events and messages on their way |
+  | `outside` | Systems of other companies |
+  | `good`, `waiting`, `bad` | The steps of a process: allowed or done, waiting or held, and refused, failed or an attack |
+
+- **A box says little.** Its name has at most 28 letters. After `<br/>`, one or two lines of at most 34 letters each say what it does or how large it is. The rest belongs in the text or in a table. The words on an arrow say what goes over it, in two or three words.
+- **`flowchart LR`** is for steps that follow each other: a process, a pipeline, a recovery. The standard calls this kind `row`. **`flowchart TB`** is for what is built of what, and for layers. Put what belongs together into a `subgraph` with a short name: a network, a zone, a provider.
+- **`sequenceDiagram`** is for who talks to whom, in which order. `actor P as Person` is a person, `participant A as App` a part, and `box data What we keep` ... `end` around some of them gives them a kind. `A-xP: Refused` is a message that fails. `Note over A,D: One transaction` marks a border, and `alt` ... `else` ... `end` holds two endings.
+- **`erDiagram`** is for tables: each with its key and the columns that link it to others, and each line with a verb, as in `room ||--o{ booking : has`.
+- **At most 12 boxes or tables, or 7 people and parts, in one drawing.** One that needs more tries to say two things. Make two of it.
+- A sentence before each drawing says what to look at. After it, explain what it can't show.
+
+A program checks every drawing. One that can't be drawn comes back to you, and so does one without a title, with a box that doesn't say what it is, or with too many words.
 
 ## The form
 

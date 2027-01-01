@@ -11,9 +11,16 @@ from factory.papers import ADDED, Chapter, Design, Wanted, standard
 SAYS = "This chapter says in one or two sentences what a reader wants to know first."
 MORE = "Then it explains how it works, why it is this way, and what to watch. " * 4
 DRAWINGS = {
-    "parts": "flowchart TB\n  A[People] -->|asks| B[App]",
-    "steps": "sequenceDiagram\n  Staff->>App: Book",
-    "data": "erDiagram\n  room ||--o{ booking : has",
+    "parts": (
+        "flowchart TB\n  accTitle: People ask the app\n"
+        "  A[People]:::people -->|asks| B[App]:::service"
+    ),
+    "row": (
+        "flowchart LR\n  accTitle: One step follows the other\n"
+        "  first[Asked]:::waiting --> then[Done]:::good"
+    ),
+    "steps": "sequenceDiagram\n  accTitle: Staff book a room\n  Staff->>App: Book",
+    "data": "erDiagram\n  accTitle: A room has bookings\n  room ||--o{ booking : has",
 }
 NOTHING_ADDED = "# Added by the design documents\n\nNone\n"
 

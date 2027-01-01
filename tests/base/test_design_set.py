@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
+import re
 import struct
 import zipfile
 from collections.abc import Mapping
@@ -17,6 +19,8 @@ from test_word import paragraphs
 from factory import cli, pages
 from factory.cli import main
 from factory.design_set import (
+    KEY,
+    MERMAID,
     PICTURES,
     Material,
     Paper,
@@ -24,6 +28,7 @@ from factory.design_set import (
     design_set,
     drawings,
     of_run,
+    picture_of,
 )
 from factory.papers import ADDED, read_design, standard
 from factory.state import Approval, Attempt, RunState
@@ -138,9 +143,56 @@ def test_every_document_says_how_to_read_it_and_where_to_sign(folder: Path) -> N
 def test_drawings_become_pictures(folder: Path) -> None:
     paper = papers(folder)["Architecture"]
     assert "mermaid" not in paper.text
-    assert "](drawing-1)" in paper.text
+    assert "![People ask the app](drawing-1)" in paper.text
     with zipfile.ZipFile(io.BytesIO(paper.data)) as packed:
         assert DRAWN in [packed.read(n) for n in packed.namelist() if "media" in n]
+
+
+def test_every_picture_is_a_figure_with_a_number_and_what_it_shows(
+    folder: Path,
+) -> None:
+    text = (folder / ARCHITECTURE).read_text(encoding="utf-8")
+    captions = [
+        words
+        for style, words in paragraphs(papers(folder)["Architecture"].data)
+        if style == "Caption"
+    ]
+    assert captions[:2] == [
+        "Figure 1 \u00b7 People ask the app",
+        "Figure 2 \u00b7 People ask the app",
+    ]
+    assert len(captions) == text.count("```mermaid")
+    # A sentence that the drawing adds to its title stands below the title.
+    more = "  accDescr: Nobody else [yet] does.\n  A[People]"
+    _write(folder, ARCHITECTURE, text.replace("  A[People]", more, 1).encode())
+    paper = papers(folder)["Architecture"]
+    assert '![People ask the app](drawing-1 "Nobody else (yet) does.")' in paper.text
+    assert ("CaptionMore", "Nobody else (yet) does.") in paragraphs(paper.data)
+    # A drawing that doesn't say what it shows is named after its chapter.
+    _write(folder, ARCHITECTURE, text.replace("  accTitle: ", "  %% ").encode())
+    captions = [
+        words
+        for style, words in paragraphs(papers(folder)["Architecture"].data)
+        if style == "Caption"
+    ]
+    assert captions[0] == "Figure 1 \u00b7 The system and what is around it"
+
+
+def test_a_document_says_once_what_the_colours_of_its_drawings_mean(
+    folder: Path,
+) -> None:
+    paper = papers(folder)["Architecture"]
+    about = paper.text.split("\n# ")[0]
+    assert "**Colours in the drawings.**" in about
+    assert "![](drawing-colours)" in about
+    assert paper.text.count("drawing-colours") == 1
+    # Drawings that give no box a colour need no key.
+    text = (folder / ARCHITECTURE).read_text(encoding="utf-8")
+    _write(folder, ARCHITECTURE, re.sub(r":::\w+", "", text).encode())
+    plain = papers(folder)["Architecture"].text
+    assert "Colours in the drawings" not in plain
+    assert "drawing-colours" not in plain
+    assert "<!--" not in plain
 
 
 def test_without_a_browser_a_drawing_becomes_a_table(folder: Path) -> None:
@@ -150,6 +202,8 @@ def test_without_a_browser_a_drawing_becomes_a_table(folder: Path) -> None:
     assert "| People | App | asks |" in texts
     assert "| room | booking | has (one to many) |" in texts
     assert "mermaid" not in texts
+    # What the drawing shows still stands above it.
+    assert "**People ask the app**\n\n| From | To | What |" in texts
 
 
 def test_a_stored_picture_needs_no_browser(folder: Path) -> None:
@@ -164,7 +218,29 @@ def test_a_stored_picture_needs_no_browser(folder: Path) -> None:
     paper = design_paper(found, document)
     with zipfile.ZipFile(io.BytesIO(paper.data)) as file:
         kept = [file.read(name) for name in file.namelist() if "/media/" in name]
-    assert kept == [PICTURE] * text.count("```mermaid")
+    # One for each drawing, and the key to the colours.
+    assert KEY in names
+    assert kept == [PICTURE] * (text.count("```mermaid") + 1)
+
+
+def test_a_set_from_before_the_colours_keeps_the_pictures_that_it_has(
+    folder: Path,
+) -> None:
+    """Its pictures have the names that they got then, and nobody draws them again."""
+    text = (folder / ARCHITECTURE).read_text(encoding="utf-8")
+    sources = [found[1] for found in MERMAID.finditer(text)]
+    assert sources
+    for source in sources:
+        name = hashlib.sha256(source.strip().encode()).hexdigest()[:16]
+        assert picture_of(source, "1") == f"{PICTURES}/{name}.png"
+        assert picture_of(source) != picture_of(source, "1")
+        _write(folder, f"{PICTURES}/{name}.png", PICTURE)
+    paper = papers(folder)["Architecture"]
+    with zipfile.ZipFile(io.BytesIO(paper.data)) as file:
+        kept = [file.read(name) for name in file.namelist() if "/media/" in name]
+    assert kept == [PICTURE] * len(sources)
+    # Those pictures have no colours, so nothing explains colours.
+    assert "drawing-colours" not in paper.text
 
 
 def test_the_pictures_follow_the_drawings(
@@ -249,7 +325,9 @@ def test_a_change_after_the_approval_takes_the_approval_away(folder: Path) -> No
 
 def test_the_screens_are_in_the_solution_design(folder: Path) -> None:
     paper = papers(folder)["Solution design"]
-    assert ("Caption", "Book a room, as seen by: Staff") in paragraphs(paper.data)
+    drawn = (folder / SOLUTION).read_text(encoding="utf-8").count("```mermaid")
+    caption = f"Figure {drawn + 1} \u00b7 Book a room, as seen by: Staff"
+    assert ("Caption", caption) in paragraphs(paper.data)
     with zipfile.ZipFile(io.BytesIO(paper.data)) as packed:
         assert PICTURE in [packed.read(n) for n in packed.namelist() if "media" in n]
 

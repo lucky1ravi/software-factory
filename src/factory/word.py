@@ -26,7 +26,8 @@ INLINE = re.compile(
 LINK = re.compile(r"\[([^\]]*)\]\((https?://[^)\s]+)\)")
 BULLET = re.compile(r"^(\s*)[-*] (.*)$")
 NUMBER = re.compile(r"^(\s*)\d+[.)] (.*)$")
-PICTURE = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+)\)\s*$")
+# A picture, with what it shows and, in quotes, a sentence that says more about it.
+PICTURE = re.compile(r'^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$')
 ROW = re.compile(r"^\s*\|.*\|\s*$")
 # A line inside a cell is written as \\| in Markdown.
 CELL_EDGE = re.compile(r"(?<!\\)\|")
@@ -44,6 +45,8 @@ WIDEST, HIGHEST = 17.0, 11.5
 # A drawing keeps its own size, so that its words are as large as those around it. Its
 # picture has two points for each one of the drawing. It may fill a page.
 DRAWING = "drawing-"
+# Between the number of a figure and what it shows. Then where their marks start.
+DOT, FIRST_FIGURE = "\u00b7", 10_000
 DRAWN, HIGHEST_DRAWN = 0.0106, 21.0
 # In a table, each box to tick starts a line, and so does what follows a <br>.
 NEW_LINE = re.compile(r"\s*<br\s*/?>\s*|(?<=\S)\s+(?=\u2610)")
@@ -79,6 +82,8 @@ class _Pages:
     pictures: Mapping[str, bytes] = field(default_factory=dict)
     numbered: bool = False
     used: list[str] = field(default_factory=list)
+    # What each picture shows that says so. Each of those is a figure with a number.
+    figures: list[str] = field(default_factory=list)
     headings: list[tuple[int, str]] = field(default_factory=list)
     # How many numbered lists there are. Each starts at 1 again.
     lists: int = 1
@@ -101,8 +106,12 @@ class _Pages:
             f'<w:bookmarkEnd w:id="{mark}"/></w:p>'
         )
 
-    def picture(self, name: str, caption: str) -> str:
-        """A picture with its words below it, as large as the page allows."""
+    def picture(self, name: str, caption: str, more: str = "") -> str:
+        """A picture, as large as the page allows.
+
+        What it shows stands above it with the number of the figure, so that a reader
+        knows what to look for, and can find it with a search.
+        """
         if name not in self.used:
             self.used.append(name)
         number = self.used.index(name) + 1
@@ -128,10 +137,24 @@ class _Pages:
             '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
             f"{edge}</pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>"
         )
-        return (
+        shown = (
             f'<w:p><w:pPr><w:pStyle w:val="Picture"/></w:pPr><w:r>{drawing}</w:r></w:p>'
-            f"{_paragraph(caption, 'Caption')}"
         )
+        if not caption.strip():
+            return shown
+        self.figures.append(_plain(caption))
+        count = len(self.figures)
+        # The marks of the headings count from 1, so these can't meet them.
+        mark = f'w:id="{FIRST_FIGURE + count}"'
+        above = (
+            '<w:p><w:pPr><w:pStyle w:val="Caption"/></w:pPr>'
+            f'<w:bookmarkStart {mark} w:name="_figure{count}"/>'
+            f"{_run(f'Figure {count} ', _GREY)}{_run(DOT, _GREY)}"
+            f"{_run(f' {_plain(caption)}', '<w:b/>')}<w:bookmarkEnd {mark}/></w:p>"
+        )
+        if more.strip():
+            above += _paragraph(more, "CaptionMore", plain=True)
+        return f"{above}{shown}"
 
 
 def word_book(
@@ -158,6 +181,8 @@ def word_book(
         rows = [head, *(list(row) for row in cover.history)]
         front += [_paragraph("History", "Front"), _table(rows, True)]
     front += [_NEW_PAGE, _paragraph("Contents", "Front"), *_contents(pages.headings)]
+    if pages.figures:
+        front += [_paragraph("Figures", "Front"), *_figures(pages.figures)]
     body = [*front, _NEW_PAGE, *text]
     foot = " · ".join(one for one in (cover.product, cover.status) if one)
     return _packed(body, pages, cover, (cover.title, foot))
@@ -247,6 +272,17 @@ def _contents(headings: Sequence[tuple[int, str]]) -> Iterator[str]:
         )
 
 
+def _figures(shown: Sequence[str]) -> Iterator[str]:
+    """The list of pictures. Read in a row, they say what the document found."""
+    for number, text in enumerate(shown, 1):
+        page = _field(rf"PAGEREF _figure{number} \h", "")
+        yield (
+            '<w:p><w:pPr><w:pStyle w:val="Figures"/></w:pPr>'
+            f'<w:hyperlink w:anchor="_figure{number}" w:history="1">'
+            f'{_run(f"{number}  {text}")}<w:r><w:tab/></w:r>{page}</w:hyperlink></w:p>'
+        )
+
+
 def _field(name: str, shown: str) -> str:
     """Something that Word works out itself, and what stands there until then."""
     return (
@@ -316,7 +352,7 @@ def _blocks(markdown: str, pages: _Pages) -> Iterator[str]:
         elif shown:
             # A picture that isn't there still leaves its words.
             if shown[2] in pages.pictures:
-                yield pages.picture(shown[2], shown[1])
+                yield pages.picture(shown[2], shown[1], shown[3] or "")
             else:
                 yield _paragraph(shown[1], "Normal")
         elif item:
@@ -456,7 +492,8 @@ def _styles() -> str:
         known = re.sub(r"^Heading(\d)$", r"heading \1", name)
         known = re.sub(r"^TOC(\d)$", r"toc \1", known)
         above = f' w:before="{before}"' if before else ""
-        keep = KEEP if size > 22 or name == "Picture" else ""
+        # A heading stays with its text, and the words of a figure with its picture.
+        keep = KEEP if size > 22 or name.startswith("Caption") else ""
         depth = re.fullmatch(r"Heading(\d)", name)
         level = f'<w:outlineLvl w:val="{int(depth[1]) - 1}"/>' if depth else ""
         return (
@@ -468,7 +505,7 @@ def _styles() -> str:
         )
 
     blue = '<w:b/><w:color w:val="1D4F91"/>'
-    grey = '<w:color w:val="5B6475"/>'
+    grey = _GREY
     mono = '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>'
     styles = [
         style("Normal", 22),
@@ -483,8 +520,9 @@ def _styles() -> str:
         style("Cell", 19, space=0),
         style("CellSmall", 17, space=0),
         style("Note", 21, look=_NOTE, before=60, place='<w:ind w:left="140"/>'),
-        style("Picture", 22, space=40, before=120),
-        style("Caption", 18, f"<w:i/>{grey}", 200),
+        style("Caption", 20, "", 40, before=160),
+        style("CaptionMore", 18, grey, 40),
+        style("Picture", 22, space=200, before=40),
         style("Edge", 17, grey, 0, look=_TAB_RIGHT),
         style("Front", 28, blue, before=360),
         style("CoverProduct", 30, grey, 80, before=2400),
@@ -493,6 +531,7 @@ def _styles() -> str:
         style("CoverStatus", 24, "<w:b/>", 600),
         style("TOC1", 21, "<w:b/>", 20, before=60, look=_DOTS_RIGHT),
         style("TOC2", 20, "", 0, look=_DOTS_RIGHT, place='<w:ind w:left="400"/>'),
+        style("Figures", 20, "", 20, look=_DOTS_RIGHT),
     ]
     return (
         f'<w:styles xmlns:w="{NAMESPACE}"><w:docDefaults><w:rPrDefault><w:rPr>'
@@ -548,6 +587,7 @@ _NAMES = (
 )
 _FIELD = '<w:r><w:fldChar w:fldCharType="{}"/></w:r>'
 _NEW_PAGE = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'
+_GREY = '<w:color w:val="5B6475"/>'
 _PICTURE_EDGE = (
     '<a:ln w="6350"><a:solidFill><a:srgbClr val="C9CED8"/></a:solidFill></a:ln>'
 )

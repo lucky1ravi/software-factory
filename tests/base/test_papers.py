@@ -7,9 +7,18 @@ from pathlib import Path
 import pytest
 from papers_example import SAYS, full_set
 
+from factory import drawing
 from factory.checks import CheckInput, Finding, load_checks
 from factory.config import load_factory
-from factory.papers import ADDED, Problem, problems, read_design, standard
+from factory.papers import (
+    ADDED,
+    DRAWINGS,
+    PICTURES,
+    Problem,
+    problems,
+    read_design,
+    standard,
+)
 
 HOME = Path(__file__).parents[2]
 SOLUTION, ARCHITECTURE, DATABASE, SECURITY = (one.file for one in standard())
@@ -169,6 +178,15 @@ def test_an_addition_makes_a_new_call_possible_and_must_be_described(
         ("| Item 8 | 1 of it |", "| Item 8 | TBD |", 'still says "TBD"'),
         ("| Item 5 | 1 of it |", "| Item 5 | some |", "needs a figure"),
         ("```mermaid\nflowchart", "```text\nflowchart", "needs a drawing"),
+        ("flowchart LR", "flowchart TB", "`flowchart LR` that has the steps in a row"),
+        ("flowchart LR", "flowchart TB", "The milestones in the order of delivery."),
+        ("  accTitle: People ask the app\n", "", "drawing 1: it needs a title"),
+        (
+            "A[People]:::people",
+            "A[People]",
+            'the drawing "People ask the app": these boxes need to say what they are',
+        ),
+        ("B[App]:::service", "B[App]:::program", "`program` is no kind of box"),
         ("### Part 4\n", "", "needs at least 4 parts"),
     ],
 )
@@ -177,6 +195,53 @@ def test_a_thin_chapter_is_noticed(folder: Path, old: str, new: str, says: str) 
     found = problems(folder)
     assert not any(one.serious for one in found)
     assert any(says in one.text for one in found)
+
+
+def test_a_drawing_that_cannot_be_drawn_goes_back_every_time(folder: Path) -> None:
+    """The document would show its lines of text where the picture should be."""
+    _change(folder, ARCHITECTURE, "-->|asks|", "???")
+    found = problems(folder)
+    assert found and all(one.serious for one in found)
+    assert "this line of it can't be read" in found[0].text
+    assert {one.kind for one in _check(folder, failed_before=True)} == {"fix"}
+
+
+def test_every_drawing_that_is_asked_for_says_what_it_shows() -> None:
+    for document in standard():
+        for chapter in document.chapters:
+            assert bool(chapter.picture) == bool(chapter.shows), chapter.title
+    with_one = [len([c for c in one.chapters if c.picture]) for one in standard()]
+    # Each of the four documents explains itself in pictures, not only the first two.
+    assert min(with_one) >= 5
+
+
+def test_the_writer_is_told_how_the_drawings_are_written() -> None:
+    """What the program sends back, the agent can know before it writes."""
+    skill = (HOME / "skills/design-writer/SKILL.md").read_text(encoding="utf-8")
+    examples = DRAWINGS.findall(skill.replace("\r\n", "\n"))
+    assert examples
+    for example in examples:
+        assert drawing.faults(example) == []
+        assert drawing.draw(example)
+    for kind in drawing.KINDS:
+        assert f"`{kind}`" in skill
+    name, below = drawing.LETTERS
+    assert f"at most {name} letters" in skill
+    assert f"at most {below} letters" in skill
+    boxes, people = drawing.MOST["flowchart"], drawing.MOST["sequenceDiagram"]
+    assert f"At most {boxes} boxes or tables, or {people} people and parts" in skill
+    assert drawing.MOST["erDiagram"] == boxes
+    # Every kind of picture that the standard asks for has a name in the skill.
+    asked = {c.picture for one in standard() for c in one.chapters if c.picture}
+    assert asked == set(PICTURES)
+    for word in (
+        "`flowchart TB`",
+        "`flowchart LR`",
+        "`sequenceDiagram`",
+        "`erDiagram`",
+    ):
+        assert word in skill
+    assert "calls this kind `row`" in skill
 
 
 def test_a_dash_is_an_answer_in_a_few_places_only(folder: Path) -> None:

@@ -11,8 +11,10 @@
 #            `in_parts` means one such table in each part
 #   parts    `###` headings that the chapter needs: at least that many, or a list from the
 #            design with one for every item
-#   picture  a drawing that it needs: `parts` (mermaid flowchart), `steps` (mermaid
+#   picture  a drawing that it needs: `parts` (mermaid flowchart), `row` (mermaid
+#            flowchart LR, with steps that follow each other in a row), `steps` (mermaid
 #            sequenceDiagram) or `data` (mermaid erDiagram)
+#   shows    what that drawing shows
 #   skip     true for a chapter that may say "Doesn't apply: ..." with the reason
 #
 # The lists: requirements (REQ-1), users (kinds of user), calls (GET /api/...), tables,
@@ -46,6 +48,10 @@
         milestone is accepted is a list that a person can tick off, not "when it works".
       tables:
         - { columns: Milestone | What it delivers | Accepted when }
+      picture: row
+      shows: >-
+        The milestones in the order of delivery. Each box names one and, below it, what
+        the client can do after it.
     - title: What delivery depends on
       holds: >-
         Everything that somebody else has to provide or decide: accounts, access, texts,
@@ -58,6 +64,10 @@
         devices, how they get access and how they lose it, and what they can't do.
       tables:
         - { columns: Kind of user | Jobs | Screens | How they get in | What they may not do, each: users }
+      picture: parts
+      shows: >-
+        Each kind of user, the product, and every system outside it that the product
+        talks to. One look shows who uses it and what it depends on.
     - title: How much it is used
       holds: >-
         The usage model that every size and target rests on: people, active people a day,
@@ -72,6 +82,9 @@
         The product as a whole for a reader who doesn't program: each part, what it does for
         people, what it keeps, and what people notice when it fails.
       picture: parts
+      shows: >-
+        The parts of the product as a person who doesn't program would name them, what
+        is kept where, and the providers behind it.
       tables:
         - { columns: Part | What it does | What it keeps | What people notice when it fails, rows: 4 }
     - title: Key journeys
@@ -80,6 +93,10 @@
         does to what is saved and what others see. Then what happens when it goes wrong: a
         lost connection, a second click, somebody who was faster, missing rights.
       parts: 4
+      picture: row
+      shows: >-
+        The most important journey as steps in a row, from what the person does to what
+        they see at the end.
     - title: Connections to other systems
       holds: >-
         One part for each system outside the product: what it is for, which data crosses and
@@ -123,6 +140,10 @@
       tables:
         - { columns: Environment | What it is for | Which data | Who may change it, rows: 2 }
         - { columns: What happens | Back within | Data that can be lost | How, rows: 3 }
+      picture: row
+      shows: >-
+        The way of a change to production: every environment in order, with who says yes
+        before the next.
     - title: How we know that it helps
       holds: >-
         What the client can measure after the start to see whether the product is worth it,
@@ -204,6 +225,9 @@
         Everybody and everything outside that talks to it, also the operators, the pipeline
         and the cloud provider.
       picture: parts
+      shows: >-
+        The system as one box in the middle, and everybody and everything outside that
+        talks to it.
       tables:
         - { columns: Who or what | Direction | What crosses | Protection, rows: 4 }
     - title: Parts
@@ -212,6 +236,9 @@
         what it offers to others, what it needs, how critical it is, and what it must not do.
       tables:
         - { columns: Part | Owns | Offers | Needs | How critical, rows: 5 }
+      picture: parts
+      shows: >-
+        The parts inside the system, what each one keeps, and which part calls which.
     - title: Technology
       holds: >-
         Each tool with its version, the reason, and what else was considered for the job. Say
@@ -244,6 +271,10 @@
       tables:
         - { columns: Layer | Does | Must not, rows: 3 }
       skip: true
+      picture: parts
+      shows: >-
+        The layers of the code from the call to the database, with what each layer may
+        call.
     - title: Work in the background
       holds: >-
         Jobs, events and messages: what starts them, how often they are tried again, how
@@ -259,6 +290,9 @@
         fails there.
       parts: 3
       picture: steps
+      shows: >-
+        For each flow the steps between the person, the parts and the database, with a
+        note where the transaction starts and ends.
     - title: Sign-in, roles and sessions
       holds: >-
         How a person proves who they are, how a session starts, lives and ends, where rights
@@ -273,6 +307,10 @@
         for a second company.
       tables:
         - { columns: Layer | How it is kept apart | How it is tested, rows: 5 }
+      picture: row
+      shows: >-
+        The places that a call passes on its way to a row, in order, each with what it
+        checks about the customer and the person.
     - title: Limits and overload
       holds: >-
         How much one person, one address and one customer may ask for. What gives way first
@@ -293,6 +331,9 @@
         Every piece in the cloud with its starting size and how it grows, the network with
         what can reach what, and the path of a request from the browser to the database.
       picture: parts
+      shows: >-
+        Every piece in the cloud inside its network and zone, what can reach what, and
+        where the internet ends.
       tables:
         - { columns: Piece | What it is for | Size at the start | Grows when | Reachable from, rows: 5 }
     - title: Environments and settings
@@ -307,6 +348,9 @@
         change.
       tables:
         - { columns: Stage | What it checks | Stops the change when, rows: 7 }
+      picture: row
+      shows: >-
+        The stages that a change passes, in order, each with what it checks.
     - title: Releasing and going back
       holds: >-
         How each kind of change goes live, who approves it, and how it is undone, with the
@@ -339,6 +383,10 @@
       tables:
         - { columns: What was lost | Back within | Data that can be lost | Steps, rows: 4 }
         - { columns: What is practised | How often | Passed when, rows: 2 }
+      picture: row
+      shows: >-
+        Losing the database, from the alarm to normal work: the steps in order, each
+        with how long it takes.
     - title: Choices and what else was possible
       holds: >-
         Every choice that is expensive to change later, one part for each: the options with
@@ -391,6 +439,8 @@
         The tables on one page: what each holds, which part of the system owns it, and how
         large it gets.
       picture: data
+      shows: >-
+        Every table with its keys and the columns that link it to others.
       tables:
         - { columns: Table | What it holds | Owned by | Rows at the start | Rows after three years, each: tables, numbers: Rows at the start | Rows after three years }
       skip: true
@@ -448,6 +498,10 @@
       tables:
         - { columns: Data | In the product | After that | Reason | What deletes it, rows: 4, each: tables }
       skip: true
+      picture: row
+      shows: >-
+        The life of a record from the moment it is written until nothing of it is left,
+        also in logs and backups, with the time at each step.
     - title: Erasure, correction and copies
       holds: >-
         What happens in each table when a person leaves, asks for erasure, correction or a copy,
@@ -493,6 +547,10 @@
         - { columns: Who connects | How many copies | Connections each | Together, rows: 2, numbers: Together }
         - { columns: Setting | Value | Reason, rows: 4 }
       skip: true
+      picture: parts
+      shows: >-
+        Every program that opens connections, how many each may hold, and how that adds
+        up against what the server allows.
     - title: Caches and read copies
       holds: >-
         What is kept outside the database for speed, how old it may be and what throws it away.
@@ -509,6 +567,10 @@
         - { columns: Change | First release | Later release, rows: 4 }
         - { columns: Kind of change | Who approves | How it is undone, rows: 3 }
       skip: true
+      picture: row
+      shows: >-
+        A change that can't be made in one step: what is released in which order, so
+        that the old and the new program both work at every moment.
     - title: Backup and getting data back
       holds: >-
         What is backed up, how, how often, how long it is kept and where. Getting back one row,
@@ -517,6 +579,10 @@
         - { columns: What | How | How often | Kept for | Where, rows: 2 }
         - { columns: What was lost | How it comes back | Takes | Practised, rows: 3 }
       skip: true
+      picture: row
+      shows: >-
+        Getting a lost database back: the steps in order, each with how long it takes
+        and who does it.
     - title: Who can reach the database
       holds: >-
         Every login of a program or a person and what it may do, with the SQL for the rights.
@@ -570,6 +636,10 @@
         sense of the law are suggestions until a person who knows the law confirms them.
       tables:
         - { columns: Data | Who decides about it | Who processes it | What follows from that, rows: 3 }
+      picture: row
+      shows: >-
+        The people whose data it is, the client, us and every supplier, in the order in
+        which the data passes, with what ties each to the next.
     - title: Who might attack
       holds: >-
         People inside and outside with a reason to misuse this product. What they want, what
@@ -590,6 +660,9 @@
         failed.
       tables:
         - { columns: Layer | Protection | Still holds if, rows: 6 }
+      picture: parts
+      shows: >-
+        The layers from the internet to the data, each with its checks.
     - title: Keeping customers and people apart
       holds: >-
         How it is made certain that nobody sees the data of another customer, or data that their
@@ -615,12 +688,20 @@
         alone.
       tables:
         - { columns: Who | Can reach | How they get access | How it is seen, rows: 3 }
+      picture: row
+      shows: >-
+        How an engineer gets at production data: from the request to the moment the
+        access ends, with who approves and what is recorded.
     - title: Encryption and keys
       holds: >-
         What is encrypted on the way and where it lies. Every key and secret: what it protects,
         where it is kept, who can use it, how it is changed, and what to do if it gets out.
       tables:
         - { columns: Key or secret | Protects | Kept in | Who can use it | Changed, rows: 3 }
+      picture: parts
+      shows: >-
+        Where data is encrypted on its way and where it lies, and where each key is
+        kept.
     - title: Records that prove what happened
       holds: >-
         What is recorded, what is never recorded, who can read it, how it is kept from being
@@ -650,6 +731,10 @@
       tables:
         - { columns: Right | How to ask | What happens | Answered within, rows: 4 }
       skip: true
+      picture: row
+      shows: >-
+        The way of a request for a copy or for erasure: the steps in order, each with
+        who does it and by when.
     - title: Requests from authorities
       holds: >-
         What happens when the police, a court or an authority asks for data: who may answer, what
@@ -661,6 +746,9 @@
         kept as proof, who is told and by when. Name the technical steps in this product.
       tables:
         - { columns: When | What is done | Who, rows: 6 }
+      picture: row
+      shows: >-
+        The steps from the first sign to the report afterwards, each with its deadline.
     - title: When data is lost or damaged
       holds: >-
         Deleted by mistake, encrypted by an attacker, wrong through a fault in the program: how

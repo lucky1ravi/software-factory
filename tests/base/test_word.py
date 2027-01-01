@@ -132,6 +132,45 @@ def test_a_formal_document_has_a_cover_contents_and_page_numbers() -> None:
         assert f'w:name="{mark}"' in document
 
 
+def test_a_picture_is_a_figure_with_a_number_and_says_above_what_it_shows() -> None:
+    cover = Cover("Rooms", "Architecture", "M1", [("Version", "0.1")], [], "Draft")
+    png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + (600).to_bytes(4, "big") * 2 + b"rest"
+    text = (
+        "# Parts\n\n![](key)\n\n![The parts](a)\n\nText.\n\n"
+        '![The steps](b "Nothing is saved before the last one.")\n'
+    )
+    data = word_book(cover, text, {"key": png, "a": png, "b": png})
+    found = paragraphs(data)
+    captions = [words for style, words in found if style == "Caption"]
+    # A picture without words is none of the figures.
+    assert captions == ["Figure 1 \u00b7 The parts", "Figure 2 \u00b7 The steps"]
+    assert ("CaptionMore", "Nothing is saved before the last one.") in found
+    with zipfile.ZipFile(io.BytesIO(data)) as file:
+        document = file.read("word/document.xml").decode()
+        styles = file.read("word/styles.xml").decode()
+    assert document.count("<w:drawing>") == 3
+    # The words come first, and they stay on the page of their picture.
+    assert document.index("The steps") < document.index("Nothing is saved")
+    assert document.index("Nothing is saved") < document.rindex("<w:drawing>")
+    for name in ("Caption", "CaptionMore"):
+        style = re.search(rf'<w:style [^>]*w:styleId="{name}">.*?</w:style>', styles)
+        assert style and "<w:keepNext/>" in style[0] and "<w:i/>" not in style[0]
+    # After the contents a list names the figures, and each line leads to its figure.
+    at = found.index(("Front", "Figures"))
+    assert found[at + 1 : at + 3] == [
+        ("Figures", "1  The parts"),
+        ("Figures", "2  The steps"),
+    ]
+    assert found.index(("Front", "Contents")) < at
+    for mark in ("_figure1", "_figure2"):
+        assert f'w:anchor="{mark}"' in document
+        assert f'w:name="{mark}"' in document
+    marks = re.findall(r'<w:bookmarkStart w:id="(\d+)"', document)
+    assert len(marks) == len(set(marks)) == 3
+    # A document without figures has no such list.
+    assert ("Front", "Figures") not in paragraphs(word_book(cover, "# Parts\n\nText."))
+
+
 def test_the_app_hands_out_a_document_with_its_status(
     client: TestClient,
 ) -> None:

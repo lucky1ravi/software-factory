@@ -16,7 +16,7 @@ from typing import Any
 
 import yaml
 
-from factory import documents
+from factory import documents, drawing
 
 STANDARD = Path(__file__).with_name("standard.yaml")
 # How the agent sees that file.
@@ -55,10 +55,17 @@ RISK = re.compile(r"R\d+")
 ADDITION = re.compile(r"\bB\d+\b")
 PICTURES = {
     "parts": r"^```mermaid\s+(?:flowchart|graph)\b",
+    "row": r"^```mermaid\s+(?:flowchart|graph)[ \t]+(?:LR|RL)\b",
     "steps": r"^```mermaid\s+sequenceDiagram\b",
     "data": r"^```mermaid\s+erDiagram\b",
 }
-DRAWN = {"parts": "flowchart", "steps": "sequenceDiagram", "data": "erDiagram"}
+DRAWN = {
+    "parts": "a `flowchart`",
+    "row": "a `flowchart LR` that has the steps in a row",
+    "steps": "a `sequenceDiagram`",
+    "data": "an `erDiagram`",
+}
+DRAWINGS = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -84,6 +91,8 @@ class Chapter:
     parts: int | str = 0
     picture: str = ""
     skip: bool = False
+    # What the drawing of this chapter shows.
+    shows: str = ""
 
 
 @dataclass(frozen=True)
@@ -172,6 +181,7 @@ def _chapter(raw: Mapping[str, Any]) -> Chapter:
         raw.get("parts", 0),
         raw.get("picture", ""),
         raw.get("skip", False),
+        raw.get("shows", ""),
     )
 
 
@@ -281,8 +291,22 @@ def _of_chapter(chapter: Chapter, body: str, design: Design) -> Iterator[Problem
         yield from _of_table(wanted, columns, _find(body, columns), design)
     if chapter.picture and not re.search(PICTURES[chapter.picture], body, re.M):
         kind = DRAWN[chapter.picture]
-        text = f"it needs a drawing: a ```mermaid block with a {kind}."
-        yield Problem(text, serious=False)
+        text = f"it needs a drawing, a ```mermaid block with {kind}. {chapter.shows}"
+        yield Problem(text.strip(), serious=False)
+    yield from _of_drawings(body)
+
+
+def _of_drawings(body: str) -> Iterator[Problem]:
+    """What keeps the drawings of a chapter from being drawn, or from being clear.
+
+    One that can't be drawn at all would leave the chapter without its picture.
+    """
+    for number, found in enumerate(DRAWINGS.finditer(body), 1):
+        title = drawing.title_of(found[1])
+        which = f'the drawing "{title}"' if title else f"drawing {number}"
+        drawn = drawing.draw(found[1]) is not None
+        for fault in drawing.faults(found[1]):
+            yield Problem(f"{which}: {fault}", serious=not drawn)
 
 
 def _of_parts(
