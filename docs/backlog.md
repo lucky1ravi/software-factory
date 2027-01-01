@@ -1,7 +1,7 @@
 # What is still to do
 
 Kept up to date with every piece of work. When something is done, take it off here.
-Last updated: 31 December 2026.
+Last updated: 1 January 2027.
 
 ## Waiting for you
 
@@ -14,6 +14,7 @@ Last updated: 31 December 2026.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
+| Look at the four design documents next to your own set, and say yes or no to merging pull request 261 | Step 13a is built. The plan says it is done when you accept the four next to a set that you consider good. Until it is merged, no request gets these documents |
 | Say yes or no to merging the product standard (pull request 260) | Step 4 is built and tested. Until it is merged, no real request uses the list, and request 254 can't get it |
 | Say whether the kit's sample prototype is corrected next, as a small task of its own | The Design Reviewer's test fails, on master too. The reviewer finds eight faults in the sample that the Prototype Builder copies from, so every new prototype is likely to be sent back once. The list is under "Open" in step 4 |
 | Two people for what matters most (S-79): may one person hold both roles? | You said that roles such as maker and checker are enough, and that nothing else is built for it. So a person who has both roles can prepare and approve alone. Say so if a product should forbid that |
@@ -901,6 +902,89 @@ Not checked:
 Still weak:
 
 - What you chose is kept on one device until it is sent. On another device you start again.
+
+## The four design documents (step 13a): built on 1 January, waits for your yes to merge
+
+A client reads four documents before building starts: solution design, architecture, database
+design, and data protection and security. You refused the first set on 31 December, because a program
+had only put the agents' short notes in order. Pull request 261 holds what was built since.
+
+What is new:
+
+- **An agent writes them.** The Design Writer (20) works after the Security Reviewer and before
+  Gate 2. `src/factory/papers/standard.yaml` says for each of the 99 chapters what it holds, and a
+  program measures the documents with the same file.
+- **Promised means built.** What a document needs beyond the design gets a number in
+  `05-additions.md`. Everybody who builds gets the list, and a program names what nobody built.
+- **A second reader** who had no part in the writing reads all four against each other and against
+  the design. The writer corrects what it finds, up to four times.
+- **Drawings that explain.** 24 chapters must have one. Each has a title that says what to see, a
+  colour for each kind of thing, straight lines and a figure number. A list of figures follows the
+  contents.
+- **Word files and the app.** The request's page gives the four as Word files, and shows each
+  document with its drawings as pictures.
+
+What happens to the projects you have:
+
+- A request that already passed Gate 2 has no such documents. It gets them with its next change of
+  the design, or at once with **Write the documents** on its page or `/documents` on its issue.
+- Documents that were written before keep their pictures, and get the new look when they are
+  written again. No app's code changes.
+
+Errors and special cases:
+
+- A drawing that can't be drawn goes back to the writer every time. One that is hard to read goes
+  back once: more than 12 boxes, letters that would get too small, a box that doesn't say what it
+  is, words on a line that find no room.
+- A damaged or very large drawing can't stall the check. Tried with thousands of damaged drawings:
+  none crashed, and the slowest took under half a second.
+- What the program measures goes to the writer together with the second reader's points. Before,
+  two faults in one drawing cost a second try of 14 minutes and US$13.
+- If the second reader can't read a document, or the writer can't correct what was found (the
+  model is busy, the Claude plan is used up), the run goes on and its list of open points says so.
+  On 1 January the plan ran out in the middle of a test, and only a line in a log said that nobody
+  had read the documents a second time.
+- On a machine without a browser, the Word file shows the content of a drawing as a table.
+
+Checked:
+
+- All tests of the factory on Linux: 2,567 pass, none fails. The 153 tests of the app's screens
+  pass, and so do GitHub's nine checks on the pull request.
+- The Design Writer wrote both test requests from start to end with the real Claude, each in one
+  try: paid listings in 39 minutes for US$29, password reset in 42 minutes for US$30. All 28
+  drawings of each set could be drawn, and the program found nothing missing.
+- Every page with a drawing of the paid-listings set, and the architecture's pages of the other
+  set, as Word files opened by WPS Office.
+- Microsoft's own validator for Word files finds no fault in the eight files, by the rules of Word
+  2007, 2016 and Microsoft 365. It does find the faults of a file that was damaged on purpose.
+- The app's document page in Chrome, with a made-up request.
+
+Weak, or not checked:
+
+- **The Design Writer's graded test doesn't pass.** A strict judge lists every statement that a
+  client can't rely on, and allows 1. It found 4 in the paid-listings set and 6 in the
+  password-reset set, in about 47,000 words each. With two readings it had been 10 in the
+  paid-listings set. In the password-reset set it was 7 before, also after four readings. Each
+  reading finds less (60, 32, 11 and 7 places in one run), but the fourth still finds some.
+- **What an expert would ask first:** 7 of 7 points in three runs, and 5 of 7 in the last
+  password-reset run, where 6 are needed. That run left out how often people will ask for a link,
+  worked out from the number of users, and other ways to let people back in.
+- Nobody opened the files in Microsoft Word itself. This computer has WPS Office only.
+- A product as large as your own set. Both test requests add one feature to a product that exists.
+- A real request with these documents at Gate 2. Runs use master, so that comes after the merge.
+  One feature brought 39 additions and 16 decisions, and nobody has seen how that reads at the gate.
+- The check with Microsoft's validator was done by hand. It isn't part of the tests, because it
+  needs .NET.
+
+Small tasks left, each of its own:
+
+- Two sentences in the standard: what the request adds is sized from the number of people who use
+  it, and the way the request is solved stands next to two other ways. Then both cases again.
+- A last reading after the last correction. What it still finds is shown to the person at Gate 2,
+  each with the words and the reason, so that nothing doubtful reaches a client unmarked.
+- Six readings instead of four, if a measurement shows that it helps.
+- One reader for each part of a document instead of one for a whole document, so that a reading
+  covers more.
 
 ## Agent tests
 
