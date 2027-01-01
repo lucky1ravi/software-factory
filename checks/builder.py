@@ -8,8 +8,9 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+from factory import additions
 from factory.checks import CheckInput, CodeFacts, Finding
-from factory.documents import checks_named, part
+from factory.documents import checks_named, part, table_rows
 from factory.findings import HIDDEN_FAILS, security_notes, unsafe
 from factory.notes import LEFT_ALONE, says_nothing
 from factory.stepfolder import matches
@@ -39,6 +40,8 @@ SCREENS = {".tsx", ".jsx", ".vue", ".svelte", ".html"}
 WALKS = "e2e/walks.mjs"
 # What the Builder says about a screen that the prototype doesn't show like this.
 DIFFERS = "Not as in the prototype"
+# Where the Builder says how each promise of the design documents was kept.
+PROMISED = "Added by the design documents"
 # The look that all products share. An app's own look goes into a file of its own.
 SHARED_LOOK = "kit/kit.css"
 # The browser's own boxes. They look like no product, and they stop the whole page.
@@ -69,6 +72,7 @@ def check(given: CheckInput) -> list[Finding]:
         return [Finding("fix", "Nothing in app/ has changed.")]
     return [
         *(Finding("fix", text) for text in _problems(given.files, code)),
+        *(Finding("fix", text) for text in _promises(given.files, given.task)),
         *(Finding("note", text) for text in _notes(given, code)),
         *(Finding("left", text) for text in _left(given, code)),
     ]
@@ -115,6 +119,19 @@ def _problems(folder: Path, code: CodeFacts) -> Iterator[str]:
             yield (
                 f"{name} is a database change that exists already. It may have run on "
                 "a server with real data, so put it back and add a new one."
+            )
+
+
+def _promises(folder: Path, task: str | None) -> Iterator[str]:
+    """The log says where each promise of the design documents was built."""
+    path = folder / LOG
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    told = {row[0] for row in table_rows(part(text, PROMISED) or "") if any(row[1:])}
+    for name in additions.of_task(folder, task):
+        if name not in told:
+            yield (
+                f'{LOG} needs a line for {name} under "## {PROMISED}": where it is '
+                "built, and which test shows it."
             )
 
 

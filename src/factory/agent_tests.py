@@ -179,7 +179,8 @@ def _case(
     uses = entry.get("uses", {}).items()
     paths = {name: (common / place).resolve() for name, place in uses}
     if "base" in entry:
-        base = common / entry["base"]
+        # Without a common/ folder, Linux finds no way through it to the others.
+        base = (common / entry["base"]).resolve()
         paths |= {
             path.relative_to(base).as_posix(): path
             for path in sorted(base.rglob("*"))

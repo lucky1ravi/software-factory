@@ -1069,6 +1069,123 @@ Still weak:
 
 - What you chose is kept on one device until it is sent. On another device you start again.
 
+## The four design documents (step 13a): done, accepted on 1 January
+
+A client reads four documents before building starts: solution design, architecture, database
+design, and data protection and security. You refused the first set on 31 December, because a program
+had only put the agents' short notes in order. Pull request 261 holds what was built since. On
+1 January you put the result next to your own set and accepted it, with two notes.
+
+What is new:
+
+- **An agent writes them.** The Design Writer (20) works after the Security Reviewer and before
+  Gate 2. `src/factory/papers/standard.yaml` says for each of the 99 chapters what it holds, and a
+  program measures the documents with the same file.
+- **Promised means built.** What a document needs beyond the design gets a number in
+  `05-additions.md`. Everybody who builds gets the list, and a program names what nobody built.
+- **A second reader** who had no part in the writing reads all four against each other and against
+  the design. The writer corrects what it finds, up to four times.
+- **Drawings that explain.** 24 chapters must have one. Each has a title that says what to see, a
+  colour for each kind of thing, straight lines and a figure number. A list of figures follows the
+  contents.
+- **Word files and the app.** The request's page gives the four as Word files, and shows each
+  document with its drawings as pictures.
+
+What happens to the projects you have:
+
+- A request that already passed Gate 2 has no such documents. It gets them with its next change of
+  the design, or at once with **Write the documents** on its page or `/documents` on its issue.
+- Documents that were written before keep their pictures, and get the new look when they are
+  written again. No app's code changes.
+
+Errors and special cases:
+
+- A drawing that can't be drawn goes back to the writer every time. One that is hard to read goes
+  back once: more than 12 boxes, letters that would get too small, a box that doesn't say what it
+  is, words on a line that find no room.
+- A damaged or very large drawing can't stall the check. Tried with thousands of damaged drawings:
+  none crashed, and the slowest took under half a second.
+- What the program measures goes to the writer together with the second reader's points. Before,
+  two faults in one drawing cost a second try of 14 minutes and US$13.
+- If the second reader can't read a document, or the writer can't correct what was found (the
+  model is busy, the Claude plan is used up), the run goes on and its list of open points says so.
+  On 1 January the plan ran out in the middle of a test, and only a line in a log said that nobody
+  had read the documents a second time.
+- On a machine without a browser, the Word file shows the content of a drawing as a table.
+
+Checked:
+
+- All tests of the factory on Linux: 2,567 pass, none fails. The 153 tests of the app's screens
+  pass, and so do GitHub's nine checks on the pull request.
+- The Design Writer wrote both test requests from start to end with the real Claude, each in one
+  try: paid listings in 39 minutes for US$29, password reset in 42 minutes for US$30. All 28
+  drawings of each set could be drawn, and the program found nothing missing.
+- Every page with a drawing of the paid-listings set, and the architecture's pages of the other
+  set, as Word files opened by WPS Office.
+- Microsoft's own validator for Word files finds no fault in the eight files, by the rules of Word
+  2007, 2016 and Microsoft 365. It does find the faults of a file that was damaged on purpose.
+- The app's document page in Chrome, with a made-up request.
+
+Weak, or not checked:
+
+- **The Design Writer's graded test doesn't pass.** A strict judge lists every statement that a
+  client can't rely on, and allows 1. It found 4 in the paid-listings set and 6 in the
+  password-reset set, in about 47,000 words each. With two readings it had been 10 in the
+  paid-listings set. In the password-reset set it was 7 before, also after four readings. Each
+  reading finds less (60, 32, 11 and 7 places in one run), but the fourth still finds some.
+- **What an expert would ask first:** 7 of 7 points in three runs, and 5 of 7 in the last
+  password-reset run, where 6 are needed. That run left out how often people will ask for a link,
+  worked out from the number of users, and other ways to let people back in.
+- Nobody opened the files in Microsoft Word itself. This computer has WPS Office only.
+- A product as large as your own set. Both test requests add one feature to a product that exists.
+- A real request with these documents at Gate 2. Runs use master, so that comes after the merge.
+  One feature brought 39 additions and 16 decisions, and nobody has seen how that reads at the gate.
+- The check with Microsoft's validator was done by hand. It isn't part of the tests, because it
+  needs .NET.
+- What happens after Gate 2 with the real Claude. That the Task Planner gives each addition a
+  place, and that the Builder and the Verifier follow it, is tested with made-up plans only. No
+  agent's graded test has a case with additions yet.
+
+Your two notes of 1 January, and what is true today:
+
+- **Is every piece of work in the documents planned and built?** Everything with a number is, and
+  a program counts it. Each check of a requirement needs a test, or a written reason, and exactly
+  one task. Each addition (B1, B2 and so on) needs exactly one place in the plan: a task, the
+  release or a person. The
+  Builder's log names where it is built, the Verifier proves it, and the release plan names those
+  that are set up with the release. What has no number is read by agents only: the Builder reads
+  the chapters of its task, and the Verifier reports where the code does something else than the
+  documents say.
+- **Do the documents stay true while building?** Only in part. The code is held to the documents.
+  When you change the request or send the design back, the Design Writer corrects all four. But an
+  answer of yours during the build changes the code and not the documents, nobody touches them
+  after the request is finished, and every request writes a set of its own.
+
+Small tasks from your notes, each of its own:
+
+- A graded case with additions for the Task Planner, the Builder and the Verifier, so that the
+  real Claude shows whether every number is planned, built and proved.
+- Open decisions are asked, not only listed. Each "To decide" is a question at Gate 2 with the
+  suggested answer, and the answer is written into the documents. One feature brought 16 of them
+  as notes, and nothing happens when one stays open.
+- The second reader also looks for a promise that got no number, and the writer gives it one.
+- What you answer or decide during the build reaches the documents in the same run, and Gate 4
+  shows what changed in them since Gate 2.
+- One set for each product, kept with the product. The next request changes that set, and the
+  document's history says which request changed what.
+- A program compares the documents with the code before the release: a table or a call that is
+  only in one of the two stops it.
+
+Small tasks from the graded test, each of its own:
+
+- Two sentences in the standard: what the request adds is sized from the number of people who use
+  it, and the way the request is solved stands next to two other ways. Then both cases again.
+- A last reading after the last correction. What it still finds is shown to the person at Gate 2,
+  each with the words and the reason, so that nothing doubtful reaches a client unmarked.
+- Six readings instead of four, if a measurement shows that it helps.
+- One reader for each part of a document instead of one for a whole document, so that a reading
+  covers more.
+
 ## Agent tests
 
 Agent tests use Claude, so they run when a set of changes is finished, not after each change.

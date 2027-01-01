@@ -2,9 +2,12 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["first", "tasks"],
+  "$defs": { "addition": { "type": "string", "pattern": "^B[0-9]+$" } },
   "properties": {
     "first": { "type": "array", "items": { "type": "string", "minLength": 1 } },
     "before_release": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "for_release": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/addition" } },
+    "other_apps": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/addition" } },
     "tasks": {
       "type": "array",
       "minItems": 1,
@@ -17,6 +20,7 @@
           "title": { "type": "string", "minLength": 1, "maxLength": 80 },
           "goal": { "type": "string", "minLength": 1, "maxLength": 600 },
           "checks": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^REQ-[0-9]+\\.[a-z]$" } },
+          "additions": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/addition" } },
           "tests": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
           "depends_on": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
           "files": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },

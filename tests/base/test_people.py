@@ -132,7 +132,9 @@ def test_a_gate_shows_first_what_nobody_has_approved_yet(bench: Bench) -> None:
     bench.approve("gate-1")
     bench.go()
     second = bench.plan().message
-    assert "To read:\n- `05-architecture.md`" in second
+    first, *_ = [line for line in second.split("\n") if line.startswith("- ")]
+    assert first == "- `documents/architecture.md`"
+    assert "- `05-architecture.md`" in second
     assert "Approved before, and still the same: `01-intake.yaml`, `02-" in second
 
 

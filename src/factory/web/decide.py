@@ -21,6 +21,7 @@ Name = Literal[
     "resume",
     "limit",
     "new-app",
+    "documents",
 ]
 # A comment on GitHub can hold 65,536 characters.
 LONGEST = 20_000
@@ -82,6 +83,8 @@ def command_line(decision: Decision) -> str:
             except NotAllowedError as error:
                 raise DecisionError(str(error)) from error
             line = f"/new-app {app.kind} {app.name}"
+        case "documents":
+            line = "/documents"
         case "limit":
             if not re.fullmatch(r"\d{1,5}(\.\d{1,2})?", text):
                 raise DecisionError("Give the new limit as a number of US dollars.")

@@ -11,7 +11,7 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
-from factory import ahead, creating, earlier, limits, milestones, several
+from factory import ahead, creating, design_set, earlier, limits, milestones, several
 from factory.config import App, read_yaml
 from factory.engine import ANSWERS_FILE, REQUEST_FILE, is_overdue
 from factory.errors import NotAllowedError
@@ -24,7 +24,7 @@ from factory.messages import Messages, quiet
 from factory.pending import Pending
 from factory.records import Records, StopOrder
 from factory.review import beyond_choices
-from factory.routes import conditions, for_form
+from factory.routes import RouteStep, conditions, for_form
 from factory.standard import IN_A_RUN
 from factory.state import Approval, RunState, WaitKind
 
@@ -545,6 +545,27 @@ class People:
         app = creating.typed(words)
         self.flow.log(state, by, f"new app {app.name}")
         return self._saved(state, f"Making the app **{app.name}**.")
+
+    def write_documents(self, run_id: str, by: str) -> str:
+        """Have the design documents written for a run that began without them.
+
+        The run takes one more step where it is, and then goes on or ends as before.
+        """
+        state = self._for_approver(run_id, by, "ask for the design documents")
+        folder = self.records.folder(run_id)
+        there = {path.relative_to(folder).as_posix() for path in folder.rglob("*")}
+        if why := design_set.not_now(state, there):
+            raise NotAllowedError(why)
+        state.insert_step(RouteStep("agent", design_set.WRITER))
+        self.flow.log(state, by, "asked for the design documents")
+        # The run may be old, and its limits may be used up.
+        most = self.workflow.limits.runs[state.size]
+        state.limit_usd = max(state.limit_usd, round(state.spent_usd + most.usd, 2))
+        hours = state.seconds_worked / 3600 + most.hours
+        state.limit_hours = max(state.limit_hours, round(hours, 1))
+        self.flow.fresh_start(state)
+        self.flow.settle(state, folder)
+        return self._saved(state, "The Design Writer writes the four documents.")
 
     def _becomes(self, state: RunState, name: str) -> None:
         """Connect a new product with its entry in the settings."""

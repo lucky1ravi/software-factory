@@ -12,8 +12,8 @@ export interface Section {
 
 const OF_TASK = /^((?:.+: )?)(T-\d+): (.+)$/;
 
-/** What isn't a stage's own comes after, in this order. */
-const AFTER = [...STAGES, "How it looks", "What you told the agents", "Rules that this run uses"];
+/** The stages, with the documents for a client after the design. What is no stage's own comes last. */
+const AFTER = ["Scope", "Design", "Design documents", "Build", "Release", "Docs", "How it looks", "What you told the agents", "Rules that this run uses"];
 
 /** The stages first, then pictures, what a person said and the rules. */
 export function sections(documents: RunDocument[]): Section[] {

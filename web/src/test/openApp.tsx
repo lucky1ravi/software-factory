@@ -27,7 +27,7 @@ export const DETAIL: Detail = {
   actions: {
     approve: "gate-1", send_back: "gate-1",
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }, { agent: "prototype-builder", label: "Agent 4, Prototype Builder" }],
-    answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
+    answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false, documents: false,
   },
   review: { decisions: [], targets: [], faults: [], themes: [] },
   question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, pull: "", part: "",

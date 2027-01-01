@@ -17,7 +17,7 @@ LIST = "product-standard.md"
 REQUIREMENTS = "02-prd.md"
 # These two write the tables and judge them.
 SETTLE_IT = {"product-analyst", "spec-critic"}
-# They show, design, judge, test or split what the requirements ask for.
+# They show, design, judge, test, split or describe what the requirements ask for.
 PLAN_FROM_THEM = (
     "prototype-builder",
     "design-reviewer",
@@ -25,6 +25,7 @@ PLAN_FROM_THEM = (
     "security-reviewer",
     "test-designer",
     "task-planner",
+    "design-writer",
 )
 
 

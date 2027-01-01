@@ -11,7 +11,7 @@ from factory.people import People
 
 NAMES = (
     "approve|send-back|change|answer|again|stop|resume|limit|good|wrong|lesson|known|"
-    "new-app"
+    "new-app|documents"
 )
 COMMAND = re.compile(rf"\s*/({NAMES})\b[ \t]*(.*)", re.DOTALL)
 HELP = (
@@ -20,6 +20,7 @@ HELP = (
     "`/answer your answer`, `/again your advice`, `/stop`, `/stop all`, "
     "`/resume`, `/resume all`, `/new-app page Loan Calculator` "
     "(or `web`, `android` or `any`), "
+    "`/documents` (writes the design documents of an earlier request), "
     "`/limit 60`, "
     "`/good builder: what you liked`, "
     "`/wrong builder: what was wrong`, `/lesson approve L1`, "
@@ -67,6 +68,8 @@ def carry_out(people: People, run_id: str, by: str, command: Command) -> str:
             return people.resume(run_id, by, command.rest)
         case "new-app":
             return people.new_app(run_id, by, command.rest)
+        case "documents":
+            return people.write_documents(run_id, by)
         case "limit":
             return people.set_limit(run_id, by, _amount(first))
         case "good" | "wrong":

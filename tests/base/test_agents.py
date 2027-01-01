@@ -14,6 +14,7 @@ from conftest import FORM, REPO, Bench
 
 from factory.agent_tests import load_cases, run_cases, score
 from factory.checks import CheckInput, load_checks
+from factory.claude import clear_half_saved
 from factory.config import App, load_apps, load_factory, load_workflow
 from factory.errors import ConfigError
 from factory.workers import out_of_date
@@ -39,7 +40,10 @@ def test_the_settings_in_this_repository_are_valid() -> None:
     settings = REPO / ".factory"
     assert load_workflow(FACTORY, settings / "workflow.yaml").approvers
     assert load_apps(FACTORY, settings / "apps.yaml")
-    assert sorted(agent.number for agent in FACTORY.agents.values()) == [*range(1, 18)]
+    assert sorted(agent.number for agent in FACTORY.agents.values()) == [
+        *range(1, 18),
+        20,
+    ]
 
 
 @pytest.mark.parametrize(
@@ -110,9 +114,11 @@ def test_an_agent_may_write_exactly_what_it_hands_over(name: str) -> None:
     may = {rule[len("Edit(./") : -1] for rule in allowed if rule.startswith("Edit(")}
     spec = FACTORY.agents[name]
     # The page and its pictures come from the program, so the builder writes parts only.
+    # So do the pictures of the drawings in the design documents.
     must = {
         "prototype/parts/**" if file == "prototype/**" else file
         for file in (() if spec.form else spec.hands_over)
+        if file != "documents/pictures/*.png"
     }
     assert may == must
 
@@ -241,3 +247,12 @@ def test_the_attack_requests_name_what_each_one_touches() -> None:
     cases = load_cases(FACTORY, AGENT_1, "attacks").cases
     assert len(cases) == 3
     assert all(case.right["touches"] for case in cases)
+
+
+def test_a_half_saved_copy_is_cleared_and_nothing_else(tmp_path: Path) -> None:
+    kept = {"a.md", "a.md.tmp.notes", "b.md.tmp.1792.86d83815eaa4"}
+    for name in {*kept, "a.md.tmp.1792.86d83815eaa4"}:
+        (tmp_path / name).write_text("text")
+    clear_half_saved(tmp_path)
+    # Without the real file, a copy may be all that there is, so a person hears of it.
+    assert {path.name for path in tmp_path.iterdir()} == kept
