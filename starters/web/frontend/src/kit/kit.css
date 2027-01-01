@@ -239,6 +239,8 @@ svg { display: block; flex: none; }
 
 /* Forms */
 .k-form { display: grid; gap: 16px; } .k-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* A button below a form is as wide as its words. On a phone it takes the whole line. */
+@container app (min-width: 821px) { .k-form > .k-btn:not(.wide) { justify-self: start; } }
 .k-field { display: grid; gap: 5px; min-width: 0; } .k-field > legend { margin-bottom: 6px; } .k-field > label, .k-field > legend { padding: 0; font-weight: 570; font-size: 13.5px; }
 .k-field > small { color: var(--ink-3); font-size: 12.5px; } .k-field .err { color: var(--bad); font-size: 13px; font-weight: 500; } fieldset.k-field { margin: 0; padding: 0; border: 0; }
 .k-in-text, .k-field select, .k-field textarea { width: 100%; min-height: 40px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line-2); border-radius: 9px; }
@@ -252,6 +254,10 @@ svg { display: block; flex: none; }
 .k-options label:hover { border-color: #aeb8cc; } .k-options input { position: absolute; top: 14px; left: 13px; margin: 0; width: 16px; height: 16px; accent-color: var(--main); } .k-options small { color: var(--ink-3); font-weight: 400; font-size: 12.5px; }
 .k-options label:has(input:disabled) { color: var(--ink-3); background: var(--page); cursor: not-allowed; text-decoration: line-through; }
 .k-options label:has(input:checked) { background: var(--main-soft); border-color: var(--main); }
+/* Small tiles for short choices, such as days and times. The whole tile is the button. */
+.k-options.chips { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; } .k-options.chips label { justify-items: center; align-content: center; padding: 7px 4px; text-align: center; font-size: 13.5px; }
+.k-options.chips input { top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; } .k-options.chips label:has(input:focus-visible) { outline: 2px solid var(--main); outline-offset: 2px; }
+.k-options.chips label:has(input:checked) { color: #fff; background: var(--main); } .k-options.chips label:has(input:checked) small { color: rgb(255 255 255 / .86); }
 .k-rows > div { display: flex; align-items: center; gap: 18px; padding: 15px 0; border-bottom: 1px solid var(--line); } .k-rows > div:last-child { border: 0; }
 .k-rows > div > div:first-child, .k-rows > div > .grow { flex: 1; min-width: 0; } .k-rows b { display: block; font-weight: 600; } .k-rows p { color: var(--ink-2); font-size: 13.5px; }
 
@@ -305,17 +311,20 @@ svg { display: block; flex: none; }
 .k-door aside { position: relative; display: grid; align-content: center; justify-items: center; gap: 26px; padding: 44px; overflow: hidden; color: #fff; background: radial-gradient(90% 80% at 85% 10%, color-mix(in oklab, var(--main) 72%, #fff) 0, transparent 60%), linear-gradient(155deg, var(--main), var(--main-2)); }
 .k-door aside.dark { background: radial-gradient(80% 70% at 90% 0, #2f4385 0, transparent 60%), linear-gradient(160deg, var(--night-2), var(--night)); }
 .k-door aside h2 { max-width: 20ch; font-size: 29px; font-weight: 650; letter-spacing: -.02em; line-height: 1.22; text-align: center; text-wrap: balance; } .k-door aside > p { max-width: 46ch; color: rgb(255 255 255 / .84); text-align: center; text-wrap: balance; }
-.k-or { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; } .k-legal { color: var(--ink-3); font-size: 12.5px; }
+/* Each link keeps its line. If two don't fit beside each other, the second stands below. */
+.k-or { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 13.5px; } .k-or a { white-space: nowrap; } .k-legal { color: var(--ink-3); font-size: 12.5px; }
 
 /* Settings, plans, consequences */
 .k-sections { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: start; } .k-sections > div { display: grid; gap: 16px; min-width: 0; }
 .k-sections nav { padding: 7px; } .k-sections nav a { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 11px; color: var(--ink-2); border-radius: 8px; font-weight: 550; } .k-sections nav a:hover { background: var(--hover); } .k-sections nav a[aria-current] { color: var(--main-2); background: var(--main-soft); }
 .k-says { display: grid; gap: 8px; margin-bottom: 14px; } .k-says li { position: relative; padding-left: 18px; color: var(--ink-2); } .k-says li::before { position: absolute; top: 8px; left: 3px; width: 6px; height: 6px; background: var(--line-2); border-radius: 50%; content: ""; }
-.k-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
-.k-offer { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--up-1); } .k-offer > .k-btn { margin-top: auto; }
+/* At most three stand in a row, so that six are three and three. Exactly four stand together where there is room, and two and two where there isn't: the last part is huge below 968 pixels and below zero above. */
+.k-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(250px, (100% - 33px) / 3), 1fr)); gap: 24px 16px; padding-top: 12px; } .k-offers:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(max(230px, (100% - 49px) / 4, min((100% - 17px) / 2, (968px - 100%) * 999)), 1fr)); }
+.k-offer { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--up-1); } .k-offer > .k-btn { margin-top: auto; }
 .k-offer.star { border: 2px solid var(--main); padding: 17px 19px 19px; box-shadow: 0 12px 30px -14px color-mix(in oklab, var(--main) 55%, transparent); }
 .k-offer header { display: flex; align-items: center; gap: 9px; min-height: 36px; } .k-offer h2 { font-size: 17px; font-weight: 640; } .k-offer header .k-round { margin-left: auto; margin-right: -8px; }
-.k-best { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 7px; color: #fff; background: var(--main); border-radius: 20px; font-size: 12.5px; font-weight: 600; }
+/* The mark sits on the card's upper edge, so that every name keeps its own line. */
+.k-best { position: absolute; top: -12px; left: 18px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 7px; color: #fff; background: var(--main); border-radius: 20px; font-size: 12.5px; font-weight: 600; line-height: 19px; white-space: nowrap; }
 .k-price { color: var(--ink-3); } .k-price b { color: var(--ink); font-size: 30px; font-weight: 660; letter-spacing: -.03em; }
 .k-gets { display: grid; gap: 9px; padding-top: 6px; color: var(--ink-2); } .k-gets li { display: flex; gap: 9px; } .k-gets svg { margin-top: 2px; color: var(--good-dot); }
 
@@ -323,7 +332,8 @@ svg { display: block; flex: none; }
 .k-frame.site { grid-template-columns: minmax(0, 1fr); background: var(--card); } .k-frame.site > .k-side:not(.out) { display: none; }
 .k-site { position: sticky; z-index: 6; top: 0; background: var(--card); border-bottom: 1px solid var(--line); } .k-site > div, .k-end > div { display: flex; align-items: center; gap: 14px; width: min(1180px, 100%); min-height: 66px; margin: auto; padding: 0 26px; }
 .k-site .k-logo { padding: 0; } .k-site nav { display: flex; flex: 1; gap: 2px; padding-left: 18px; } .k-site nav a { padding: 8px 12px; color: var(--ink-2); border-radius: 8px; font-weight: 550; white-space: nowrap; } .k-site nav a:hover { color: var(--ink); background: var(--hover); } .k-site nav a[aria-current] { color: var(--main-2); }
-.k-frame.site .k-main { width: min(1180px, 100%); min-height: calc(100% - 130px); margin: auto; } .k-end { color: var(--ink-2); background: var(--page); border-top: 1px solid var(--line); } .k-end > div { flex-wrap: wrap; justify-content: space-between; padding-block: 18px; }
+/* The foot stands at the lower edge of a short page, and below the content of a long one, however high the top and the foot are. */
+.k-frame.site .k-scroll { display: flex; flex-direction: column; } .k-frame.site .k-scroll > * { flex: none; } .k-frame.site .k-scroll > .k-main { flex: 1 0 auto; width: min(1180px, 100%); margin: 0 auto; } .k-end { color: var(--ink-2); background: var(--page); border-top: 1px solid var(--line); } .k-end > div { flex-wrap: wrap; justify-content: space-between; padding-block: 18px; }
 
 /* On a phone. The size of the product's own window counts, so the phone view works in the review bar too. */
 @container app (max-width: 820px) {
@@ -334,14 +344,25 @@ svg { display: block; flex: none; }
   .k-btn, .k-filter, .k-search input, .k-pick button { min-height: 44px; } .k-search { flex-basis: 100%; max-width: none; } .k-order { margin-left: 0; } .k-order select { min-height: 44px; } .k-search svg { top: 13px; } .k-side a, .k-menu button, .k-menu a { min-height: 44px; }
   .k-stat { padding: 12px 14px; } .k-stat dd b { font-size: 22px; } .k-stat dd svg { display: none; } .k-stat .k-delta { flex-wrap: wrap; justify-content: flex-start; gap: 0 6px; } .k-stat .k-delta svg { display: block; }
   .k-table table, .k-table tbody { display: block; } .k-table thead { display: none; }
-  .k-table tbody tr { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); } .k-table tbody tr:last-child { border: 0; }
-  .k-table td, .k-table td.right { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 1px 7px; min-width: 0; max-width: none; min-height: 24px; height: auto; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; } .k-table td::before { flex: none; color: var(--ink-3); font-size: 12.5px; content: attr(data-title); } .k-table td.first { grid-column: 1 / -1; min-height: 34px; padding-right: 40px; font-size: 14.5px; } .k-table td.whole { grid-column: 1 / -1; } .k-table td.first::before, .k-table td.act::before { display: none; }
+  /* A row on a phone: what it is and its state on top, and the rest below it without the titles of the columns. Only a number keeps its title. */
+  .k-table tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; padding: 11px 14px; border-bottom: 1px solid var(--line); } .k-table tbody tr:last-child { border: 0; }
+  /* The first of these begins the second line. The other keeps room for the row's menu. */ .k-table tbody tr::before { order: 2; flex: 0 0 100%; height: 0; content: ""; } .k-table tbody tr:has(> td.act)::after { order: 1; flex: 0 0 24px; content: ""; }
+  .k-table td, .k-table td.right { order: 3; display: block; flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; padding: 0; color: var(--ink-2); border: 0; text-align: left; overflow-wrap: anywhere; } .k-table td.first { order: 0; flex: 1 1 0; min-width: 50%; color: var(--ink); font-size: 14.5px; }
+  .k-table td:has(> .k-badge:only-child) { order: 1; flex: none; } .k-table td.right { order: 4; flex: none; margin-left: auto; color: var(--ink); } .k-table td.right::before { margin-right: 6px; color: var(--ink-3); font-size: 12.5px; content: attr(data-title); } .k-table td.whole { order: 5; flex: 0 0 100%; }
+  .k-table td:not(.first, .box, .act, .off, .right, .whole, :empty, :has(> .k-badge:only-child)) ~ td:not(.first, .box, .act, .off, .right, .whole, :empty, :has(> .k-badge:only-child))::before { margin-right: 8px; color: var(--ink-3); content: "\00b7"; }
   /* A name without a value says nothing here. */ .k-table td:empty { display: none; } .k-table td .k-badge { min-width: 0; white-space: normal; } .k-table td.box { display: none; } .k-table td.act { position: absolute; top: 8px; right: 6px; width: auto; } .k-table td.off { display: none; } .k-pages { justify-content: center; } .k-pages label { display: none; }
   .k-dialog { top: auto; bottom: 0; left: 0; width: 100%; max-height: 92%; border-radius: 18px 18px 0 0; transform: none; animation: k-in .2s; } /* The keyboard of a phone comes from below. */ .k-palette { top: 0; bottom: auto; border-radius: 0 0 18px 18px; } .k-dialog > footer .k-btn, .k-panel > footer .k-btn { flex: 1; } .k-toasts { right: 12px; bottom: 80px; left: 12px; justify-items: stretch; }
   .k-tabs-phone { position: absolute; z-index: 10; right: 0; bottom: 0; left: 0; display: flex; padding: 5px 4px 9px; background: var(--card); border-top: 1px solid var(--line); } .k-tabs-phone a { position: relative; flex: 1; display: grid; justify-items: center; gap: 2px; padding: 5px 2px; color: var(--ink-3); font-size: 11.5px; font-weight: 550; } .k-tabs-phone a[aria-current] { color: var(--main-2); }
   .k-sections { grid-template-columns: minmax(0, 1fr); gap: 12px; } .k-sections nav { display: flex; flex-direction: row; overflow-x: auto; scrollbar-width: none; } .k-sections nav a { flex: none; min-height: 44px; }
   .k-site nav { display: none; } .k-site .k-logo { flex: 1; min-width: 0; } .k-site > div { gap: 8px; min-height: 58px; padding: 0 10px; } .k-end > div { padding: 18px 14px 84px; }
+  .k-table td.first .k-person small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .k-card > header { flex-wrap: wrap; } .k-card > header > div:first-child { flex-basis: 55%; } .k-options.chips label { min-height: 44px; }
   .k-door { grid-template-columns: 1fr; } .k-door aside { display: none; } .k-door > section { align-content: start; padding: 34px 22px; } .k-form .two { grid-template-columns: 1fr; } .k-rows > div { gap: 12px; }
+  /* The button of a row or of a note stands below its words where they would get less than 200 pixels beside it, as on a phone. On a tablet it stays beside them. */
+  .k-rows > div:has(> .k-btn) { flex-wrap: wrap; } .k-rows > div:has(> .k-btn) > div:first-child, .k-rows > div:has(> .k-btn) > .grow { flex-basis: 200px; } .k-rows > div > .k-pic ~ .k-btn { margin-left: 46px; }
+  .k-note:has(> .k-btn) { flex-wrap: wrap; } .k-note:has(> .k-btn) > div { flex-basis: 200px; } .k-note > .k-btn { margin-left: 29px; }
+  /* Without the bar at the bottom of a phone, a page keeps no room for it. */
+  .k-frame:not(:has(+ .k-tabs-phone)) .k-main { padding-bottom: 24px; } .k-frame:not(:has(+ .k-tabs-phone)) .k-end > div { padding-bottom: 18px; }
 }
 @media (max-width: 820px) { .k-bar { gap: 6px; padding: 0 8px; } .k-bar .k-far, .k-bar > b { display: none; } .k-bar .k-seg { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; } .k-bar .k-gap { display: none; } .k-bar label { flex: none; min-width: 0; font-size: 0; gap: 0; } .k-bar select { max-width: 25vw; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

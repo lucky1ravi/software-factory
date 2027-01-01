@@ -14,8 +14,7 @@ Last updated: 1 January 2027.
 | Run `publish-web.bat` again | The web app still shows old screens |
 | Give the app's GitHub key Contents read and write | Without it, files can't be attached to a request |
 | Have someone check the industry packs | They are drafts. Nobody who knows the fields has read them |
-| Say yes or no to merging the product standard (pull request 260) | Step 4 is built and tested. Until it is merged, no real request uses the list, and request 254 can't get it |
-| Say whether the kit's sample prototype is corrected next, as a small task of its own | The Design Reviewer's test fails, on master too. The reviewer finds eight faults in the sample that the Prototype Builder copies from, so every new prototype is likely to be sent back once. The list is under "Open" in step 4 |
+| The full starter's sign-in can lose the recovery codes: may I correct it as the next small task? | Found on 1 January while GitHub tested the sample prototype. When the browser's tab gets the focus in the moment the codes arrive, the product opens and the codes are never shown. The person then has none for a lost phone. Details under "The kit's sample prototype" below, at "Open" |
 | Two people for what matters most (S-79): may one person hold both roles? | You said that roles such as maker and checker are enough, and that nothing else is built for it. So a person who has both roles can prepare and approve alone. Say so if a product should forbid that |
 | Database: get PostgreSQL on your computer to run | You chose a copy of the records on your computer, none on AWS. Not set up: Windows refused to run the installed PostgreSQL, and Docker did not start |
 | A Wissen Claude API key, GitHub organisation and AWS account | You said a small Wissen team will use the factory in the first 3 months, so these are needed before the team starts |
@@ -396,7 +395,7 @@ Not checked, or known to be weak:
 - On a phone, each entry of a list repeats the names of its columns, so only three or four fit on the
   screen.
 
-## The product standard (step 4): built on 1 January, waits for your yes to merge
+## The product standard (step 4): merged on 1 January
 
 What every product has without anyone asking, such as a way back for a forgotten password. Seven
 small tasks. The first four were pushed one by one, the last three together:
@@ -741,8 +740,8 @@ Open:
 - The Architect's own file of standard tools still says that one application is the normal start.
   Your wish for a history service is in the list and in step 8 of the plan, and reaches the
   Architect through the requirements. Its own file changes in step 8, with a test of that agent.
-- **No real request has used any of this yet.** Runs use master, so the first one comes after
-  the merge. Request 254 gets the list when you send its requirements back to the analyst.
+- **No real request has used any of this yet.** It was merged on 1 January, so the next request
+  is the first. Request 254 gets the list when you send its requirements back to the analyst.
 - **A client's contract can't reach a real request yet.** Only a test can put `contract.md` into
   a run. It needs a small task of its own: a way to mark an attached file as the contract.
 - **Nobody sends the migration request for old data by itself.** The requirements and Gate 1
@@ -750,27 +749,10 @@ Open:
 - **A comparison knows an app only from its map,** from what finished work did, and from your
   words. So many rows say "Can't tell", with what somebody would have to look at: 35 of 58 for
   the made-up app. Letting the planner read the code would be a bigger step.
-- **The Design Reviewer's test doesn't pass, and it didn't before this step.** The same test on
-  master fails in the same two ways. First, the judge counts the list of devices where a person
-  is signed in as something nobody asked for, though `screens.md` gives every profile that part.
-  Second, the kit's own sample prototype should pass, and the reviewer sends it back. Two
-  reviews, one on master and one on this branch, agree on these faults of the sample:
-
-  | Fault in the kit's sample prototype | Found on |
-  | --- | --- |
-  | Repairs are booked on days when the workshop is closed. The dates follow today's date, and it shows most on a Thursday and a Friday | Master and this branch |
-  | The word "Recommended" breaks in the middle on the price cards | Both |
-  | The profile has no way to change the password and no list of signed-in devices | Both |
-  | The owner has a bell, but no page with all notifications | Both |
-  | The owner's pages show initials where the customer has a photo | Both |
-  | The owner's first page names a wish of customers that the product can't receive | Both |
-  | On a phone the lists of repairs are long and uneven | Both |
-  | Two links under the owner's sign-in break into two lines | Both |
-
-  On this branch the reviewer also said that the sample's profile offers a language, though the
-  shop has one. The corrected sentence in `screens.md` rules that out, so that choice is gone
-  from the sample now. The eight faults above need a small task of their own: correct the sample
-  and the judge, then run this test and the Prototype Builder's again.
+- **The Design Reviewer's test didn't pass when this step was merged,** and it didn't before
+  the step. The judge counted the list of signed-in devices as something nobody asked for, and the
+  kit's own sample prototype was sent back with eight faults. Both are corrected in the small
+  task that followed: see "The kit's sample prototype" below.
 - **Each set ran once with the real Claude,** where the technical plan wanted three runs. The
   Builder and the Verifier weren't run at all, because their instructions didn't change.
 - **On a phone, a wide table in a document can't be reached by keyboard.** The list's own page in
@@ -797,6 +779,191 @@ Open:
 - Four areas have plainer names in the list than in the plan, such as "Who may do what" for
   "Roles". Your review decides which names stay.
 - The review pages aren't part of the factory. Each is a single file for one review.
+
+## The kit's sample prototype: corrected on 1 January
+
+The Prototype Builder learns from one sample, a bicycle workshop. The Design Reviewer's test hands
+that sample to the reviewer and expects "pass". It got "fix", on master too. So every new prototype
+was likely to be sent back once, for faults it had copied. You said "fix the sample prototype" on
+1 January.
+
+What the reviewer's test had found:
+
+| What was wrong | What is there now |
+| --- | --- |
+| Repairs on days when the workshop is closed | Bikes come in on open days only. "Ready on" and "pick it up" name an open day. A notification has the time of the step that it reports |
+| "Recommended" broke in the middle of the word | The mark sits on the upper edge of the card. Every name keeps one line, and six cards are three and three |
+| No password and no signed-in devices in the profile | Both profiles have them, each with a dialog. The owner's profile is a page of its own, reached from the menu at the name |
+| The owner had a bell, but no page with all notifications | The page is there, with search and a filter |
+| Initials where the customer has a photo | The photo is on the customer's page and on each repair, and a click there opens the customer |
+| A wish of customers that the product can't know | "Needs you" holds only what the product knows, and "See" opens exactly what was counted |
+| Long, uneven lists on a phone | A row has two lines: what it is with its state, then the rest without the titles of the columns |
+| Two links under the owner's sign-in broke | Each link keeps its line |
+| A long booking form (one review of two) | Days and times are small tiles, and the price stays in sight |
+| Figures that fell, and two without a comparison (one review) | Four figures, each against the four weeks before. The switch for the chart's time stands in the chart |
+
+Then a second reader, a helper with the reviewer's own instructions, looked at the corrected
+sample. From the pictures it called every page good. In the code it found the first five rows.
+The last three are small things that it saw, or that I found while correcting:
+
+| What was wrong | What is there now |
+| --- | --- |
+| The owner could book a repair for a customer, by choosing one of 286 names from a plain list. Nobody had asked for that | Only customers book, as the requirements say. The owner can still cancel for a customer who calls, and the question before it says that the customer gets no message |
+| The owner read the customer's words, such as "Bring the bike on 11 Jan" | The owner's pages speak to the owner: "The bike is due today at 08:30", "The customer was told: it's probably ready on Thursday" |
+| The number of repairs over time was one small line | The chart shows the money or the number of repairs, by a switch in its head |
+| A price card didn't say what the service brings in | Each of the owner's price cards shows the paid repairs and the money of the last 4 weeks |
+| Boxes that were stretched and half empty | A box ends where its content ends, on "Opening days", on a repair and in the owner's profile |
+| "We email you" even after the customer switched that email off | The email is promised only when it goes out |
+| On a phone, a button squeezed the words beside it to three or four short lines | The button of a row or of a note stands below its words where they would get too little room. On a tablet it stays beside them, and so does a switch everywhere |
+| A visitor's page had an empty band above its foot on a phone, and a short page scrolled by 4 pixels on a laptop | The foot stands at the lower edge of a short page, and a page keeps room for the bar at the bottom of a phone only where there is one. The website's foot names the phone number |
+
+A third reading of the corrected sample, again by a helper with the reviewer's instructions, said
+"pass": no page weak, every page good. Its small points, corrected as well:
+
+| What was wrong | What is there now |
+| --- | --- |
+| The bikes in work stood nowhere on the owner's first page | "Needs you" has a line for them, and on a phone it comes before the day's long list |
+| Cancelled repairs could not be found | The list has a filter for the state, and an empty view says so in its own words |
+| "Mark as ready" for several made every chosen repair ready, also a cancelled one | Only a bike in work becomes ready. The message says how many customers get an email, and that it goes out a minute later, so that "Undo" takes it back too |
+| "Paid: yes, by card", and the price of parts on a repair. The product can know neither | A repair shows the price of the work, and "paid at the pick-up". The requirements name the price of a part as left out |
+| With no repair yet, two notifications about bikes and two buttons to book. A phone number in the owner's profile that nothing uses | None of them |
+
+Then the real Claude judged the sample on GitHub, as the Design Reviewer's test does. Ten runs
+in three rounds:
+
+| Round | Verdicts | What it said |
+| --- | --- | --- |
+| The corrected sample, 4 runs | pass, pass, fix, fix | Booked bikes that were ticked got "Mark as ready" and were refused. After "Book this" the sign-in had forgotten the chosen work and led nowhere back. On a phone most views of a list were out of sight. Notifications opened on the new ones only |
+| After I changed all four, 3 runs | fix, fix, fix | On a phone the views of a list now took four lines and pushed the list down. Notifications that open on all of them were one long column |
+| With those two taken back, 3 runs | pass, pass, pass | Suggestions only. They are under "Open" |
+
+What stayed of that round:
+
+- Ticked rows get the buttons that fit them, each with its count: "Begin work (3)" for booked
+  bikes, "Mark as ready (2)" for bikes in work. Every list of every prototype can do that now.
+- After "Book this" the sign-in names the chosen work and its price. Every page of signing in
+  leads back to the website, also by the logo.
+
+A "pass" is an opinion about pictures, and it differs from run to run. Three of three on the
+last state, after two of four, says that the sample no longer sends prototypes back. It
+doesn't say that no run ever will.
+
+What changes for every prototype, and for finished products too:
+
+- The price cards, the links under a sign-in and the rows of a list on a phone, as in the first
+  table. The buttons of rows and notes on a phone and the foot of a website, as in the second.
+- A "Save" button below a form is as wide as its word on a laptop.
+- A chart can carry switches in its own head. Both starters have that as well.
+- Small tiles for many short choices, such as days and times. Prototypes have the part. The
+  starters have only its styles so far, so a Builder writes the few lines itself.
+- Buttons for several ticked rows can depend on what is ticked, and a page of signing in can
+  lead back to where the visitor came from.
+- The guide tells the Prototype Builder about all of this, and to say who sees a person's photo.
+- The Prototype Builder has one more rule for made-up data: it follows the product's own rules on
+  whatever day the page is opened, and a figure compares like with like. The sample shows how,
+  but the rule is for every trade.
+
+What happens to what exists:
+
+- A prototype that exists keeps its page. Only a new or rebuilt prototype gets the new parts.
+- A finished app keeps its parts until you press "Get starter fixes" for it. From then on its lists
+  on a phone show the values without the titles of the columns, and only numbers keep them. A
+  wide button at the end of a row stands below the row's words on a phone.
+
+Errors and special cases that the sample shows now:
+
+- Closing a day on which repairs are booked says how many stay as planned. They stand under "Needs
+  you" and in a view of their own until the day is open again. The product can't move them.
+- With every day closed nothing can be booked, and each page says so and names the phone number.
+- A cancellation lies before the booked time, because a repair can be cancelled only until then.
+- A day that is full and a time that is taken can't be chosen, not even by a click on them.
+
+The test's own files changed too. The sample's requirements name what is left out, as real
+requirements do: closing a single date such as a public holiday, paying online and other messages.
+The sample's notes say that the owner can cancel for a customer who calls. The judge knows that
+the password and the signed-in devices belong to every profile.
+
+Checked on the last state:
+
+- The real Claude as Design Reviewer, three runs: "pass" each time.
+- GitHub's own tests: all 15 jobs passed, with every Python test, both starters and the apps.
+- The program that looks at a prototype: 25 screens, no problem, nothing left untried. The new
+  screen is the sign-in after a repair was chosen.
+- Used like a person in a browser, without an error, now also: several booked bikes begun at
+  once and taken back, and the way from "Book this" through the sign-in and back.
+
+Checked before the real reviewer's round, on a state that differs only by what that round
+changed:
+
+- The program that looks at a prototype: 24 screens, no problem, nothing left untried. The same on
+  a pretended Saturday, Sunday evening and early Monday.
+- I looked at the pictures on a laptop and a phone, drawn with the wider font that GitHub's
+  machine uses. My own pictures had a narrower font before, which is why they had hidden the faults.
+- The sample's own figures on nine pretended days: no repair on a closed day, no step before its
+  booking, and all four figures rise gently.
+- Used like a person in a browser, 31 steps without an error: both dialogs of the profile, closing
+  a day, every day closed, both switches of the chart and its table, the owner's words on a repair
+  and before cancelling, several bikes made ready at once and taken back, a cancelled repair found
+  by the filter, a booking by the customer, and the email switched off.
+- All Python tests on Linux in Docker: 2,416 passed, 2 skipped. The run before it had one
+  failure: a test still opened the owner's panel for a new repair, which is gone. It opens
+  another panel now.
+- The page tests of both starters in Docker: 112 and 66 passed, and the types are right.
+- The full starter's tour of every screen on a computer and a phone: no problem, and I looked at
+  its profile on a phone. All 57 failures made on purpose and all 14 planted faults were found.
+- The page starter's walk in a browser with its accessibility check: passed.
+- The small tiles with the keyboard only, on a laptop and a phone: the tab key reaches them, the
+  arrow keys skip a day that is full, and the tile in use has a visible frame.
+- Measured at six widths from a small phone to a laptop: where the button of a row or of a note
+  stands, that a short visitor's page doesn't scroll, and that its foot ends at the lower edge.
+- The six commands of GitHub's "checks" job, the scan among them (in Docker, because its scanner
+  isn't on this computer).
+
+Open:
+
+- The Prototype Builder's own test with the new sample (one case, the to-do list) was started
+  beside the reviewer's runs and hadn't ended when this was written. It doesn't decide about
+  the sample, which the reviewer's test judges. Its result stands in pull request 262.
+- **The full starter's sign-in can lose the recovery codes.** Found while GitHub tested this
+  branch: one of the starter's page tests failed once and passed on the second try. It is no
+  hiccup of the test. In a copy I made it happen every time: when the browser's tab gets the
+  focus in the moment the codes arrive, or while they are on their way, the product opens and
+  the codes are never shown. The person doesn't know that they have none. Not from this
+  branch, and not corrected here. A small task of its own: hold the product back from the
+  moment the code is sent until "I have saved them", with a test for each of the two moments.
+  Finished apps would get it by "Get starter fixes".
+- What the real reviewer still suggests, each in one run of the last three unless a number says
+  otherwise:
+  - The drawing on the website's first page has a shape that looks like a stray sign (3 of 3).
+  - On a customer's page the latest repairs have no heading of their own (2 of 3), and on a
+    phone the phone number comes after three large figures.
+  - On a phone the price slides under the buttons while booking.
+  - The links under the forms of signing in don't line up.
+  - Notifications open on the new ones only.
+  - From the round before, in all three runs: in the owner's daily lists a customer is a bare
+    name, without the photo or the letters that the customer's own page has.
+- In the same test the reviewer slipped twice in four runs on the other case, an old page that
+  must be sent back: it asked for a button that a requirement rules out. None in the six runs
+  after. A sentence in its instructions could rule that out: a fault's repair may not take
+  away what a requirement asks for.
+- Chrome only. No Safari, no Firefox and no real phone.
+- Three things that every prototype and both starters lack, each a small task of its own:
+  - A form has no field that searches among many. It is needed where one of hundreds is chosen,
+    such as a customer.
+  - On a phone, many buttons are lower than the 44 pixels that `screens.md` asks for: measured on
+    the sample, small and wide buttons have 42, round ones 36, page numbers 30, a switch 23.
+    No program checks it.
+  - On a phone, a list with many views shows three of them, and the rest only by moving the row
+    sideways, without a hint. `screens.md` says that nothing needs scrolling sideways. Several
+    lines were tried and are worse: the real reviewer sent the sample back for them three times
+    out of three. One choice in place of the tabs is the next thing to try, in prototypes and
+    both starters.
+- Left as it is: five price cards stand as three and two, and three on a tablet as two and one.
+  The overview's boxes beside a higher neighbour stay stretched. On a phone the chart's two
+  switches take two rows, and the views of a list scroll sideways without a hint. "Booked" and
+  "Ready" have nearly the same green, so the word tells them apart.
+- The full starter's signed-in walk needs the whole product running, so only GitHub runs it. It
+  looks at a computer's size, where this change moves almost nothing.
 
 ## A gate is reviewed one thing at a time: built on 29 December
 

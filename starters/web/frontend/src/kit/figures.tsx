@@ -153,6 +153,8 @@ interface Series {
 interface ChartProps {
   title: string;
   text?: ReactNode;
+  /** What stands in the head beside the title, such as a switch for the time that the chart shows. */
+  acts?: ReactNode;
   /** What stands below, such as the months. */
   labels: string[];
   /** Up to four lines, each in its own colour. Bars have one. */
@@ -174,7 +176,7 @@ interface ChartProps {
 
 /** A chart in a box. A button shows the same numbers as a table, for everyone who can't read a drawing. */
 export function Chart(props: ChartProps) {
-  const { title, text, labels, series, along = "When", none = "Nothing in this time", height = 230, wide } = props;
+  const { title, text, acts, labels, series, along = "When", none = "Nothing in this time", height = 230, wide } = props;
   const [flat, setFlat] = useState(false);
   const nothing = !labels.length || series.every(({ values }) => values.every((value) => !value));
   return (
@@ -184,6 +186,7 @@ export function Chart(props: ChartProps) {
           <h2>{title}</h2>
           {text && <p>{text}</p>}
         </div>
+        {acts}
         {!nothing && (
           <button
             type="button"
