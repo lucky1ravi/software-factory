@@ -851,19 +851,41 @@ architect's old set failed with 3 faults on this branch (run 53109559154) and wi
 faults on master, which has none of these changes (run 53110942566): it fails by itself, with
 "no fault at all" as its bar. That is a task of its own.
 
+**Fourth part, 1 January, after "fix this list":**
+
+- **Two milestones changed the same prototype file:** the Prototype Builder now joins them, as
+  the Architect does for the design. What a run has joined is cleared from the product's folder.
+- **Hours:** the tracker shows the hours of work, and the estimate gives hours beside money.
+- **The look at the plan is offered by itself:** after a milestone that changed requirements of
+  the product or left open points, "Review the plan first" is the main button, with the reason.
+- **Found by looking in Chrome:** a new product that is cut into milestones had no page before
+  its first milestone was built, so its list showed nowhere and M1 couldn't be started. The Today
+  page shows it now. The Gate 1 step no longer says "one after another".
+- **The demo** (`start-app.bat --demo`) has a product in four milestones and a to-do list with
+  a cut at Gate 1, so you can look at both screens without a real run.
+- **A journey test** (`factory journey`, in the test workflow as the set "journey"): a made-up
+  product goes through its own run and its first milestone with the real agents, in records of its
+  own. The real factory runs master, so this is how a branch is tried before its merge. It ends
+  where a run needs an app's code.
+
+Checked: 2,436 program tests in Docker, 154 screen tests, the build, and all of GitHub's checks.
+Looked at in Chrome, at 1536 x 730 and on a phone's size: the list of milestones on the Today
+page and the "Milestones" step at Gate 1. With the real Claude, once: the Task Planner inside a
+milestone planned nothing of the later milestone that its design also describes (run 53129729473,
+4 of 4, nothing wrong).
+The journey of a made-up product (run 53129725892) was still running when this was written.
+
 Weak points and not done:
 
-- No real product was taken through the whole journey: one milestone from its start to its
-  release, with its gates asking nothing. That is step 5's "Done when" and needs your go, because
-  it starts real runs.
-- Only the analyst has a real test inside a milestone. The prototype builder, the architect and
-  the other five follow instructions that no real test has tried in a milestone.
-- The tracker shows no hours, and the estimate is money only.
-- Joining what two milestones changed at the same time is left to the next run's architect. For
-  the prototype nobody is told to join: the product keeps the first one's file.
-- The planner's look at the plan after each milestone is still the button "Review the plan
-  first", and isn't offered by itself.
-- Nobody looked at the changed screens in a browser by eye.
+- The architect's test set `cases` fails by itself: three times now, each time with other
+  faults, on this branch and on master. I tried three more checks in its instructions, which
+  didn't help (run 53129734109, 6 faults), and took them out again. Its bar is "no fault in six
+  designs". The second reader of designs that step 8 brings is the real answer. Until then its
+  faults reach you at Gate 2.
+- The Test Designer has no real test inside a milestone. Its cases are bugs in an app's code.
+- A milestone's building, its release and Gate 3 and Gate 4 were not tried with a real product:
+  they need the app's own repository, so they come with the first real product after the merge.
+- Two milestones built at the same time were tried only in program tests.
 
 **First part:**
 
