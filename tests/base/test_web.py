@@ -1038,6 +1038,10 @@ def test_the_modules_of_an_approved_plan_say_what_can_start(
     assert second["request"] == "Add positions."
     # A plan from before modules had a scope still shows.
     assert second["scope_in"] == [] and first["open_faults"] == 0
+    # The tracker: which wave, and no estimate from a single finished milestone.
+    assert [one["wave"] for one in product["modules"]] == [1, 2, 3]
+    assert product["ready"] and second["estimate_usd"] is None
+    assert (first["tasks_all"], first["approvals"]) == (0, 0)
 
 
 def test_a_plan_that_nobody_approved_has_no_modules_to_start(

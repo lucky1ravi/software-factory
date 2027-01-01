@@ -147,6 +147,7 @@ export function NextModule({ product, last, next }: ReturnType<typeof useNextMod
  */
 function startOf(product: PlannedProduct, module: PlannedModule): "now" | "early" | null {
   if (module.state !== "not_started" && module.state !== "stopped") return null;
+  if (product.ready === false) return null;
   const busy = product.modules.filter((m) => BUSY.includes(m.state));
   if (busy.length > 1) return null;
   if (module.waits_for.length === 0) return "now";
@@ -157,13 +158,26 @@ function startOf(product: PlannedProduct, module: PlannedModule): "now" | "early
 function Row({ product, module }: { product: PlannedProduct; module: PlannedModule }) {
   const open = module.state === "not_started" || module.state === "stopped";
   const waits = open && module.waits_for.length > 0;
+  const done = module.state === "done";
+  // Unlocked milestones of the same wave don't need each other.
+  const beside = product.modules
+    .filter((m) => m !== module && (module.wave ?? 0) > 0 && m.wave === module.wave && m.state !== "done")
+    .map((m) => m.id);
   const how = startOf(product, module);
   const start = how === "early" ? "Design early" : module.state === "stopped" ? "Start again" : "Start";
   const about = [
     module.release !== null && `Release ${module.release}`,
     waits && `Waits for ${module.waits_for.join(" and ")}`,
+    open && !waits && beside.length > 0 && `Can be built at the same time as ${beside.join(" and ")}`,
+    (module.requirements ?? 0) > 0 && many(module.requirements ?? 0, "requirement"),
+    (module.tasks_all ?? 0) > 0 && `${module.tasks_done ?? 0} of ${many(module.tasks_all ?? 0, "task")} done`,
+    (module.approvals ?? 0) > 0 && `You decided ${module.approvals === 1 ? "once" : `${module.approvals} times`}`,
     module.spent_usd > 0 && `${usd(module.spent_usd)} so far`,
+    !done && module.estimate_usd != null && `Likely about ${usd(module.estimate_usd)}`,
+    !done && (module.requirements ?? 0) > 0 && module.estimate_usd == null && "No estimate yet",
+    done && module.open_faults > 0 && many(module.open_faults, "open point"),
   ].filter(Boolean);
+  const give = open ? module.needs_from_you ?? [] : [];
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule py-3 first:border-t-0 first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1 basis-56">
@@ -173,6 +187,7 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
         </p>
         <p className="text-sm text-mute">{about.join(". ")}</p>
         {module.doing && <p className="text-sm">{module.doing}</p>}
+        {give.length > 0 && <p className="text-sm">You must give this first: {give.join("; ")}</p>}
         <Scope module={module} />
       </div>
       {module.run_id && (
@@ -202,6 +217,11 @@ export default function Modules({ app }: { app?: string }) {
           about={`${product.modules.filter((module) => module.state === "done").length} of ${product.modules.length} done`}
           tools={<a href={runLink(product.plan_run, "15-product-plan.md")} className={`${BUTTON} ${LOOKS.plain}`}><Icon name="document" size={18} /> Read the plan</a>}
         >
+          {product.ready === false && (
+            <p role="status" className="mb-3 rounded-lg bg-soft px-4 py-3 text-sm">
+              The design of what all milestones share isn't approved yet. The first milestone can be started after that.
+            </p>
+          )}
           <ul>
             {product.modules.map((module) => (
               <Row key={module.id} product={product} module={module} />

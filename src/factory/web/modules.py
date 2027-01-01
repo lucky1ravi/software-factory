@@ -8,8 +8,8 @@ the app's name and the module's number, such as "Bench Tracker M2: positions".
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, replace
 
 import yaml
 
@@ -47,6 +47,18 @@ class Module:
     finished_at: str | None = None
     # Its design is approved, so the next module may be designed already.
     designed: bool = False
+    # The tracker. Modules of one wave don't need each other. 0 if unknown.
+    wave: int = 0
+    requirements: int = 0
+    # Tasks merged, and tasks planned. Both 0 before the tasks are cut.
+    tasks_done: int = 0
+    tasks_all: int = 0
+    # How often a person approved or sent back, over all its runs.
+    approvals: int = 0
+    # What the person must give before it can be built.
+    needs_from_you: tuple[str, ...] = ()
+    # What it will likely cost, from finished milestones. None if too few are finished.
+    estimate_usd: float | None = None
 
 
 @dataclass(frozen=True)
@@ -56,6 +68,8 @@ class Product:
     modules: tuple[Module, ...]
     # When the plan was approved. Older than a module's end means: not looked at since.
     planned_at: str | None = None
+    # False while the design of what all milestones share is still made or waits.
+    ready: bool = True
 
 
 def products(
@@ -77,8 +91,42 @@ def products(
             modules = _modules(app, run, entries, snapshot, reader, factory, starting)
             log = run.state.log
             at = log[-1].at if log else None
-            found[app] = Product(app, run.state.run_id, modules, at)
-    return [found[app] for app in sorted(found)]
+            ready = run.state.status == "done"
+            found[app] = Product(app, run.state.run_id, modules, at, ready)
+    return [_estimated(found[app], found.values()) for app in sorted(found)]
+
+
+# An estimate from one finished milestone is a guess, so it is given from two on.
+ENOUGH = 2
+
+
+def _estimated(product: Product, every: Iterable[Product]) -> Product:
+    """Say what each open milestone will likely cost: what finished ones cost for
+    each requirement, times its requirements."""
+    done = [m for p in every for m in p.modules if m.state == "done" and m.requirements]
+    if len(done) < ENOUGH:
+        return product
+    rate = sum(m.spent_usd for m in done) / sum(m.requirements for m in done)
+    return replace(
+        product,
+        modules=tuple(
+            (
+                replace(m, estimate_usd=round(rate * m.requirements, 2))
+                if m.state != "done" and m.requirements
+                else m
+            )
+            for m in product.modules
+        ),
+    )
+
+
+def _tasks(state: RunState) -> tuple[int, int]:
+    """How many tasks of a run are merged, and how many it has."""
+    last: dict[str, int] = {}
+    for at, step in enumerate(state.route):
+        if step.task:
+            last[step.task] = at
+    return sum(at < state.position for at in last.values()), len(last)
 
 
 def _slug(app: str) -> str:
@@ -133,6 +181,9 @@ def _modules(
         )
         states[number] = _state(own, sent)
         runs[number] = own
+    order = milestones.waves(
+        {str(entry["id"]): _lines(entry.get("depends_on")) for entry in entries}
+    )
     built: list[Module] = []
     for entry in entries:
         number = str(entry["id"])
@@ -166,6 +217,12 @@ def _modules(
                 open_faults=len(done.state.left_over) if done else 0,
                 finished_at=done.state.log[-1].at if done and done.state.log else None,
                 designed=shown is not None and _designed(shown.state),
+                wave=order.get(number, 0),
+                requirements=len(_lines(entry.get("requirements"))),
+                tasks_done=_tasks(shown.state)[0] if shown else 0,
+                tasks_all=_tasks(shown.state)[1] if shown else 0,
+                approvals=sum(len(r.state.approvals) for r in runs[number]),
+                needs_from_you=_lines(entry.get("needs_from_you")),
             )
         )
     return tuple(built)

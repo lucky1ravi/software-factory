@@ -27,6 +27,14 @@ export interface PlannedModule {
   open_faults: number;
   finished_at: string | null;
   designed: boolean;
+  /** The tracker. Milestones of one wave don't need each other. */
+  wave?: number;
+  requirements?: number;
+  tasks_done?: number;
+  tasks_all?: number;
+  approvals?: number;
+  needs_from_you?: string[];
+  estimate_usd?: number | null;
 }
 
 export interface PlannedProduct {
@@ -34,6 +42,8 @@ export interface PlannedProduct {
   plan_run: string;
   app_exists: boolean;
   planned_at: string | null;
+  /** False while the design of what all milestones share isn't approved yet. */
+  ready?: boolean;
   modules: PlannedModule[];
 }
 

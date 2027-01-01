@@ -763,6 +763,42 @@ test("a planned module can be started once the ones before it are done", async (
   });
 });
 
+test("the list of milestones tracks each one", async () => {
+  const module = (id: string, state: string, waits_for: string[], more: object = {}) => ({
+    id, name: `Part ${id}`, release: null, request: `Add part ${id}.`, state, run_id: null, waits_for,
+    scope_in: [], scope_out: [], done_when: [], doing: "", spent_usd: 0, open_faults: 0, designed: false, finished_at: null, ...more,
+  });
+  const product = (ready: boolean) => [{
+    app: "Task Desk", plan_run: "0001-plan", app_exists: true, ready,
+    modules: [
+      module("M1", "done", [], { wave: 1, requirements: 18, spent_usd: 90, approvals: 4, open_faults: 2 }),
+      module("M2", "under_way", [], { wave: 2, requirements: 11, tasks_done: 3, tasks_all: 8, spent_usd: 20, estimate_usd: 55 }),
+      module("M3", "not_started", [], { wave: 2, requirements: 16, needs_from_you: ["SMS account"] }),
+      module("M4", "not_started", ["M2", "M3"], { wave: 3, requirements: 16 }),
+    ],
+  }];
+  answerWith(200, product(true));
+  show(<Modules />);
+  expect(await screen.findByText(/18 requirements. You decided 4 times. US\$90.00 so far. 2 open points/)).toBeInTheDocument();
+  expect(screen.getByText(/11 requirements. 3 of 8 tasks done. US\$20.00 so far. Likely about US\$55.00/)).toBeInTheDocument();
+  expect(screen.getByText(/Can be built at the same time as M2. 16 requirements. No estimate yet/)).toBeInTheDocument();
+  expect(screen.getByText("You must give this first: SMS account")).toBeInTheDocument();
+  expect(screen.getByText(/Waits for M2 and M3/)).toBeInTheDocument();
+  // M2 is being built, and M3 doesn't need it: both at the same time.
+  expect(screen.getByRole("link", { name: "Start M3 of Task Desk" })).toBeInTheDocument();
+});
+
+test("no milestone starts before the design of the whole is approved", async () => {
+  const module = (id: string) => ({
+    id, name: `Part ${id}`, release: null, request: "x", state: "not_started", run_id: null, waits_for: [],
+    scope_in: [], scope_out: [], done_when: [], doing: "", spent_usd: 0, open_faults: 0, designed: false, finished_at: null,
+  });
+  answerWith(200, [{ app: "Task Desk", plan_run: "0001-plan", app_exists: false, ready: false, modules: [module("M1")] }]);
+  show(<Modules />);
+  expect(await screen.findByRole("status")).toHaveTextContent("isn't approved yet");
+  expect(screen.queryByRole("link", { name: "Start M1 of Task Desk" })).toBeNull();
+});
+
 test("a finished module asks to start the next one", async () => {
   const module = (id: string, state: string, waits_for: string[], run_id: string | null = null) => ({
     id, name: `Part ${id}`, release: 1, request: `Add part ${id}.`, state, run_id, waits_for,

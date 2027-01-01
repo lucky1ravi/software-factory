@@ -6,6 +6,7 @@
 #
 # The product is made up: lending a club's gear, 24 requirements, cut into three milestones.
 ready_when: { known: 0.8, wrong: 1 }
+graded: 02-prd.md
 places: REQ-\d+|Changed for the product|Out of scope
 
 cases:

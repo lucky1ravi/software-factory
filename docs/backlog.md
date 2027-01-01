@@ -823,12 +823,42 @@ Claude, once: the planner cut three products inside the table, with nothing wron
 chain of clinics with 126 got 7, in which notes and bills go at the same time, and then pharmacy
 and insurers.
 
-Not built yet, in this order: each milestone's run taking the approved requirements, the one
-prototype and the one design and writing its changes back into them; the first gate of a milestone
-asking only what is new; the tracker with the estimate; the other agents' instructions for working
-inside a milestone. Until then a milestone's run writes its own requirements and screens again
-from the planner's description. Nobody looked at the changed screens in a browser by eye. Two
-milestones built at the same time were tried only in program tests, never with real runs.
+**Third part, 1 January, after your "you can continue":**
+
+- **One set of documents.** When the product's request ends, its requirements, prototype and
+  design become the product's documents. Each milestone's run is handed them: all requirements
+  to read, the prototype and the design to go on with. When it is finished, what it changed goes
+  back into them: requirements one by one by their numbers, files whole. If two milestones that
+  were built at the same time changed the same file, the product keeps one, the other is kept
+  beside it, and the next run is told to join them. Nothing is lost and nothing is written twice.
+- **A milestone asks you only what is new.** Its analyst copies its requirements with their
+  numbers and ends with "Changed for the product". If that says "Nothing" and no screen changed,
+  Gate 1 doesn't stop. Gate 2 doesn't stop if the design only adds, and always stops for sign-in,
+  payments and personal data. `milestones_ask_what_is_new: false` makes every gate stop again.
+- **The tracker** on the list of milestones: which can be built at the same time, requirements,
+  tasks done of planned, how often you decided, money so far, open points, and what you must give
+  first. The likely cost shows once two milestones are finished, from what those cost for each
+  requirement. No milestone can be started before the design of the whole is approved.
+- **Eight agents** (analyst, spec critic, prototype builder, design reviewer, architect, security
+  reviewer, test designer, task planner) have a part "A milestone of a product" in their
+  instructions.
+
+Checked: 2,434 program tests in Docker, 153 screen tests, the build, style and types.
+REAL_TESTS
+
+Weak points and not done:
+
+- No real product was taken through the whole journey: one milestone from its start to its
+  release, with its gates asking nothing. That is step 5's "Done when" and needs your go, because
+  it starts real runs.
+- Only the analyst has a real test inside a milestone. The prototype builder, the architect and
+  the other five follow instructions that no real test has tried in a milestone.
+- The tracker shows no hours, and the estimate is money only.
+- Joining what two milestones changed at the same time is left to the next run's architect. For
+  the prototype nobody is told to join: the product keeps the first one's file.
+- The planner's look at the plan after each milestone is still the button "Review the plan
+  first", and isn't offered by itself.
+- Nobody looked at the changed screens in a browser by eye.
 
 **First part:**
 
