@@ -844,7 +844,12 @@ and insurers.
   instructions.
 
 Checked: 2,434 program tests in Docker, 153 screen tests, the build, style and types.
-REAL_TESTS
+With the real Claude, once each: the analyst inside a milestone kept the seven requirements with
+their numbers, asked 3 questions, and listed one new requirement and one changed one for you
+(run 53110938741, 5 of 5). Its old test set still passes (run 53109555283, US$9.36). The
+architect's old set failed with 3 faults on this branch (run 53109559154) and with 2 other
+faults on master, which has none of these changes (run 53110942566): it fails by itself, with
+"no fault at all" as its bar. That is a task of its own.
 
 Weak points and not done:
 
