@@ -294,19 +294,113 @@ Each point is one of three kinds:
 
 # Step 5. Large products in milestones
 
-Agents: 1, 15. State: built and tested on 1 January 2027, waits for your yes to the cut of request 254.
+Agents: 1, 15, and a word for every agent that works inside a milestone. State: the first half
+is built and tested (pull request 263). The rules below were decided on 1 January 2027 and are
+built next.
 
-Request 254 became 52 requirements in one run of size M. Nobody can review that well, and one
-mistake in the design spoils all of it.
+Request 254 became 61 requirements in one run of size M. Nobody can review that well, and one
+mistake in the design spoils all of it. The first try at cutting it gave 18 small pieces. That
+was wrong the other way: every piece runs the whole chain of agents and asks you for the scope,
+the design, every task and the release.
 
-- **Intake & Router:** judges the size again after the questions, when it is really known. Today
-  it is judged once, from the first line.
-- **Product Planner:** above about 20 requirements it proposes milestones, each a product that
-  somebody can use, with the shared things (companies, accounts, roles, data, look) decided first
-  for all.
-  Its tests today only check that it finishes. It gets real ones: a good cut and three bad ones.
-- The prototype shows the **whole** product. The milestones say what is built when.
-- **Done when:** request 254 sent again as a test is cut into milestones that you agree with.
+This step is about the factory, not about one product: how it defines milestones for any
+product, how its agents work inside one, and what you do.
+
+## What a milestone is
+
+A product has three levels. Each has one job, and no level does another's.
+
+| Level | What it is | Who cuts it |
+| --- | --- | --- |
+| Product | Everything that was asked for, with one prototype of the whole | You approve it once |
+| Milestone | A part that people can use and that is **released** at its end | Product Planner (15) |
+| Task | A small change inside a milestone, built and merged on its own | Task Planner (8) |
+
+A feature is not a milestone. Features are grouped into milestones, and cut into tasks. The
+level "release as a group of milestones" goes away: **each milestone is a release.**
+
+## How the planner cuts, in this order
+
+1. **A whole piece of work for somebody.** One area that a kind of person uses from start to end,
+   such as "everything about money", never a layer such as "the database".
+2. **Usable and worth releasing alone,** on top of the milestones before it.
+3. **What others lean on comes first.** The first milestone carries what all share (companies,
+   accounts, roles, the main data, the look) together with the first thing worth using.
+4. **As few links between later milestones as possible,** so that they can be built side by side.
+   The plan shows them in waves: every milestone of a wave needs only earlier waves.
+5. **The size of the product sets the number,** by the table below. A bigger product gets bigger
+   milestones, not endlessly more of them.
+6. **What is risky stays together.** Sign-in, payments and personal data are each reviewed for
+   security once, in one milestone, and not in slices.
+7. **What waits for you is named.** A milestone that needs a payment account, a legal text or
+   data from you says so, so that it doesn't start and then stand still.
+
+| Requirements | Milestones | About this many requirements each |
+| --- | --- | --- |
+| up to 20 | none: one run | |
+| 21 to 50 | 2 or 3 | 10 to 20 |
+| 51 to 120 | 3 to 5 | 15 to 30 |
+| 121 to 250 | 5 to 7 | 25 to 40 |
+| more | 6 to 9 | 40 and more |
+
+The table stands in `.factory/workflow.yaml`, so it can be changed without touching an agent. A
+program refuses a cut outside it, unless the planner gives a reason that you see at Gate 1. A
+milestone may be a large run. Request 254 would get about 4 milestones instead of 18.
+
+## What you see before you approve the cut
+
+For each milestone, in one line: what people can do then, how many requirements, which wave, what
+you must give first, and an estimate of the agents' time, the money and the number of your
+approvals. The estimate comes from a program that reads finished runs, not from an agent's
+guess. While there are too few finished runs, it says "no estimate yet".
+
+## How each agent works inside a milestone
+
+| Agent | Inside a milestone |
+| --- | --- |
+| Intake & Router (1) | Knows a milestone by its request. Takes the size from the plan |
+| Product Analyst (2), Spec Critic (3) | Take the milestone's approved requirements as they are. Ask only what is new. Change nothing that you approved without showing it |
+| Prototype Builder (4), Design Reviewer (17) | Take the milestone's screens from the approved prototype of the whole product. Draw again only what changed |
+| Architect (5), Security Reviewer (6) | The first milestone decides what all share. Later ones extend that design and say what they change in it |
+| Test Designer (7), Task Planner (8) | Cut the milestone into tasks. This is where the small slices are made |
+| Builder (9), Verifier (10) | As today, task by task |
+| Release Engineer (11) | Releases the milestone. One approval for production per milestone |
+| Handover & Learning (12) | Writes what the milestone built into the product's documents, for the next one |
+| Product Planner (15) | After each milestone, compares what was built with the plan, and proposes changes to the milestones that are left. Nothing changes without you |
+
+## What you do
+
+- **Once for the product:** the requirements, the prototype and the cut, at one Gate 1.
+- **For each milestone:** its first gate stops only if something is new or changed. Otherwise
+  it goes on to the design by itself. The design, the merges and the release come to you as the
+  rules for those gates say.
+- You start each milestone yourself, or the next one of a wave when the one before is released.
+
+## Milestones side by side (step 5b, right after this)
+
+The plan marks independent milestones now. Building two of a wave at the same time needs rules
+for who merges first into the same database and screens. That is the next small step, with a
+plan of its own on one screen.
+
+## Existing products, errors and special cases
+
+- Runs under way, Bench Tracker's plan and "Plan first" stay as they are. A plan from before keeps
+  its releases and is read as before.
+- A cut outside the table, a requirement without a milestone or in two, and a milestone that needs
+  a later wave are refused by a program.
+- You don't like the cut: send it back with a comment. Only the cut is made again.
+- A milestone turns out too big while it is built: the planner's look after each milestone
+  proposes to split what is left. What is built stays.
+- A milestone's requirements change: you see the change at its first gate, and the planner
+  checks whether later milestones still fit.
+- A product that names no app can't keep a plan, so it is built whole, as today.
+
+## Done when
+
+- Request 254's requirements, and two made-up products of other sizes (about 30 and about 150
+  requirements), are cut inside the table, and you agree with the cuts.
+- One milestone of a test product runs from its start to its release, and its first gate asks
+  you nothing, because nothing changed.
 
 # Step 6. One proof list for each product
 
