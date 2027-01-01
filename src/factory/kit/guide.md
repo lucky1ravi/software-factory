@@ -25,7 +25,7 @@ All scripts share their names, so the same `const` may stand in one file only. A
   - `account: () => [items]` is the menu at the name. "Sign out" is added by the kit: never write it yourself.
   - The kit adds a button beside the search that folds the menu away to its pictures, also with Ctrl and B. You do nothing for it.
   - `photo: () => picture` is the person's photo at the top. Where the name can be changed, write `get name() { return kit.data.me.name; }`.
-  - `news: () => [{ id, title, text, at, icon, tone?, seen, to or open }]`, the newest first, opens at the bell: "New" stands apart from "Earlier", with a dot, the time and "Mark all as read". `title` says who did what, `text` what it is about, `at` is a date. `saw: (ids) => { … }` sets `seen` in the data. `newsPage: "news"` is the page with all of them: a `kit.table` with the same entries, `row: kit.newsRow` and the views New, Earlier and All.
+  - `news: () => [{ id, title, text, at, icon, tone?, seen, to or open }]`, the newest first, opens at the bell: "New" stands apart from "Earlier", with a dot, the time and "Mark all as read". `title` says who did what, `text` what it is about, `at` is a date. `saw: (ids) => { … }` sets `seen` in the data. `newsPage: "news"` is the page with all of them: a `kit.table` with the same entries, `row: kit.newsRow` and the views All, New and Earlier. It opens on "All", so that nobody thinks the earlier ones are gone.
   - `find: (text) => [{ title, text, icon, to }]` (search of everything, `text` is in small letters), `foot*: () => html`.
   - `site: true` gives a website: menu at the top, `acts: () => [buttons]` on the right, `foot` at the bottom. Leave out `email` if nobody is signed in.
 - `pages`: `id: { title, who, view, door?, under?, req?, standard?, of?, args?, prepare?, opens? }`. The id has small letters, digits and single hyphens.
@@ -62,7 +62,7 @@ An address is `"page"` or `"page/arg/arg"`, such as `"user/u7/payments"`. An **i
 | `kit.badge(text, tone)`, `kit.person(name, line, photo?)`, `kit.face(name, "s" or "l", photo?)` | States and people. Tones: good, warn, bad, main, "", and `plain` |
 | `kit.note({ tone?, icon?, title?, text, acts? })`, `kit.empty({ icon, title, text, acts })`, `kit.says([…])` | A message on the page, an empty place, what will happen |
 | `kit.menu({ id, label or title, items: () => […] })`, `kit.button({ … })`, `kit.icon(name, size)` | A menu, a button, an icon |
-| `kit.door({ title, text, body*, promise, more, art*?, dark?, place? })` | The page before somebody is signed in |
+| `kit.door({ title, text, body*, promise, more, art*?, dark?, place?, back?: [title, to] })` | The page before somebody is signed in. Where the product has a website, `back` leads there: from the logo, and from a link with that title |
 | `kit.signIn({ who, links: [[title, to]], note*?, code?: "page" })` | A sign-in that is filled in and works. `code` goes on to a page that asks for a code |
 | `kit.form({ id, values, fields, after?*, save })` | See below |
 
@@ -75,8 +75,8 @@ Icons: home chart people person addPerson layers ticket card message mail horn s
 - The first column is the heading of each card on a phone: put what people know it by there, not a number. Below it the other columns stand in one line without their titles, and only a number (`right`) keeps its title. So show a value that says by itself what it is, such as "Today, 10:00", and hide with `off` what a phone can do without.
 - `columns: [{ title, value: (r) => sortable, show?*: (r) => html, right?, off?, still? }]`. `right` for numbers, `off` hides it on a phone, `still` can't be sorted.
 - `search: ["name", (r) => r.owner.name]`, `find: "Search by name"`, `filters: [{ title, of: (r) => "Paid", options? }]`, `sort: { by: "Day", down: true }`.
-- `views: [{ title, of: (r) => true, tone?, sort? }]`: tabs with numbers above the table. The first one is open at the start, so begin with what people need today, and end with "All". `view` comes from the address, so that `"payments/Failed"` opens it.
-- `to: (r) => "user/" + r.id` opens a page, `open: "plan"` a dialog. `acts: (r) => [items]` is the row's menu. `bulk: [{ title, icon, do or open }]` works for a selection: `arg` then has all ids with commas.
+- `views: [{ title, of: (r) => true, tone?, sort? }]`: tabs with numbers above the table. The first one is open at the start, so begin with what people need today, and end with "All". `view` comes from the address, so that `"payments/Failed"` opens it. Where one line is too short for them, as on a phone, they take the next.
+- `to: (r) => "user/" + r.id` opens a page, `open: "plan"` a dialog. `acts: (r) => [items]` is the row's menu. `bulk: [{ title, icon, do or open }]` works for a selection: `arg` then has all ids with commas. Offer only what fits the chosen rows, with its number, such as "Begin work (3)": `bulk: (rows) => [...]` gets them, and an entry that is `0` or `false` is left out.
 - `row: (r) => "<li data-key=…>…</li>"` draws the entries as you like, for something like tasks. Then `orders: [{ title, value, down? }]` replaces the sorting by column.
 - **At least 60 rows**, and hundreds where real life has hundreds: the program searches, sorts, filters and turns pages. If there can never be many, say why: `few: "A shop has three plans"`.
 - `short: true` is for the five latest entries inside another page. `box: "w7"` is its width in a grid.

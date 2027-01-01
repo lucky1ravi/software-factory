@@ -10,6 +10,8 @@ const some = (n, one, many) => `${number(n)} ${n === 1 ? one : many}`;
 const onDay = (at) => (/^(Today|Tomorrow|Yesterday)$/.test(near(at)) ? near(at).toLowerCase() : `on ${near(at)}`);
 /* What comes next for a repair: the button that the owner sees first. */
 const NEXT = { Booked: ["Begin work", "In work"], "In work": ["Mark as ready", "Ready"], "Waits for a part": ["The part is here", "In work"], Ready: ["Picked up and paid", "Picked up"] };
+/* The steps that can be taken for several repairs at once: the state that it fits, and its action. */
+const SEVERAL = [["Booked", "begin"], ["In work", "ready"]];
 const link = (to, text) => `<a class="k-link" href="${kit.href(to)}">${esc(text)}</a>`;
 const call = (phone) => `<a class="k-link" href="tel:${esc(phone.replaceAll(" ", ""))}">${esc(phone)}</a>`;
 const write = (c) => [["Email", `<a class="k-link" href="mailto:${esc(c.email)}">${esc(c.email)}</a>`], ["Phone", call(c.phone)]];
@@ -63,7 +65,7 @@ const repairTable = (id, rows, { view, mine, few, req } = {}) => {
       { title: "Bike", value: (x) => x.bike, show: (x) => `${esc(x.bike)}<small>${x.number}</small>` }, ...(mine ? [] : [{ title: "Customer", value: (x) => x.customer.name }]), { title: "Work", off: !mine, value: (x) => x.service.name },
       { title: "Day", value: (x) => +x.at, show: (x) => (kit.apart(x.at) < -6 ? date(x.at) : `${near(x.at)}, ${time(x.at)}`) }, { title: "Price", right: true, value: (x) => x.price, show: (x) => money(x.price) }, { title: "State", value: (x) => STATES.indexOf(x.state), show: state },
     ],
-    ...(mine ? {} : { bulk: [{ title: "Mark as ready", icon: "check", do: "ready" }], acts: (x) => [{ title: "Open", icon: "right", to: `repair/${x.id}` }, ...(NEXT[x.state] ? [{ title: NEXT[x.state][0], icon: "check", do: "move", arg: `${x.id}|${NEXT[x.state][1]}` }] : []), ...(["Booked", "In work", "Waits for a part"].includes(x.state) ? ["-", { title: "Cancel the repair", icon: "block", danger: true, open: "cancel", arg: `${x.id}|owner` }] : [])] }),
+    ...(mine ? {} : { bulk: (rows) => SEVERAL.map(([from, act]) => { const n = rows.filter((x) => x.state === from).length; return n && { title: `${NEXT[from][0]} (${n})`, icon: "check", do: act }; }), acts: (x) => [{ title: "Open", icon: "right", to: `repair/${x.id}` }, ...(NEXT[x.state] ? [{ title: NEXT[x.state][0], icon: "check", do: "move", arg: `${x.id}|${NEXT[x.state][1]}` }] : []), ...(["Booked", "In work", "Waits for a part"].includes(x.state) ? ["-", { title: "Cancel the repair", icon: "block", danger: true, open: "cancel", arg: `${x.id}|owner` }] : [])] }),
   });
 };
 const repairs = ([view], d) => kit.head({ title: "Repairs", text: "Every repair, from the booking to the pick-up." }) + repairTable("repairs", d.repairs, { view, req: "REQ-4" });
