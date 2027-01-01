@@ -32,7 +32,7 @@ export default function MilestonesStep({ review, picked, onChange }: Props) {
   const beside = all.filter((other) => other !== one && (one.wave ?? 0) > 0 && other.wave === one.wave).map((other) => other.id);
   return (
     <>
-      <Title about={`The prototype shows the whole product. It is too much to build in one go, so it is built in ${many(all.length, "milestone")}, one after another. Each one is a part that people can use, and it is released when it is finished. The first is "${first.name}".`}>
+      <Title about={`The prototype shows the whole product. It is too much to build in one go, so it is built in ${many(all.length, "milestone")}. Each one is a part that people can use, and it is released when it is finished. The first is "${first.name}".`}>
         Is this the right order to build it in?
       </Title>
       <div className="one-by-one space-y-6">
@@ -62,7 +62,7 @@ export default function MilestonesStep({ review, picked, onChange }: Props) {
           </div>
         </section>
         <ChangeField about="the milestones" remark value={picked.cut} onChange={(cut) => onChange({ cut })}>
-          <p className="text-base">After your approval, this request ends and each milestone starts from the list of milestones, when you say so. If something should come earlier or later, or belongs together, say it here. Only the cut is made again.</p>
+          <p className="text-base">After your approval, the design of what all milestones share is made, and you approve it. Then this request ends, and you start each milestone from the list on the Today page. A milestone can be started once the ones that it builds on are finished. If something should come earlier or later, or belongs together, say it here. Only the cut is made again.</p>
         </ChangeField>
       </div>
     </>

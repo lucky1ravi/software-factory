@@ -210,15 +210,15 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
 }
 
 /** The modules of a product that was planned first, and which one can be started. */
-export default function Modules({ app }: { app?: string }) {
+export default function Modules({ app, onlyNew }: { app?: string; onlyNew?: boolean }) {
   const products = useModules();
   if (products.error) return <p role="status" className="text-warn">The modules couldn't be read: {products.error.message}</p>;
   return (
     <>
-      {products.data?.filter((product) => !app || product.app === app).map((product) => (
+      {products.data?.filter((product) => (!app || product.app === app) && (!onlyNew || !product.app_exists)).map((product) => (
         <Card
           key={product.app}
-          title={`${product.app}: modules`}
+          title={`${product.app}: milestones`}
           about={`${product.modules.filter((module) => module.state === "done").length} of ${product.modules.length} done`}
           tools={<a href={runLink(product.plan_run, "15-product-plan.md")} className={`${BUTTON} ${LOOKS.plain}`}><Icon name="document" size={18} /> Read the plan</a>}
         >

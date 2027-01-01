@@ -728,7 +728,7 @@ test("a large product shows its milestones right after the prototype, one at a t
   open(LARGE);
   await goTo(/^Milestones/);
   await heading("Is this the right order to build it in?");
-  expect(screen.getByText(/it is built in 3 milestones, one after another/)).toBeInTheDocument();
+  expect(screen.getByText(/it is built in 3 milestones\. Each one is a part/)).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "My own tasks" })).toBeInTheDocument();
   expect(screen.getByText("Milestone 1 of 3")).toBeInTheDocument();
   expect(screen.getByText("It builds on nothing before it. It covers 9 requirements.")).toBeInTheDocument();

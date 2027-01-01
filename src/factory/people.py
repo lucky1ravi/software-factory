@@ -142,11 +142,13 @@ class People:
         self.flow.log(state, CONTROL, f"goes on in {len(modules)} milestones")
         said = f" The product is built in {len(modules)} milestones."
         if design is None:
-            return f"{said} This request ends here. Start {modules[0]} from the list."
+            return (
+                f"{said} This request ends here. Start {modules[0]} on the Today page."
+            )
         return (
             f"{said} Next comes the design of what all of them share. After your "
             f"approval of it, this request ends, and {modules[0]} can be started "
-            "from the list of milestones."
+            "from the list of milestones on the Today page."
         )
 
     def _remember_plan(self, state: RunState) -> bool:

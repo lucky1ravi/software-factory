@@ -1029,7 +1029,15 @@ def test_the_modules_of_an_approved_plan_say_what_can_start(
     client: TestClient, remote: FakeRemote
 ) -> None:
     planned(remote)
-    [product] = client.get("/api/modules").json()
+    # The demo has a product in milestones of its own, which comes second.
+    product, demo = client.get("/api/modules").json()
+    assert demo["app"] == "Club Gear"
+    assert [one["state"] for one in demo["modules"]] == [
+        "done",
+        "under_way",
+        "not_started",
+        "not_started",
+    ]
     assert product["app"] == "Bench Tracker" and product["plan_run"] == "0101-plan"
     first, second, third = product["modules"]
     assert (first["state"], first["run_id"]) == ("done", "0102-m1")
@@ -1048,7 +1056,8 @@ def test_a_plan_that_nobody_approved_has_no_modules_to_start(
     client: TestClient, remote: FakeRemote
 ) -> None:
     planned(remote, approved=False)
-    assert client.get("/api/modules").json() == []
+    found = client.get("/api/modules").json()
+    assert [one["app"] for one in found] == ["Club Gear"]
 
 
 def test_the_provider_and_models_can_be_chosen(
