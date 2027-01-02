@@ -1188,9 +1188,9 @@ The documents follow what you decide (the task after pull request 264):
 - **Open decisions are asked.** Before Gate 2, each decision that the documents leave to a person
   is a question of its own: the decision, why it matters, who decides, by when, and a suggested
   answer. You can also choose "Not decided yet: go on with the suggestion". One feature brings
-  about nine of them. Until now they were lines in a list, and nothing happened with them.
-- What you decide stands in the documents, with the day and the role that decides. What you leave
-  open stays on the list of open points at every later gate. Nobody asks you twice.
+  six to nine of them. Until now they were lines in a list, and nothing happened with them.
+- What you decide stands in the documents, with the day. What you leave open stays on the list of
+  open points at every later gate. Nobody asks you twice.
 - A program reads your answers back, and sends the documents back when they don't follow. What the
   writer made of your own words is shown at the gate, so that you can put it right.
 - **What you say during the build reaches the documents.** If you answer a question or send work
@@ -1217,13 +1217,32 @@ Errors and special cases of it:
   wait an hour for a few changed places.
 - What a task has built isn't called "not built" when the documents are corrected after it.
 
-Checked: all 2,604 tests of the factory pass on Linux. The nine real decisions of the paid-listings
+Checked: all 2,605 tests of the factory pass on Linux. The nine real decisions of the paid-listings
 set as questions in the app, in Chrome, on computer and phone size: each fits the screen, and what
 the app sent was read back exactly as it was chosen. The approval screens of Gate 2 and Gate 4 with
 the 33 real additions, in Chrome on computer size.
 
-Not checked: the real Claude with such answers. Both graded cases have a made-up client for it now: one
-answers with another figure and leaves one decision open, the other takes every suggestion.
+With the real Claude on 2 January, a made-up client answered the questions of both graded cases:
+
+| | Password reset | Paid listings |
+| --- | --- | --- |
+| Decisions asked, each once | 7 | 6 |
+| Answers in the documents | 5 as suggested, 1 with another figure, 1 left open: all right | 6 as suggested: all right |
+| What an expert would ask first (6 needed) | 7 of 7 | 6 of 7 |
+| Statements that the judge refused (1 allowed) | 1 (4 before): passes | 6 (2 before): doesn't pass |
+| Time and cost | 52 minutes, US$38, of it 11 minutes after the answers | 53 minutes, US$41, of it 10 minutes |
+
+- Four of the six in paid listings came from an instruction of ours: the documents said "decided
+  by the person who knows the law", although only the client had answered. Corrected: they give the
+  day and the answer and name nobody, and a program sends back whatever names somebody. On the
+  documents of both tests it finds all 12 decisions, and nothing once they are written the new way.
+- The gate would have listed more than 50 changed chapters. Corrected: it names four for each document
+  and counts the rest, and only if a gate has shown the documents before.
+- Of the other three in both tests, one gave an estimate as the promise, one described a page
+  of today, and one promised a rule for AI services that nothing else names.
+
+Not checked: the two corrections with the real Claude, a change during the build with the real
+Claude, and a real request at Gate 2 with these questions.
 
 Small tasks from your notes, each of its own:
 
