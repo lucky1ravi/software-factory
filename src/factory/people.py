@@ -14,6 +14,7 @@ from pathlib import Path
 from factory import (
     ahead,
     creating,
+    decisions,
     design_set,
     earlier,
     limits,
@@ -378,15 +379,17 @@ class People:
         words = text.strip()
         noted = ""
         asker = state.waiting.what if state.waiting else ""
-        if words.lower() in ACCEPT_ALL:
-            words = "Use your suggested answers."
         note = state.waiting.note if state.waiting else ""
+        if words.lower() in ACCEPT_ALL and not decisions.is_plain_yes(note, words):
+            words = decisions.ALL_AS_SUGGESTED
         path = self.records.folder(run_id) / ANSWERS_FILE
         with path.open("a", encoding="utf-8") as file:
             file.write(f"## {self.flow.now()}, {by}\n\n{note}\n\nAnswer: {words}\n\n")
         self.flow.log(state, by, "answered")
-        # A person's own answer shows what the agent should have known.
-        if words != "Use your suggested answers." and asker in self.flow.factory.agents:
+        # A person's own answer shows what the agent should have known. A decision that
+        # is theirs to make doesn't.
+        own = words != decisions.ALL_AS_SUGGESTED and not decisions.only_decisions(note)
+        if own and asker in self.flow.factory.agents:
             said = f"Asked: {_asked(note, words)} Answer: {words}"
             noted = self._learn(state, by, asker, said)
         self.flow.fresh_start(state)

@@ -8,7 +8,15 @@ import yaml
 
 from conftest import REPO
 
-from factory import additions, design_set, documents, milestones, papers, product
+from factory import (
+    additions,
+    decisions,
+    design_set,
+    documents,
+    milestones,
+    papers,
+    product,
+)
 from factory.checks import CheckInput, load_checks
 from factory.config import load_factory
 from factory.records import Records
@@ -207,14 +215,15 @@ ADDED = """# Added by the design documents
 | B1 | An alarm for errors | Nobody would notice | `infra/` | Architecture | M1 |
 | B2 | An index for shared tasks | Slow without it | Migration | Database | M2 |
 """
-OPEN = (
-    "## Decisions needed\n\n| No | Decision | Why | Suggestion |\n|---|---|---|---|\n"
-)
+OPEN = "## Decisions needed\n\n| No | Decision | Why it matters | Suggestion |\n|---|---|---|---|\n"
 
 
 def written(day: str) -> Attempt:
     """The Design Writer's work on one day of January."""
     return Attempt("design-writer", 1, "t", f"2026-01-{day}T08:00:00+00:00", 1, 60)
+
+
+REGION = "| D1 | Which region? | x | EU |\n"
 
 
 def documented(tmp_path: Path) -> Records:
@@ -223,9 +232,7 @@ def documented(tmp_path: Path) -> Records:
     state, folder = records.load("0001-whole"), records.folder("0001-whole")
     (folder / "documents").mkdir()
     for name in papers.files():
-        (folder / name).write_text(
-            f"# Document\n\n{OPEN}| D1 | Which region? | x | EU |\n"
-        )
+        (folder / name).write_text(f"# Document\n\n{OPEN}{REGION}")
     (folder / "05-additions.md").write_text(ADDED)
     wrote = written("02")
     wrote.files = {name: "first" for name in papers.files()}
@@ -248,7 +255,7 @@ def test_each_milestone_builds_its_own_promises(tmp_path: Path) -> None:
     # The product's run builds nothing, and nothing of it is left open.
     whole = records.folder("0001-whole")
     assert list(additions.without_a_milestone(whole)) == []
-    assert additions.nobody_builds(whole, ["gate-2"]) == []
+    assert additions.nobody_builds(whole, ["gate-2"], whole) == []
     (whole / "05-additions.md").write_text(ADDED.replace("| M1 |", "|  |"))
     (problem,) = additions.without_a_milestone(whole)
     assert "B1 of 05-additions.md doesn't say which milestone builds it" in problem
@@ -442,3 +449,21 @@ def test_the_prototype_and_the_design_show_the_whole_product(tmp_path: Path) -> 
     (folder / "product" / "milestone.md").unlink()
     names = [one.name for one in documents.requirements(product.whole(folder))]
     assert names == ["REQ-3"]
+
+
+def test_a_milestone_asks_only_about_its_own_decisions(tmp_path: Path) -> None:
+    _, folder = a_milestone(documented(tmp_path), "0002-m2", "M2")
+    checks = load_checks(load_factory(REPO), "design-writer")
+    assert checks is not None
+    path = folder / papers.files()[0]
+    path.write_text(
+        path.read_text() + "| D2 | How long do links last? | x | 7 days |\n"
+    )
+    given = CheckInput({"status": "done"}, folder, (), False, earlier=folder)
+    said = decisions.said("")
+    found = list(vars(checks)["_to_decide"](given, said))
+    # The first one was asked for the whole product. It stays on the list, unasked.
+    assert [one.kind for one in found] == ["left", "ask"]
+    assert "Which region?" in found[0].text and "How long do links" in found[1].text
+    added = list(vars(checks)["_added"](given))
+    assert len(added) == 1 and "An index for shared tasks" in added[0]

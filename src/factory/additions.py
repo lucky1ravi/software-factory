@@ -68,18 +68,21 @@ def promised(folder: Path) -> dict[str, str]:
     }
 
 
-def nobody_builds(folder: Path, still_to_come: Sequence[str]) -> list[str]:
+def nobody_builds(
+    folder: Path, still_to_come: Sequence[str], run_folder: Path
+) -> list[str]:
     """What stays open when the documents are written after the work was split up.
 
-    What another milestone builds is not open: its own run gives it a place.
+    `run_folder` has the plans of this run. What one of them gives a place is built.
+    What another milestone builds is not open either: its own run gives it a place.
     """
     if PLANNER in still_to_come:
         return []
-    mine = product.number(folder)
+    mine, has_a_place = product.number(folder), _placed(run_folder)
     return [
         f"Not built, the design documents ask for it. {name}: {one.what}"
         for name, one in listed(folder / FILE).items()
-        if one.milestone in ("", mine)
+        if one.milestone in ("", mine) and name not in has_a_place
     ]
 
 
@@ -109,6 +112,18 @@ def without_a_milestone(folder: Path) -> Iterator[str]:
                     f"{name} of {FILE} doesn't say which milestone builds it. Write "
                     f'one of {", ".join(known)} in a last column, "Milestone".'
                 )
+
+
+def _placed(run_folder: Path) -> set[str]:
+    """Every number with a place, in the plan of each app that the run changes."""
+    found: set[str] = set()
+    for folder in (run_folder, *sorted(run_folder.glob("apps/*"))):
+        plan = _plan(folder)
+        for task in plan.get("tasks") or []:
+            found.update(task.get("additions", []))
+        found.update(plan.get("for_release", []))
+        found.update(_named(plan, BY_A_PERSON))
+    return found
 
 
 def of_task(folder: Path, task: str | None) -> list[str]:

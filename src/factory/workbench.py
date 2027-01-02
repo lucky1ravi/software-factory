@@ -198,7 +198,8 @@ def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
     was_read: set[str] = set()
     reasons: dict[str, str] = {}
     still_there: tuple[int, str] | None = None
-    readings = READINGS_OF_A_MILESTONE if product.number(folder.work) else READINGS
+    usual = READINGS_OF_A_MILESTONE if product.number(folder.work) else READINGS
+    readings = folder.order().readings or usual
     for _ in range(readings):
         found = read(claude, folder.work, folder.order().model)
         log.info("The second reader found %s places.", len(found.points))

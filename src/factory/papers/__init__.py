@@ -442,6 +442,11 @@ def section(text: str, title: str) -> str | None:
     return _under(text, "## ").get(title)
 
 
+def chapters(text: str) -> dict[str, str]:
+    """The text of each chapter of a document, by its heading."""
+    return _under(text, "## ")
+
+
 def _parts(body: str) -> dict[str, str]:
     return _under(body, "### ")
 
@@ -463,6 +468,23 @@ def _under(text: str, mark: str) -> dict[str, str]:
 def _opening(body: str) -> str:
     """The text before the first table, list, part or drawing."""
     return re.split(r"^(?:\||#|```|[-*] |\d+[.)] )", body, maxsplit=1, flags=re.M)[0]
+
+
+def rows(
+    body: str, columns: tuple[str, ...], also: tuple[str, ...] = ()
+) -> list[dict[str, str]]:
+    """The rows of every table in this text that has these columns, cell by cell.
+
+    A column of `also` is empty for a table that doesn't have it.
+    """
+    found: list[dict[str, str]] = []
+    for table in _find(body, columns):
+        names = (*columns, *(name for name in also if table.has((name,))))
+        cells = {name: table.column(name) for name in names}
+        for at in range(len(table.rows)):
+            row = {name: "" for name in also}
+            found.append({**row, **{name: cells[name][at] for name in names}})
+    return found
 
 
 def _find(body: str, columns: tuple[str, ...]) -> list[_Table]:

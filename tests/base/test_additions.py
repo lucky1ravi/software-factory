@@ -106,3 +106,19 @@ def test_whoever_builds_and_checks_gets_the_documents(name: str) -> None:
     skill = (REPO / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
     assert "`documents/`" in skill
     assert "05-additions.md" in skill
+
+
+def test_what_has_a_place_is_not_called_unbuilt_when_the_documents_change_later(
+    folder: Path, tmp_path: Path
+) -> None:
+    run = tmp_path / "run"
+    (run / "apps/shop").mkdir(parents=True)
+    # While the plan is still to come, nothing can be said.
+    assert additions.nobody_builds(folder, ["task-planner"], run) == []
+    assert len(additions.nobody_builds(folder, ["gate-4"], run)) == 3
+    write(run, plan(for_release=[]))
+    (left,) = additions.nobody_builds(folder, ["gate-4"], run)
+    assert left == "Not built, the design documents ask for it. B1: An alarm for errors"
+    # Another app of the same run builds it.
+    write(run / "apps/shop", plan(before_release=[]))
+    assert additions.nobody_builds(folder, ["gate-4"], run) == []

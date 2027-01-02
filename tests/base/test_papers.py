@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from papers_example import SAYS, full_set
+from papers_example import DECIDED, SAYS, full_set
 
 from factory import drawing
 from factory.checks import CheckInput, Finding, load_checks
@@ -107,9 +107,9 @@ def _check(folder: Path, *, failed_before: bool = False) -> list[Finding]:
 
 def test_the_standard_can_be_met(folder: Path) -> None:
     assert problems(folder) == []
-    assert _check(folder) == [
-        Finding("note", "To decide: 1 of it We suggest: 3 of it") for _ in range(2)
-    ]
+    # Nobody was asked this, so the person at the gate sees it.
+    noted = f"Written down as your decision Item 1: {DECIDED}"
+    assert _check(folder) == [Finding("note", noted)]
 
 
 def test_the_design_is_read_as_the_agents_write_it(folder: Path) -> None:
@@ -167,7 +167,8 @@ def test_an_addition_makes_a_new_call_possible_and_must_be_described(
     _change(folder, ARCHITECTURE, "This chapter says", said, 1)
     assert problems(folder) == []
     noted = [one.text for one in _check(folder)]
-    assert "Added to the design: `GET /api/health`. The alarm asks it" in noted
+    added = "Added to the design (Architecture): `GET /api/health`. The alarm asks it"
+    assert added in noted
 
 
 @pytest.mark.parametrize(
@@ -259,7 +260,7 @@ def test_a_thin_chapter_goes_back_once_and_then_a_person_hears_of_it(
     _change(folder, SOLUTION, "### Part 4\n", "")
     assert {one.kind for one in _check(folder)} == {"fix"}
     again = _check(folder, failed_before=True)
-    assert [one.kind for one in again] == ["left", "note", "note"]
+    assert [one.kind for one in again] == ["left", "note"]
 
 
 def test_something_left_out_goes_back_every_time(folder: Path) -> None:

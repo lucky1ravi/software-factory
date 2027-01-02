@@ -23,7 +23,7 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating, design_set, documents, milestones, papers
+from factory import creating, decisions, design_set, documents, milestones, papers
 from factory.records import Records
 from factory.state import RunState
 
@@ -46,7 +46,6 @@ GOES_ON = (
     "documents/*.md",
     "documents/pictures/*.png",
 )
-DECISIONS = design_set.DECISIONS
 # What finished milestones left to later ones, kept with the product's documents.
 LEFT = "left.yaml"
 # What the documents ask a person to decide, as it was when the run got them.
@@ -143,7 +142,7 @@ def give(records: Records, app: str, number: str, folder: Path) -> bool:
     if (kept / design_set.VERSIONS).is_file():
         _copy(kept / design_set.VERSIONS, folder / design_set.VERSIONS)
     (folder / ASKED).write_text(
-        yaml.safe_dump(_to_decide(kept), allow_unicode=True), encoding="utf-8"
+        yaml.safe_dump(sorted(decisions.numbers_in(kept))), encoding="utf-8"
     )
     return True
 
@@ -404,24 +403,15 @@ def nothing_new(_state: RunState, folder: Path, gate: str) -> str:
             _part(folder / "05-architecture.md", "Changes")
         ):
             return ""
-        known = (
-            (folder / ASKED).read_text("utf-8") if (folder / ASKED).is_file() else ""
-        )
-        if set(_to_decide(folder)) - set(yaml.safe_load(known) or []):
+        if decisions.numbers_in(folder) - known_decisions(folder):
             return ""
         return "the design only adds to the one that you approved"
     return ""
 
 
-def _to_decide(folder: Path) -> list[str]:
-    """What the design documents in this folder ask a person to decide."""
-    texts = [papers.read(folder / name) for name in papers.files()]
-    return [
-        row[1]
-        for text in texts
-        for row in documents.table_rows(papers.section(text, DECISIONS) or "")
-        if len(row) > 1
-    ]
+def known_decisions(folder: Path) -> set[str]:
+    """The numbers of the decisions that the product's documents had before this run."""
+    return set(yaml.safe_load(papers.read(folder / ASKED)) or [])
 
 
 def _part(path: Path, name: str) -> str | None:

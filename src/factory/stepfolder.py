@@ -45,6 +45,8 @@ class StepOrder:
     # What the agent is told when it is started once more, after a browser has looked at
     # its page. Empty for all others.
     again: str = ""
+    # How often a second reader reads the documents. 0 is as often as usual.
+    readings: int = 0
 
 
 @dataclass(frozen=True)

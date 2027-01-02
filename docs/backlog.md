@@ -883,6 +883,9 @@ Now:
 - **A product whose run is finished can still get its documents** (`/documents`), and they become
   the product's.
 
+- **Open decisions of the design** (pull request 265) are asked once for the whole product. A
+  milestone asks only about a decision that it brings itself.
+
 Checked: 2,600 program tests in Docker and 158 screen tests after the merge, the build, and the
 list of milestones in Chrome. With the real Claude, once: the Task Planner gave a place to the two
 promises of its own milestone and left out the two of other milestones (run 53280237961, 5 of 5,
@@ -910,7 +913,7 @@ It also showed four faults that no program test had found. All are corrected:
   M2. Now it stays, with a line that says which milestone builds it, and that milestone is told.
 
 The new checks were tried on the journey's real files: they find all of this, and accept the approved
-prototype and design. 2,604 program tests pass. The browser now looks at up to 120 screens of a
+prototype and design. 2,642 program tests pass, with pull request 265 in it. The browser now looks at up to 120 screens of a
 prototype, because this product's needed all 80 that were possible.
 
 Weak points and not done:
@@ -1348,10 +1351,11 @@ Your two notes of 1 January, and what is true today:
   the chapters of its task, and the Verifier reports where the code does something else than the
   documents say. The second reader already looked for things that the documents describe as there
   and that nothing builds. What nobody looked for was work for people, see the next part.
-- **Do the documents stay true while building?** Only in part. The code is held to the documents.
-  When you change the request or send the design back, the Design Writer corrects all four. But an
-  answer of yours during the build changes the code and not the documents, nobody touches them
-  after the request is finished, and every request writes a set of its own.
+- **Do the documents stay true while building?** Within one request, yes: see "The documents follow
+  what you decide" below. The code is held to the documents. When you change the request or send
+  the design back, the Design Writer corrects all four, and what you say during the build reaches
+  them before Gate 4. But nobody touches them after the request is finished, and every request
+  writes a set of its own.
 
 Every piece of work has a number and a place (pull request 264):
 
@@ -1375,15 +1379,72 @@ Every piece of work has a number and a place (pull request 264):
   two places. Its older case passed too, with 5 of 5 points and nothing wrong.
 - Checked: all 2,568 tests of the factory pass on Linux.
 
+The documents follow what you decide (the task after pull request 264):
+
+- **Open decisions are asked.** Before Gate 2, each decision that the documents leave to a person
+  is a question of its own: the decision, why it matters, who decides, by when, and a suggested
+  answer. You can also choose "Not decided yet: go on with the suggestion". One feature brings
+  six to nine of them. Until now they were lines in a list, and nothing happened with them.
+- What you decide stands in the documents, with the day. What you leave open stays on the list of
+  open points at every later gate. Nobody asks you twice.
+- A program reads your answers back, and sends the documents back when they don't follow. What the
+  writer made of your own words is shown at the gate, so that you can put it right.
+- **What you say during the build reaches the documents.** If you answer a question or send work
+  back with a comment after the documents were written, the Design Writer gets one more step before
+  Gate 4. The gate names the chapters that changed, and your approval there counts for the changed
+  documents. Without a word of yours, this step doesn't exist.
+- On the approval screen an open decision stands under "Not decided yet", where you can say what
+  should happen, and not among the known faults. What the documents add to the design is folded by
+  document. The 33 pieces of one feature were a page of nine screens before.
+- Existing projects: a request that is past Gate 2 keeps its documents. If you say something during
+  its build, it gets the same step before Gate 4, and is asked its open decisions there, once. No
+  app's code changes.
+
+Errors and special cases of it:
+
+- Two documents that differ about a decision go back to the writer.
+- If your answer asks for another design, the decision stays open with your answer next to it, and
+  the writer says that the design has to go back to the Architect.
+- A bare "yes" to a single decision isn't taken as "yes to the suggestion", because the suggestion
+  may be "No". The writer reads it, and the gate shows how.
+- Only ticking off "It is done" for an errand before the first task starts no step.
+- A request for several apps: the step comes before the last gate of the app whose turn it is.
+- After an answer or a comment the second reader reads once and not four times, so that you don't
+  wait an hour for a few changed places.
+- What a task has built isn't called "not built" when the documents are corrected after it.
+
+Checked: the tests of the factory pass on GitHub's Linux machines (2,601 passed, 6 skipped there,
+none failed). The nine real decisions of the paid-listings
+set as questions in the app, in Chrome, on computer and phone size: each fits the screen, and what
+the app sent was read back exactly as it was chosen. The approval screens of Gate 2 and Gate 4 with
+the 33 real additions, in Chrome on computer size.
+
+With the real Claude on 2 January, a made-up client answered the questions of both graded cases:
+
+| | Password reset | Paid listings |
+| --- | --- | --- |
+| Decisions asked, each once | 7 | 6 |
+| Answers in the documents | 5 as suggested, 1 with another figure, 1 left open: all right | 6 as suggested: all right |
+| What an expert would ask first (6 needed) | 7 of 7 | 6 of 7 |
+| Statements that the judge refused (1 allowed) | 1 (4 before): passes | 6 (2 before): doesn't pass |
+| Time and cost | 52 minutes, US$38, of it 11 minutes after the answers | 53 minutes, US$41, of it 10 minutes |
+
+- Four of the six in paid listings came from an instruction of ours: the documents said "decided
+  by the person who knows the law", although only the client had answered. Corrected: they give the
+  day and the answer and name nobody, and a program sends back whatever names somebody. On the
+  documents of both tests it finds all 12 decisions, and nothing once they are written the new way.
+- The gate would have listed more than 50 changed chapters. Corrected: it names four for each document
+  and counts the rest, and only if a gate has shown the documents before.
+- Of the other three in both tests, one gave an estimate as the promise, one described a page
+  of today, and one promised a rule for AI services that nothing else names.
+
+Not checked: the two corrections with the real Claude, a change during the build with the real
+Claude, and a real request at Gate 2 with these questions.
+
 Small tasks from your notes, each of its own:
 
 - A graded case with additions for the Builder and for the Verifier, so that the real Claude shows
   whether every number is built and proved.
-- Open decisions are asked, not only listed. Each "To decide" is a question at Gate 2 with the
-  suggested answer, and the answer is written into the documents. One feature brought 16 of them
-  as notes, and nothing happens when one stays open.
-- What you answer or decide during the build reaches the documents in the same run, and Gate 4
-  shows what changed in them since Gate 2.
 - One set for each product, kept with the product. The next request changes that set, and the
   document's history says which request changed what.
 - A program compares the documents with the code before the release: a table or a call that is

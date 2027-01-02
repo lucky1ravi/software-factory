@@ -20,16 +20,22 @@ from typing import NamedTuple
 
 import yaml
 
-from factory import drawing, milestones, papers
+from factory import decisions, drawing, milestones, papers
 from factory.documents import table_rows
 from factory.routes import folder_of
 from factory.state import RunState
 from factory.word import DRAWING, Cover, word_book
 
 PRD, PAGES = "02-prd.md", "prototype/pages.json"
-WRITER = "design-writer"
-DESIGNED = "gate-2"
-DECISIONS = "Decisions needed"
+WRITER = decisions.WRITER
+DESIGNED, RELEASED = "gate-2", "gate-4"
+# The gates at which a person approves the documents as they are then. At the last one
+# they see which chapters changed while the product was built.
+APPROVES = {
+    DESIGNED: "Approved at Gate 2, before building.",
+    RELEASED: "Approved at Gate 4, with the release.",
+}
+DECISIONS = decisions.CHAPTER
 # Who looks at the work of someone else before a person does.
 REVIEWERS = {"spec-critic": "requirements", "security-reviewer": "design"}
 MERMAID = papers.DRAWINGS
@@ -202,8 +208,7 @@ def design_paper(
     markdown, drawn = _with_drawings(markdown, material, photograph)
     # Only what it shows is read. In the app, each file comes over the internet.
     pictures = {n: material.files[n] for n in SHOWN.findall(markdown) if n not in drawn}
-    decisions = papers.section(written, DECISIONS) or ""
-    to_decide = sum(len(row) > 3 for row in table_rows(decisions))
+    to_decide = sum(not one.is_decided for one in decisions.listed(written))
     cover = _cover(material, document, to_decide)
     file = re.sub(r"[^\w .-]+", "-", f"{material.product} - {document.title}")
     return Paper(
@@ -485,6 +490,9 @@ def _history(
     events = [*before, *_changes(material.state, sources, before, material.milestone)]
     rows, whole, small = [], 0, 0
     for one in _in_order(events):
+        if one.what == APPROVES[RELEASED] and not small:
+            # Nothing changed since the design was approved, so that approval stands.
+            continue
         whole, small = (whole + 1, 0) if one.approves else (whole, small + 1)
         who = one.by if one.approves else material.titles.get(one.by, one.by)
         rows.append((f"{whole}.{small}", one.at[:10], who, one.what))
@@ -524,8 +532,8 @@ def _changes(
         yield _Event(at, attempt.agent, what, False, state.run_id)
     for approval in state.approvals:
         # A milestone that left the document alone had nothing of it approved.
-        if approval.gate == DESIGNED and (known or not before):
-            text = "Approved at Gate 2, before building."
+        if approval.gate in APPROVES and (known or not before):
+            text = APPROVES[approval.gate]
             yield _Event(approval.at, approval.by, text, True, state.run_id)
 
 
@@ -557,11 +565,12 @@ def _in_order(events: Iterable[_Event]) -> list[_Event]:
 def _approved(state: RunState, sources: Sequence[str]) -> str:
     """Who approved these files as they are now, and when."""
     now = state.versions
-    for approval in reversed(state.approvals):
-        if approval.gate == DESIGNED and all(
-            approval.files.get(name) == now[name] for name in sources if name in now
-        ):
-            return f"{approval.by} on {approval.at[:10]}"
+    for gate in APPROVES:
+        for approval in reversed(state.approvals):
+            if approval.gate == gate and all(
+                approval.files.get(name) == now[name] for name in sources if name in now
+            ):
+                return f"{approval.by} on {approval.at[:10]}"
     return ""
 
 
