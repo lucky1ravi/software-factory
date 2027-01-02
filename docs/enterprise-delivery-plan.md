@@ -17,6 +17,33 @@ not, is in `backlog.md`.
 Cost is not weighed for now. It is optimised later, when the factory is mature. **So no agent keeps a
 tight limit on money, turns or time** (see "Limits on a run").
 
+# The agents
+
+18 agents work today, and 2 more are planned. "Working" means the agent is built and takes part in runs. The last column names the steps of this plan that build or improve it.
+
+| No | Agent | What it does | Today | Steps |
+| --- | --- | --- | --- | --- |
+| 1 | Intake & Router | Sorts a new request by type, size and risk | Working | 5 |
+| 2 | Product Analyst | Turns a request into questions, then into requirements that can be tested | Working | 1, 4 |
+| 3 | Spec Critic & Scope Guard | Looks for what is wrong, missing or outside the scope | Working | 4 |
+| 4 | Prototype Builder | Builds the clickable prototype that people approve | Working | 2 |
+| 5 | Architect | Designs the tools, parts, data, big decisions and monthly cost | Working | 3, 8 |
+| 6 | Security Reviewer | Looks for ways to attack or misuse the design and the change | Working | 8, 10, 11 |
+| 7 | Test Designer | Writes the acceptance tests before the code | Working | 3, 7, 10 |
+| 8 | Task Planner | Splits the work into small tasks, in an order that works | Working | 3, 10 |
+| 9 | Builder | Writes the code until the tests pass | Working | 3, 10 |
+| 10 | Verifier | Decides from evidence whether the change does what was asked | Working | 3, 10, 11 |
+| 11 | Release Engineer | Prepares the release, what to watch and the way back | Working, no real release yet | 12 |
+| 12 | Handover & Learning | Writes the handover and turns mistakes into better rules | Working | 13b, 14 |
+| 13 | Operate & Maintain | Turns signals from a running app into a few clear tickets | Working, no live app yet | 14 |
+| 14 | Auditor | Reads all runs and tells people the few things that need them | Working | 14 |
+| 15 | Product Planner | Splits a large product into modules and releases | Working | 5 |
+| 16 | Project Starter | Writes the first project of an app that no starter kit fits | Working | 15 |
+| 17 | Design Reviewer | Judges the prototype like a demanding client | Working | 2, 11 |
+| 18 | Architecture Reviewer | Judges the design: what breaks first at full size, what can't be undone, what isn't needed | **Not built** | 8 |
+| 19 | Code Reviewer | Reads each change for code that is hard to live with | **Not built** | 10 |
+| 20 | Design Writer | Writes the four design documents for the client | Working | 13a |
+
 # The steps
 
 | Step | What | Agents | State | Why at this place |
