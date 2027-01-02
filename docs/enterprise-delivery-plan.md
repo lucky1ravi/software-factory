@@ -53,7 +53,7 @@ runs. The last column names the steps of this plan that build or improve it.
 | 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
 | 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Done**, merged on 31 December | |
 | 4 | The product standard | 2, 3 | **Done**, merged on 1 January: the list has 86 points, every agent knows what was settled, Gate 1 shows it in one sentence, and an app can be compared with it | Everything after it hangs on what a product must have |
-| 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
+| 5 | Large products in milestones | 1, 15 | Built, waits for the merge (pull request 263). Tried with a made-up product up to a milestone's Gate 2; its building and release come with the first real one | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
 | 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
 | 8 | A design that lasts | 5, 6, new 18 | Not started. The plan for agent 18 is written | Before a large product is designed |
@@ -324,9 +324,11 @@ Each point is one of three kinds:
 
 # Step 5. Large products in milestones
 
-Agents: 1, 15, and a word for every agent that works inside a milestone. State: the first half
-is built and tested (pull request 263). The rules below were decided on 1 January 2027 and are
-built next.
+Agents: 1, 15, and a word for every agent that works inside a milestone. State: built
+(pull request 263), by the rules below, which were decided on 1 January 2027. On 2 January a
+made-up product went through its own run and through Gate 1 and Gate 2 of its first milestone. What
+"Done when" asks beyond that needs an app, so it comes with the first real product: see the
+backlog.
 
 Request 254 became 61 requirements in one run of size M. Nobody can review that well, and one
 mistake in the design spoils all of it. The first try at cutting it gave 18 small pieces. That

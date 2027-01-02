@@ -124,6 +124,10 @@ def test_a_finished_milestone_writes_into_the_one_set(tmp_path: Path) -> None:
     (folder / "adr" / "0002-links.md").write_text("# Links\n")
     state.status = "done"
     said = product.ended(records, state, folder)
+    # What it added is on its own list, so the next milestones know whose it is.
+    plan = yaml.safe_load(milestones.kept(records, "Task Desk").read_text())
+    lists = {one["id"]: one["requirements"] for one in plan["modules"]}
+    assert lists == {"M1": ["REQ-1"], "M2": ["REQ-2", "REQ-3"]}
     assert "the requirements of Task Desk now have what M2 changed" in said
     kept = product.store(records, "Task Desk")
     whole = (kept / "02-prd.md").read_text()

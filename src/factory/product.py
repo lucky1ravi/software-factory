@@ -158,6 +158,7 @@ def give_back(records: Records, app: str, number: str, folder: Path) -> list[str
         if new != old:
             (kept / PRD).write_text(new, encoding="utf-8")
             said.append(f"the requirements of {app} now have what {number} changed")
+            _own(milestones.kept(records, app), number, _names(new) - _names(old))
         said += _leave(kept / LEFT, number, own.read_text("utf-8"))
     taken = _taken(folder)
     joined_now = _joined(kept, folder)
@@ -191,6 +192,26 @@ def give_back(records: Records, app: str, number: str, folder: Path) -> list[str
         waiting.write_text(text + "\n" + "\n".join(both) + "\n", encoding="utf-8")
         said.append(f"{len(both)} files were changed by two milestones, see {TO_JOIN}")
     return said
+
+
+def _names(prd: str) -> set[str]:
+    return {one.name for one in documents.requirements(prd)}
+
+
+def _own(plan: Path, mine: str, new: set[str]) -> None:
+    """Put a milestone's new requirements on its list in the product's plan.
+
+    A person approved them at its Gate 1. Without this they'd belong to no milestone.
+    """
+    if not new or not plan.is_file():
+        return
+    listed = yaml.safe_load(plan.read_text("utf-8"))
+    for one in listed["modules"]:
+        if str(one["id"]).upper() == mine:
+            had = one.get("requirements") or []
+            one["requirements"] = [*had, *sorted(new - set(had))]
+    text = yaml.safe_dump(listed, sort_keys=False, allow_unicode=True)
+    plan.write_text(text, encoding="utf-8")
 
 
 def _leave(path: Path, mine: str, prd: str) -> list[str]:

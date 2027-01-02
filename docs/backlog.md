@@ -917,6 +917,33 @@ prototype, and the approved design except for one point, which came from my mixi
 runs for this trial. 2,642 program tests pass, with pull request 265 in it. The browser now looks at
 up to 120 screens of a prototype, because this product's needed all 80 that were possible.
 
+**The second journey, on the corrected factory** (runs 53299293505, 53309848573 and 53313288548, the
+same day; the usage limit cut it once). The product's run got its four design documents, and M1 was
+played again from its start to Gate 2:
+
+| What | First journey | Second journey |
+| --- | --- | --- |
+| Requirements that lost approved words without being listed | 20 of 34 | 0 of 34 |
+| Requirements that the prototype lost | 19 of 49 | 0 of 49 |
+| Design | rearranged around M1 | still has a row for each of the 58 |
+| Parts for a later milestone | written out of the text | 7, marked "Not yet" with their milestone |
+| Questions in M1 | 3 | 7, all new, and 1 design decision (six known ones weren't asked again) |
+| Cost of M1 up to the building | US$11 | US$28, of which US$13 for the four documents |
+
+- The documents name 73 pieces of work beyond the requirements, each with its milestone. Five of
+  them came with M1.
+- M1 brought one new requirement, REQ-59: the secretary can reset a person's sign-in.
+- The end of M1 was played on a copy of these records, by program: the product then has 59
+  requirements, no approved line is lost, and M2 is told the five parts that M1 left to it.
+
+Three more faults came out, and are corrected:
+
+- **Documents that nobody approved were called approved.** When they were written after the end of a
+  run, their list of versions named the earlier Gate 2. This is on master too.
+- **A new requirement belonged to no milestone** once its milestone had ended. Now it joins that
+  milestone's list.
+- The journey itself skipped M1 when it had been cut off between the documents and the milestone.
+
 Weak points and not done:
 
 - The architect's test set `cases` fails by itself: three times now, each time with other
@@ -924,8 +951,13 @@ Weak points and not done:
   didn't help (run 53129734109, 6 faults), and took them out again. Its bar is "no fault in six
   designs". The second reader of designs that step 8 brings is the real answer. Until then its
   faults reach you at Gate 2.
-- The Design Writer has no real run yet, neither for a whole product in milestones nor for one
-  milestone. Only program tests show that its documents go from run to run.
+- The step isn't proven to its end. Its "Done when" asks for a milestone that runs to its release,
+  and for a first gate that asks nothing because nothing changed. M1 stopped at both gates, rightly,
+  because something had changed.
+- The Design Writer's documents cost a lot: US$39 for the product and US$13 for M1, half of what M1
+  cost.
+- The made-up client had nothing to say to six of the seven design decisions. So nobody has seen
+  yet how a real answer in M1 changes the documents of the whole product.
 - The Test Designer has no real test inside a milestone. Its cases are bugs in an app's code.
 - A milestone's building, its release and Gate 3 and Gate 4 were not tried with a real product:
   they need the app's own repository, so they come with the first real product after the merge.
