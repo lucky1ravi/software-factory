@@ -570,7 +570,7 @@ corrected first, so that they are really good.
 
 1. The test designs, with their faults and points.
 2. The agent with its instructions, permissions and the check of its report.
-3. The correction of open points that come twice.
+3. The correction of open points that come twice, and the new rule for the Design Writer.
 4. The graded tests, until all three sets pass.
 5. Only then the routes, and the change for requests that are under way. A route that names an agent
    which isn't there would stop every run.
