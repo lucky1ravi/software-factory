@@ -19,7 +19,7 @@
   }
  ],
  "position": 0,
- "status": "working",
+ "status": "ready",
  "type": "audit",
  "size": "S",
  "app": null,
@@ -36,12 +36,15 @@
    "limit_usd": 1,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
-   "problems": [],
+   "ended_at": "2027-01-02T09:38:15+00:00",
+   "usd": 0.1048384,
+   "turns": 6,
+   "session": "c04aa909-b408-4962-b78d-cc390b0b81be",
+   "outcome": "failed",
+   "problems": [
+    "US$65 isn't in 14-overview.md. Use only its numbers.",
+    "There is no file workflow.yaml in the factory."
+   ],
    "notes": [],
    "left": [],
    "files": {},
@@ -53,8 +56,14 @@
  "approvals": [],
  "first_approvals": [],
  "rounds": {},
- "failures": {},
- "to_fix": [],
+ "failures": {
+  "auditor: there is no file workflow.yaml in the factory.": 1,
+  "auditor: us$# isn't in #-overview.md. use only its numbers.": 1
+ },
+ "to_fix": [
+  "US$65 isn't in 14-overview.md. Use only its numbers.",
+  "There is no file workflow.yaml in the factory."
+ ],
  "open_points": [],
  "broke": [],
  "learning": [],
