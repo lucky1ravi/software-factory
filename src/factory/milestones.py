@@ -52,9 +52,9 @@ def cut(folder: Path) -> list[str]:
 
 def only_planned(state: RunState, folder: Path) -> bool:
     """Whether a run wrote requirements and ended with its cut, so it built nothing."""
-    last = state.route[-1] if state.route else None
-    ends = (APPROVED_AT, DESIGNED_AT)
-    ended = last is not None and last.kind == "gate" and last.name in ends
+    # A person may have asked for the design documents after the last approval.
+    gates = [step.name for step in state.route if step.kind == "gate"]
+    ended = bool(gates) and gates[-1] in (APPROVED_AT, DESIGNED_AT)
     return ended and state.type != "plan" and len(cut(folder)) > 1
 
 

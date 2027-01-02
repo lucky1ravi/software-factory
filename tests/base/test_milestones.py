@@ -8,7 +8,7 @@ from typing import Any
 import yaml
 from conftest import FORM, RAVI, RUN, Bench
 
-from factory import earlier, milestones, review
+from factory import design_set, earlier, milestones, papers, product, review
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import RunState
@@ -327,3 +327,33 @@ def test_a_milestone_run_goes_on_with_the_products_documents(bench: Bench) -> No
     assert "builds milestone M2 of Task Desk" in about and "- REQ-2: Two" in about
     assert (own / "product" / "02-prd.md").read_text().count("### REQ-") == 2
     assert (own / "prototype" / "index.html").read_text() == "<p>whole</p>"
+
+
+PROMISES = """| No | What has to be built | Why | Where | Described in | Milestone |
+| --- | --- | --- | --- | --- | --- |
+| B1 | An alarm for errors | Nobody would notice | `infra/` | Architecture | {} |
+"""
+
+
+def test_a_finished_product_run_gets_its_documents_later(bench: Bench) -> None:
+    """Its run began before there was a Design Writer, and a person asks for them."""
+    folder = at_the_first_approval(bench, NEW_APP, CUT)
+    (folder / "05-architecture.md").write_text("# Design\n\n## Parts\nOne.\n")
+    (folder / "05-data-model.md").write_text("# Data\n\n## Tables\n")
+    bench.approve("gate-1")
+    state = bench.state()
+    bench.engine.flow.go_to(state, 3, folder)
+    bench.records.save(state)
+    # The writer first forgets to say which milestone builds its line.
+    moves = {"design-writer": [{"added": PROMISES.format(m)} for m in ("", "M2")]}
+    bench.play(moves, type="new_product", app=None)
+    bench.people.write_documents(RUN, RAVI)
+    state = bench.go()
+    assert state.status == "done" and milestones.only_planned(state, folder)
+    asked = "\n".join(text for a in state.attempts for text in a.problems)
+    assert "B1 of 05-additions.md doesn't say which milestone builds it" in asked
+    # A milestone builds it, so nothing of it is left over.
+    assert not any("Not built" in one for one in state.left_over)
+    kept = product.store(bench.records, "Task Desk")
+    assert all((kept / name).is_file() for name in papers.files())
+    assert (kept / design_set.VERSIONS).is_file()

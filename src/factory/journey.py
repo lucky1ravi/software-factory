@@ -19,7 +19,7 @@ from typing import Any
 
 import yaml
 
-from factory import milestones, product
+from factory import milestones, papers, product
 from factory.agent_tests import Case
 from factory.desk import Desk, connect
 from factory.flow import CONTROL
@@ -61,6 +61,11 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
     if not records.exists("0001-product"):
         desk.engine.start("0001-product", asked, by, "a test")
     whole = _move(bench, desk, "0001-product", case, by)
+    fresh = whole["status"] == "done" and _has_no_documents(records)
+    if fresh:
+        # It began before there was a Design Writer. A person can ask for them later.
+        desk.people.write_documents("0001-product", by)
+        whole = _move(bench, desk, "0001-product", case, by)
     report: dict[str, Any] = {"product": whole}
     needs = milestones.needs(records, journey.app)
     if whole["status"] != "done" or not needs:
@@ -81,10 +86,16 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
     ]
     title = f"# {journey.app} {journey.milestone}: {mine.get('name', '')}"
     text = f"{title}\n\n{str(mine['request']).strip()}\n\n"
-    if not records.exists("0002-milestone"):
+    # A milestone that was played without the documents is played once more with them.
+    run = (
+        "0003-milestone"
+        if fresh or records.exists("0003-milestone")
+        else "0002-milestone"
+    )
+    if not records.exists(run):
         form = FORM.format(app=journey.app, kind=KIND)
-        desk.engine.start("0002-milestone", text + form, by, "a test")
-    report["milestone"] = _move(bench, desk, "0002-milestone", case, by)
+        desk.engine.start(run, text + form, by, "a test")
+    report["milestone"] = _move(bench, desk, run, case, by)
     kept = product.store(records, journey.app)
     report["documents"] = sorted(
         path.relative_to(kept).as_posix()
@@ -92,6 +103,11 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
         if path.is_file() and "pictures" not in path.parts
     )
     return report
+
+
+def _has_no_documents(records: Records) -> bool:
+    folder = records.folder("0001-product")
+    return not any((folder / name).is_file() for name in papers.files())
 
 
 def _move(bench: Bench, desk: Desk, run: str, case: Case, by: str) -> dict[str, Any]:

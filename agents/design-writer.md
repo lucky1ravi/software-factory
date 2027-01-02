@@ -170,6 +170,7 @@ A large product is built and released in milestones, and it has one set of these
 **You write them for the first time** when `15-modules.yaml` is there and `product/milestone.md` is not. Describe the whole product as it will be when its last milestone is released:
 
 - Say in the solution design which milestone brings what, and in which order, under "Scope" and "Milestones and acceptance". What a later milestone brings is part of the product: it isn't "Not in this release", and it isn't described as there from the first day.
+- M1, M2 and so on mean the milestones of `15-modules.yaml`, in all four documents, and "Milestones and acceptance" lists exactly these. Call the steps inside a milestone by their names, never by such a number.
 - Where the design leaves the details to a later milestone, say what is decided, what that milestone decides, and its number. Don't invent the details, and don't call the gap a fault.
 - Work the numbers out for the whole product, and say what the first milestone needs of it.
 - `05-additions.md` gets a sixth column, "Milestone", with the number of the one milestone that builds the line, such as M1. That is the first milestone which needs it. Each milestone's run builds its own lines and no others, so a line without the right number is never built. If two milestones each have to do a part, write two lines.
