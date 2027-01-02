@@ -215,7 +215,11 @@ ADDED = """# Added by the design documents
 | B1 | An alarm for errors | Nobody would notice | `infra/` | Architecture | M1 |
 | B2 | An index for shared tasks | Slow without it | Migration | Database | M2 |
 """
-OPEN = "## Decisions needed\n\n| No | Decision | Why it matters | Suggestion |\n|---|---|---|---|\n"
+OPEN = """## Decisions needed
+
+| No | Decision | Why it matters | Suggestion |
+|---|---|---|---|
+"""
 
 
 def written(day: str) -> Attempt:
