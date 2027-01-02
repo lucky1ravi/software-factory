@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Mapping
 
-from factory import decisions, papers
+from factory import additions, decisions, papers, product
 from factory.checks import CheckInput, Finding
 from factory.decisions import CHAPTER, Decision, Said
 from factory.documents import table_rows
@@ -27,6 +27,7 @@ def check(given: CheckInput) -> list[Finding]:
         return []
     found = papers.problems(given.files)
     serious = [one.text for one in found if one.serious]
+    serious += additions.without_a_milestone(given.files)
     thin = [one.text for one in found if not one.serious]
     # What was thin before this step has had its chance. After a person's answer, only
     # what the change made thin goes back.
@@ -128,6 +129,9 @@ def _read_as(given: CheckInput, said: Mapping[str, Said]) -> Iterator[str]:
 def _to_decide(given: CheckInput, said: Mapping[str, Said]) -> Iterator[Finding]:
     """Each open decision: a question the first time, and then a point that stays."""
     asked = decisions.asked(given.asked) | set(said)
+    if given.earlier:
+        # A milestone asks for what is new. The rest was asked for the whole product.
+        asked |= product.known_decisions(given.earlier)
     for one in decisions.open_in(given.files):
         if one.number in asked:
             yield Finding("left", _still_open(one, said.get(one.number)))
@@ -148,8 +152,10 @@ def _still_open(one: Decision, said: Said | None) -> str:
 def _added(given: CheckInput) -> Iterator[str]:
     """What the documents promise beyond the design, for the person who approves."""
     titles = {document.title for document in papers.standard()}
+    # What other milestones build was shown when the product's design was approved.
+    mine = additions.promised(given.files)
     for row in table_rows(papers.read(given.files / papers.ADDED)):
-        if len(row) >= 3:
+        if len(row) >= 3 and row[0] in mine:
             named = row[4].partition(",")[0].strip() if len(row) > 4 else ""
             where = named if named in titles else "Several documents"
             yield f"{ADDED}{where}): {row[1]}. {row[2]}"

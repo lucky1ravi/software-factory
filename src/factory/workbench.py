@@ -16,7 +16,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import NamedTuple
 
-from factory import papers
+from factory import additions, papers, product
 from factory.code import (
     Code,
     CodeOrder,
@@ -59,6 +59,8 @@ FIRST_SHARE = 0.65
 # In two real runs a reading found 60 places or more, then 49, 24 and 17: each one
 # finds a part of what is wrong, so two were too few.
 READINGS = 4
+# A milestone changes some places of documents that were read so often before.
+READINGS_OF_A_MILESTONE = 2
 # The writer hears of at most so many points that a program measured.
 MOST_MEASURED = 30
 # What a person is told when the second reading could not do its work. A notice in
@@ -196,7 +198,9 @@ def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
     was_read: set[str] = set()
     reasons: dict[str, str] = {}
     still_there: tuple[int, str] | None = None
-    for _ in range(folder.order().readings or READINGS):
+    usual = READINGS_OF_A_MILESTONE if product.number(folder.work) else READINGS
+    readings = folder.order().readings or usual
+    for _ in range(readings):
         found = read(claude, folder.work, folder.order().model)
         log.info("The second reader found %s places.", len(found.points))
         reasons.update(found.unread)
@@ -206,10 +210,11 @@ def improve(claude: Runner, folder: StepFolder) -> AgentResult | None:
         result = _both(so_far, so_far, found)
         folder.write_result(result)
         measured = [one.text for one in papers.problems(folder.work)]
+        measured += additions.without_a_milestone(folder.work)
         if not (found.points or measured):
             break
         prompt = folder.order().again + found.task(measured[:MOST_MEASURED])
-        again = _work_again(claude, folder, prompt, 1 / READINGS)
+        again = _work_again(claude, folder, prompt, 1 / readings)
         if again is None:
             break
         result = again.result

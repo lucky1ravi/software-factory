@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating
+from factory import creating, product
 from factory.checks import CheckInput, Finding
 from factory.documents import (
     ACCEPTS,
@@ -167,8 +167,89 @@ def _notes(folder: Path, apps: Collection[str] = ()) -> list[Finding]:
 def _is_new(folder: Path) -> bool:
     """Whether this run makes a new product."""
     path = folder / INTAKE
+    if _approved(folder):
+        # A milestone goes on with a product whose kind and topics are settled.
+        return False
     form = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
     return isinstance(form, dict) and form.get("type") == "new_product"
+
+
+def _approved(folder: Path) -> dict[str, str]:
+    """The requirements of the whole product with their titles, if this run builds
+    one milestone of it. A person approved them already."""
+    whole = folder / product.GIVEN / PRD
+    if not (folder / product.MILESTONE).is_file() or not whole.is_file():
+        return {}
+    return {one.name: one.title for one in requirements(whole.read_text("utf-8"))}
+
+
+def _milestone(folder: Path, text: str, found: list[Requirement]) -> Iterator[str]:
+    """A milestone writes its own requirements, with the product's numbers, and says
+    what it changed."""
+    approved = _approved(folder)
+    if not approved:
+        return
+    mine = {one.name: one.title for one in found}
+    for name in product.asked(folder):
+        if name not in mine:
+            yield (
+                f"{name} is a requirement of this milestone, and {PRD} doesn't have "
+                f"it. Copy it from {product.GIVEN}/{PRD} with its number and title."
+            )
+        elif name in approved and mine[name] != approved[name]:
+            yield (
+                f'{name} is called "{approved[name]}" in the product, not '
+                f'"{mine[name]}". Keep the number and the title.'
+            )
+    theirs = set(approved) - set(product.asked(folder))
+    for name in sorted(theirs & set(mine), key=lambda one: int(one[4:])):
+        yield f"{name} belongs to another milestone. Leave it out of {PRD}."
+    changed = part(text, product.CHANGED)
+    if changed is None or not changed.strip():
+        yield (
+            f'{PRD} needs a part "## {product.CHANGED}": each requirement that is new '
+            'or means something else for the person, or "Nothing."'
+        )
+        return
+    for name in sorted(set(mine) - set(approved)):
+        if name not in changed:
+            yield f'{name} is new. List it under "## {product.CHANGED}".'
+    yield from _kept(folder, found, changed)
+
+
+def _kept(folder: Path, found: list[Requirement], changed: str) -> Iterator[str]:
+    """What a person approved stays word for word, or they hear that it doesn't."""
+    given = readable((folder / product.GIVEN / PRD).read_text("utf-8"))
+    before = {one.name: one.body for one in requirements(given)}
+    known = {one.upper() for one in product.others(folder)}
+    for item in found:
+        mine = " ".join(item.body.split())
+        approved = before.get(item.name, "").split("\n")
+        lines = (" ".join(line.split()) for line in approved)
+        gone = [line for line in lines if line not in mine]
+        proof = [line for line in gone if line.startswith(("- Source:", "- Standard:"))]
+        for line in proof:
+            yield (
+                f'{item.name}: keep this line as it is approved: "{line}". It may name '
+                "a file that only the product's own run had."
+            )
+        listed = re.search(rf"\b{item.name}\b", changed)
+        other = [line for line in gone if line not in proof]
+        if other and not listed:
+            yield (
+                f"{item.name}: your version doesn't have these approved words: "
+                f'"{other[0]}". Keep each approved line word for word, and add lines '
+                "of your own. If it has to say something else, list it under "
+                f'"## {product.CHANGED}".'
+            )
+        for what, later in item.not_yet:
+            if later not in known:
+                yield f"{item.name}: {later} isn't another milestone of this product."
+            if not listed:
+                yield (
+                    f'{item.name} leaves something to {later}: "{what}". List it under '
+                    f'"## {product.CHANGED}", so that the person knows.'
+                )
 
 
 def _list(folder: Path, apps: Collection[str] = ()) -> Standard | None:
@@ -178,6 +259,9 @@ def _list(folder: Path, apps: Collection[str] = ()) -> Standard | None:
     A module of a planned product settles the share that the approved plan gives to
     it, whether its app exists or not, and nothing if the plan gives it none.
     """
+    if _approved(folder):
+        # The product's requirements settled the list. A milestone adds nothing to it.
+        return None
     path, share = folder / IN_A_RUN, share_of(folder, apps)
     wanted = _is_new(folder) if share is None else bool(share)
     return read_standard(path) if path.is_file() and wanted else None
@@ -342,12 +426,18 @@ def _prd(folder: Path, apps: Collection[str] = ()) -> Iterator[str]:
     standard = _list(folder, apps)
     # What every product has needs no person who asked for it.
     own = built_in(standard, text) if standard else set()
+    approved = _approved(folder)
+    yield from _milestone(folder, text, found)
     for item in found:
-        yield from _requirement(item, folder, item.name in own)
+        # What a person approved for the product needs no source a second time.
+        yield from _requirement(item, folder, item.name in own, item.name in approved)
 
 
-def _requirement(item: Requirement, folder: Path, built_in: bool) -> Iterator[str]:
-    yield from _sources(item, folder, built_in)
+def _requirement(
+    item: Requirement, folder: Path, built_in: bool, approved: bool = False
+) -> Iterator[str]:
+    if not approved:
+        yield from _sources(item, folder, built_in)
     if not SCREEN.search(item.body):
         yield f'{item.name} needs a line "- Screen: yes" or "- Screen: no".'
     if len(item.checks) < 2:

@@ -30,6 +30,25 @@ limits:
     M: { usd: 600, hours: 90 }
     L: { usd: 2500, hours: 240 }
 
+# A product with more requirements than this is built in milestones. The Product Planner
+# proposes them once the requirements are written, and a person sees them at Gate 1.
+milestones_above: 20
+# How many milestones a product gets, by the number of its requirements. A bigger product
+# gets bigger milestones, and not endlessly more. The last line counts for everything above.
+# A cut outside these numbers needs a reason, which the person sees at Gate 1.
+milestone_sizes:
+  - { up_to: 50, least: 2, most: 3 }
+  - { up_to: 120, least: 3, most: 5 }
+  - { up_to: 250, least: 5, most: 7 }
+  - { least: 6, most: 9 }
+# A milestone can be built once the milestones that it depends on are finished. This many of
+# one product are built at the same time. 1 builds them one after another.
+milestones_at_once: 2
+# You approved the product's requirements, prototype and design. A milestone's Gate 1 and
+# Gate 2 stop for you only if it adds or changes something there. Gate 2 always stops where
+# the milestone touches sign-in, payments or personal data. `false` stops at every gate.
+milestones_ask_what_is_new: true
+
 reminders:
   approver_after_hours: 4
   backup_after_hours: 24
@@ -46,12 +65,16 @@ gates:
 # rounds        how often the work may go back before a person decides
 # after_rounds  next_gate shows the open points there; ask stops and asks
 # when          screens, design, or risk (design changes, or login, payments or
-#               personal data)
+#               personal data), or many (more requirements than `milestones_above`,
+#               counted when they are written)
+# The second intake-router of a route judges the size again, from the requirements.
 routes:
   new_product:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
+    - { agent: product-planner, when: many }
     - prototype-builder
     - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate }
@@ -76,6 +99,7 @@ routes:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
     - { agent: prototype-builder, when: screens }
     - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate, when: screens }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate, when: screens }
@@ -100,6 +124,7 @@ routes:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
     - gate-1
     - architect
     - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
@@ -135,6 +160,7 @@ routes:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
     - gate-1
     - architect
     - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
@@ -146,6 +172,7 @@ routes:
     - intake-router
     - product-analyst
     - { agent: spec-critic, reviews: product-analyst, rounds: 2, after_rounds: next_gate }
+    - intake-router
     - prototype-builder
     - { agent: design-reviewer, reviews: prototype-builder, rounds: 4, after_rounds: next_gate }
     - { agent: spec-critic, reviews: prototype-builder, rounds: 2, after_rounds: next_gate }

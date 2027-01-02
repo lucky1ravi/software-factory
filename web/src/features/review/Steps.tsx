@@ -18,8 +18,9 @@ import DetailsStep from "./DetailsStep";
 import FaultsStep from "./FaultsStep";
 import FinishStep from "./FinishStep";
 import LookStep from "./LookStep";
+import MilestonesStep from "./MilestonesStep";
 import NumbersStep from "./NumbersStep";
-import { answersOf, asksOf, changes, faultsOf, isAnswered, isDecided, message, OWN, placeOf, record, rulesOf, start, stepsOf, whoCorrects, type Part } from "./picked";
+import { answersOf, asksOf, changes, faultsOf, isAnswered, isDecided, message, milestonesOf, OWN, placeOf, record, rulesOf, start, stepsOf, whoCorrects, type Part } from "./picked";
 import { approved, reviewOf, sentBack } from "./ReviewPage";
 import { usePhone } from "./usePhone";
 
@@ -72,6 +73,7 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
   const { fresh, before } = faultsOf(review);
   const names: Record<Part, { label: string; count?: number }> = {
     Look: { label: page ? "Try the prototype" : "What it is about" },
+    Milestones: { label: "Milestones", count: milestonesOf(review).length },
     Decide: { label: "" },
     Basics: { label: "Standard features", count: review.basics?.points.length },
     Basic: { label: "" },
@@ -98,6 +100,7 @@ export default function Steps({ detail, busy, step, onSent }: Props) {
 
   const view = {
     Look: () => <LookStep id={id} detail={detail} onOpen={setReading} />,
+    Milestones: () => <MilestonesStep review={review} picked={picked} onChange={change} />,
     Decide: () => <DecideStep review={review} at={at} picked={picked} prototype={prototype} onChange={change} onChoose={choose} />,
     Basics: () => <BasicsStep review={review} linkTo={(place) => reviewLink(id, placeOf(review, "Basic", place))} />,
     Basic: () => <BasicStep review={review} at={at} picked={picked} onChange={change} onChoose={answer} />,

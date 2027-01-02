@@ -53,7 +53,7 @@ runs. The last column names the steps of this plan that build or improve it.
 | 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
 | 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Done**, merged on 31 December | |
 | 4 | The product standard | 2, 3 | **Done**, merged on 1 January: the list has 86 points, every agent knows what was settled, Gate 1 shows it in one sentence, and an app can be compared with it | Everything after it hangs on what a product must have |
-| 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
+| 5 | Large products in milestones | 1, 15 | Built, waits for the merge (pull request 263). Tried with a made-up product up to a milestone's Gate 2; its building and release come with the first real one | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
 | 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
 | 8 | A design that lasts | 5, 6, new 18 | Not started. The plan for agent 18 is written | Before a large product is designed |
@@ -324,19 +324,148 @@ Each point is one of three kinds:
 
 # Step 5. Large products in milestones
 
-Agents: 1, 15. State: not started.
+Agents: 1, 15, and a word for every agent that works inside a milestone. State: built
+(pull request 263), by the rules below, which were decided on 1 January 2027. On 2 January a
+made-up product went through its own run and through Gate 1 and Gate 2 of its first milestone. What
+"Done when" asks beyond that needs an app, so it comes with the first real product: see the
+backlog.
 
-Request 254 became 52 requirements in one run of size M. Nobody can review that well, and one
-mistake in the design spoils all of it.
+Request 254 became 61 requirements in one run of size M. Nobody can review that well, and one
+mistake in the design spoils all of it. The first try at cutting it gave 18 small pieces. That
+was wrong the other way: every piece runs the whole chain of agents and asks you for the scope,
+the design, every task and the release.
 
-- **Intake & Router:** judges the size again after the questions, when it is really known. Today
-  it is judged once, from the first line.
-- **Product Planner:** above about 20 requirements it proposes milestones, each a product that
-  somebody can use, with the shared things (companies, accounts, roles, data, look) decided first
-  for all.
-  Its tests today only check that it finishes. It gets real ones: a good cut and three bad ones.
-- The prototype shows the **whole** product. The milestones say what is built when.
-- **Done when:** request 254 sent again as a test is cut into milestones that you agree with.
+This step is about the factory, not about one product: how it defines milestones for any
+product, how its agents work inside one, and what you do.
+
+## What a milestone is
+
+A product has three levels. Each has one job, and no level does another's.
+
+| Level | What it is | Who cuts it |
+| --- | --- | --- |
+| Product | Everything that was asked for, with one prototype of the whole | You approve it once |
+| Milestone | A part that people can use and that is **released** at its end | Product Planner (15) |
+| Task | A small change inside a milestone, built and merged on its own | Task Planner (8) |
+
+A feature is not a milestone. Features are grouped into milestones, and cut into tasks. The
+level "release as a group of milestones" goes away: **each milestone is a release.**
+
+## How the planner cuts, in this order
+
+1. **A whole piece of work for somebody.** One area that a kind of person uses from start to end,
+   such as "everything about money", never a layer such as "the database".
+2. **Usable and worth releasing alone,** on top of the milestones before it.
+3. **What others lean on comes first.** The first milestone carries what all share (companies,
+   accounts, roles, the main data, the look) together with the first thing worth using.
+4. **As few links between later milestones as possible,** so that they can be built side by side.
+   The plan shows them in waves: every milestone of a wave needs only earlier waves.
+5. **The size of the product sets the number,** by the table below. A bigger product gets bigger
+   milestones, not endlessly more of them.
+6. **What is risky stays together.** Sign-in, payments and personal data are each reviewed for
+   security once, in one milestone, and not in slices.
+7. **What waits for you is named.** A milestone that needs a payment account, a legal text or
+   data from you says so, so that it doesn't start and then stand still.
+
+| Requirements | Milestones | About this many requirements each |
+| --- | --- | --- |
+| up to 20 | none: one run | |
+| 21 to 50 | 2 or 3 | 10 to 20 |
+| 51 to 120 | 3 to 5 | 15 to 30 |
+| 121 to 250 | 5 to 7 | 25 to 40 |
+| more | 6 to 9 | 40 and more |
+
+The table stands in `.factory/workflow.yaml`, so it can be changed without touching an agent. A
+program refuses a cut outside it, unless the planner gives a reason that you see at Gate 1. A
+milestone may be a large run. Request 254 would get about 4 milestones instead of 18.
+
+## What you see before you approve the cut
+
+For each milestone, in one line: what people can do then, how many requirements, which wave, what
+you must give first, and an estimate of the agents' time, the money and the number of your
+approvals. The estimate comes from a program that reads finished runs, not from an agent's
+guess. While there are too few finished runs, it says "no estimate yet".
+
+## How each agent works inside a milestone
+
+| Agent | Inside a milestone |
+| --- | --- |
+| Intake & Router (1) | Knows a milestone by its request. Takes the size from the plan |
+| Product Analyst (2), Spec Critic (3) | Take the milestone's approved requirements as they are, and sharpen them in the product's one requirements document. Ask only what is new. Change nothing that you approved without showing it |
+| Prototype Builder (4), Design Reviewer (17) | There is one prototype, of the whole product. A milestone adds new or changed screens to it, and draws nothing again that stands |
+| Architect (5), Security Reviewer (6) | The architecture of the whole product is decided once, before the first milestone: what all milestones share. A milestone adds the details of its part to the same document, and says what it changes in the whole |
+| Design Writer (20) | Writes the four design documents once, for the whole product, before Gate 2. A milestone brings the same four up to date, and every addition in them names the milestone that builds it |
+| Test Designer (7), Task Planner (8) | Cut the milestone into tasks. This is where the small slices are made |
+| Builder (9), Verifier (10) | As today, task by task |
+| Release Engineer (11) | Releases the milestone. One approval for production per milestone |
+| Handover & Learning (12) | Writes what the milestone built into the product's documents, for the next one |
+| Product Planner (15) | After each milestone, compares what was built with the plan, and proposes changes to the milestones that are left. Nothing changes without you |
+
+## One set of documents, and a tracker
+
+No milestone gets documents of its own. The requirements, the prototype, the product plan, the
+architecture and solution, the four design documents, the threats, the test plan and the
+description of the product as it is today each exist **once for the product**. A milestone starts from them as they are that day
+and writes its changes back, as the understanding gets better. At a gate you see what changed,
+not the whole document again.
+
+**Every milestone is tracked** by a plain program, from the records of the runs: where it stands
+(not started, requirements, design, build, release, live), its wave and what it waits for, tasks
+done of tasks planned, hours, money and your approvals beside the estimate, faults that stayed
+open, and what changed against the plan. You see it on the product's page.
+
+The journey of the agents, as a picture: once for the product (requirements, milestones,
+prototype, Gate 1, architecture, Gate 2), then for each milestone (sharpen, add to the prototype
+and the architecture if needed, tasks, build, release, handover, look at the plan again), then the
+product as a whole.
+
+## What you do
+
+- **Once for the product:** the requirements, the prototype and the cut at one Gate 1, and the
+  architecture of the whole at one Gate 2.
+- **For each milestone:** its first gate stops only if something is new or changed. Otherwise
+  it goes on to the design by itself. The design, the merges and the release come to you as the
+  rules for those gates say.
+- You start each milestone yourself, or the next one of a wave when the one before is released.
+
+## Milestones at the same time
+
+The plan says for every milestone which other milestones it can't work without. From that alone
+a program decides what can be built:
+
+- A milestone is **unlocked** as soon as every milestone that it depends on is finished. At the
+  start that is often only M1. When M1 is finished, it may unlock two or three at once.
+- Unlocked milestones that don't depend on each other are built **at the same time**. How many at
+  once is one number in `.factory/workflow.yaml` (`milestones_at_once`, now 2). With 1 they are
+  built one after another, so building at the same time is an option and not a must.
+- A milestone that isn't unlocked yet can still be designed. It then waits before its tests and
+  tasks are written, and goes on by itself when what it waits for is finished. Its design is
+  checked against what was really built in between.
+- Two milestones that are built at the same time change the same product. Each task is still
+  merged alone, on top of the newest code, with all tests run again, so the second one to merge
+  is tested together with what the first one added.
+
+## Existing products, errors and special cases
+
+- Runs under way, Bench Tracker's plan and "Plan first" stay as they are. A plan from before keeps
+  its releases and is read as before.
+- A cut outside the table, a requirement without a milestone or in two, and a milestone that needs
+  a later wave are refused by a program.
+- You don't like the cut: send it back with a comment. Only the cut is made again.
+- A milestone turns out too big while it is built: the planner's look after each milestone
+  proposes to split what is left. What is built stays.
+- A milestone's requirements change: you see the change at its first gate, and the planner
+  checks whether later milestones still fit.
+- A product that names no app can't keep a plan, so it is built whole, as today.
+
+## Done when
+
+- Request 254's requirements, and two made-up products of other sizes (about 30 and about 150
+  requirements), are cut inside the table, and you agree with the cuts.
+- One milestone of a test product runs from its start to its release, and its first gate asks
+  you nothing, because nothing changed.
+- After that milestone the product still has one requirements document, one prototype and one
+  architecture, each with the milestone's changes in it, and the tracker shows where it stands.
 
 # Step 6. One proof list for each product
 
@@ -1044,7 +1173,8 @@ Agents: 12, a program. State: not started.
   - **Done:** what you answer or decide during the build reaches them in the same run, and Gate 4
     names the chapters that changed.
   - There is one set for each product, kept with the product. The next request changes that set,
-    and the document's history says which request changed what.
+    and the document's history says which request changed what. Step 5 already does this for a
+    product in milestones.
   - A program compares them with the code: a table or a call that is only in one of the two stops
     the release.
 - **Done when:** you put them next to a set that you consider good, and accept them.
@@ -1107,7 +1237,7 @@ person must add. Without that, "Something else" is offered for small tools only,
 
 ## Left over from earlier plans
 
-- Milestones side by side, and the copy of a product's documents in its own project
+- The copy of a product's documents in its own project
   (`milestones-plan.md`).
 - More AI providers (`ai-providers-plan.md`). Each one still needs your yes.
 

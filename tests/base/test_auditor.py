@@ -53,7 +53,7 @@ def test_the_overview_shows_who_waits_and_who_decided(bench: Bench) -> None:
     text = picture(bench)
     assert f"| {RUN} | change | waiting | gate gate-3 | 3.0 |" in text
     assert f"| {RUN} | {RAVI} | approved gate-1 | 30.0 |" in text
-    assert "Today: US$0.70 of at most US$5000" in text
+    assert "Today: US$0.80 of at most US$5000" in text
     assert "## Reviews that sent work back\n\nNone" in text
 
 

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating, database, design_set, health, providers, several
+from factory import creating, database, design_set, health, journey, providers, several
 from factory import starter_update as starter_update_files
 from factory import together as together_files
 from factory import watch
@@ -928,6 +928,29 @@ def _tested(
     return report
 
 
+def play_journey(options: argparse.Namespace) -> None:
+    """Take a made-up product through its run and one milestone, with real agents."""
+    factory = load_factory(options.home).at_most(options.model)
+    apps = load_apps(factory, options.home / ".factory" / "apps.yaml")
+    workflow = load_workflow(factory, options.home / ".factory" / "workflow.yaml")
+    claude = providers.runner(options.home, current_environment())
+    bench = Bench(factory, workflow, apps, claude, options.folder)
+    report = journey.play(bench, journey.load(options.journey))
+    options.keep.write_text(json.dumps(report, indent=1), encoding="utf-8")
+    for name in ("product", "milestone"):
+        if one := report.get(name):
+            log.info(
+                "%s: %s after %s steps, US$%.2f. %s",
+                name,
+                one["status"],
+                len(one["steps"]),
+                one["usd"],
+                one["ended"],
+            )
+            log.info("  approved by the test: %s", one["gates_approved_by_the_test"])
+            log.info("  without a person: %s", one["gates_without_a_person"])
+
+
 def changed_agents(options: argparse.Namespace) -> None:
     """Print the agents with test cases whose instructions are among these files."""
     factory = load_factory(options.home)
@@ -1195,6 +1218,11 @@ def parser() -> argparse.ArgumentParser:
         help="the dearest model that an agent may use in this test",
     )
 
+    entry = add(play_journey, "journey")
+    entry.add_argument("journey", type=Path)
+    entry.add_argument("--model", default="claude-sonnet-5-6")
+    entry.add_argument("--keep", type=Path, default=here / "journey.json")
+    entry.add_argument("--folder", type=Path, default=here / "played")
     add(changed_agents, "changed-agents")
 
     entry = add(lesson_tests, "lesson-test")

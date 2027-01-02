@@ -780,6 +780,235 @@ Open:
   "Roles". Your review decides which names stay.
 - The review pages aren't part of the factory. Each is a single file for one review.
 
+## Large products in milestones (step 5): built and tested on 1 January, waits for your yes to the cut and to the merge
+
+**Second part, 1 January, after your "follow this doc and start implementing":**
+
+- **Few and large milestones, by the product's size.** The table is in `.factory/workflow.yaml`
+  (`milestone_sizes`): 21 to 50 requirements give 2 to 3 milestones, up to 120 give 3 to 5, up to
+  250 give 5 to 7, more give 6 to 9. The planner is told the numbers, and a program refuses a cut
+  outside them. With a reason it passes, and you read the reason before you approve.
+- **A milestone is a part that is released,** not a feature. It may be a large run. The planner's
+  seven rules are in its instructions.
+- **Milestones at the same time, by what depends on what.** A milestone is unlocked when every
+  milestone it depends on is finished, and unlocked ones are built at the same time, 2 at once
+  (`milestones_at_once`; 1 builds them one after another). The first approval says which can go
+  together and what you must give first, such as an account with a payment service.
+- **The design of what all milestones share is made once:** the product's request now ends after
+  Gate 2, not after Gate 1.
+
+Checked: 2,429 program tests in Docker, 151 screen tests, the build, style and types. With the real
+Claude, once: the planner cut three products inside the table, with nothing wrong found and 18 of
+20 expected points (run 53106313512, US$1.94). A club's gear with 24 requirements got 3 milestones
+(the second and third at the same time). The to-do list of request 254 with 61 got 4, where it had
+18 before, built one after another because sharing and reminders are limited by the paid plan. A
+chain of clinics with 126 got 7, in which notes and bills go at the same time, and then pharmacy
+and insurers.
+
+**Third part, 1 January, after your "you can continue":**
+
+- **One set of documents.** When the product's request ends, its requirements, prototype and
+  design become the product's documents. Each milestone's run is handed them: all requirements
+  to read, the prototype and the design to go on with. When it is finished, what it changed goes
+  back into them: requirements one by one by their numbers, files whole. If two milestones that
+  were built at the same time changed the same file, the product keeps one, the other is kept
+  beside it, and the next run is told to join them. Nothing is lost and nothing is written twice.
+- **A milestone asks you only what is new.** Its analyst copies its requirements with their
+  numbers and ends with "Changed for the product". If that says "Nothing" and no screen changed,
+  Gate 1 doesn't stop. Gate 2 doesn't stop if the design only adds, and always stops for sign-in,
+  payments and personal data. `milestones_ask_what_is_new: false` makes every gate stop again.
+- **The tracker** on the list of milestones: which can be built at the same time, requirements,
+  tasks done of planned, how often you decided, money so far, open points, and what you must give
+  first. The likely cost shows once two milestones are finished, from what those cost for each
+  requirement. No milestone can be started before the design of the whole is approved.
+- **Eight agents** (analyst, spec critic, prototype builder, design reviewer, architect, security
+  reviewer, test designer, task planner) have a part "A milestone of a product" in their
+  instructions.
+
+Checked: 2,434 program tests in Docker, 153 screen tests, the build, style and types.
+With the real Claude, once each: the analyst inside a milestone kept the seven requirements with
+their numbers, asked 3 questions, and listed one new requirement and one changed one for you
+(run 53110938741, 5 of 5). Its old test set still passes (run 53109555283, US$9.36). The
+architect's old set failed with 3 faults on this branch (run 53109559154) and with 2 other
+faults on master, which has none of these changes (run 53110942566): it fails by itself, with
+"no fault at all" as its bar. That is a task of its own.
+
+**Fourth part, 1 January, after "fix this list":**
+
+- **Two milestones changed the same prototype file:** the Prototype Builder now joins them, as
+  the Architect does for the design. What a run has joined is cleared from the product's folder.
+- **Hours:** the tracker shows the hours of work, and the estimate gives hours beside money.
+- **The look at the plan is offered by itself:** after a milestone that changed requirements of
+  the product or left open points, "Review the plan first" is the main button, with the reason.
+- **Found by looking in Chrome:** a new product that is cut into milestones had no page before
+  its first milestone was built, so its list showed nowhere and M1 couldn't be started. The Today
+  page shows it now. The Gate 1 step no longer says "one after another".
+- **The demo** (`start-app.bat --demo`) has a product in four milestones and a to-do list with
+  a cut at Gate 1, so you can look at both screens without a real run.
+- **A journey test** (`factory journey`, in the test workflow as the set "journey"): a made-up
+  product goes through its own run and its first milestone with the real agents, in records of its
+  own. The real factory runs master, so this is how a branch is tried before its merge. It ends
+  where a run needs an app's code.
+
+Checked: 2,436 program tests in Docker, 154 screen tests, the build, and all of GitHub's checks.
+Looked at in Chrome, at 1536 x 730 and on a phone's size: the list of milestones on the Today
+page and the "Milestones" step at Gate 1. With the real Claude, once: the Task Planner inside a
+milestone planned nothing of the later milestone that its design also describes (run 53129729473,
+4 of 4, nothing wrong).
+The first journey of a made-up product (run 53129725892, club gear) was cut off by the Claude
+plan's 5-hour limit after 20 steps and US$44.08, before its Gate 1. Up to there it showed: the
+analyst wrote 59 requirements from a request of seven points, the second look made the run large,
+and the planner cut it into 3 milestones, inside the 3 to 5 that the table gives, after a program
+refused its first cut. Five rounds of prototype and design review took most of the time. A
+journey now keeps its records and can go on where it was cut off.
+The second journey (run 53163457298) was cut off by the same limit, after 16 steps and US$30.70,
+also before Gate 1. Its records were kept, and the third journey (fifth part) went on from there.
+
+**Fifth part, 2 January: master came in, and with it the Design Writer.** It writes the four design
+documents before Gate 2 (step 13a). Put together as they were, the two would have broken each other.
+Now:
+
+- **One set of the four documents for a product,** as of everything else. They are written once,
+  with the design of what all milestones share, and each milestone brings them up to date. The
+  versions go on from run to run: 1.0 when you approved them, 1.1 with M1, and so on.
+- **Every promise of the documents has its milestone.** The list of what they add to the design
+  has a last column, "Milestone". A milestone's Task Planner gives a place to its own lines, and a
+  program refuses a plan with a line of another milestone, and a line without a milestone.
+- **The checks know the whole product.** Before, each milestone's documents would have come back,
+  because they name requirements that the milestone itself doesn't have.
+- **Gate 2 of a milestone stops for you when the documents ask for a new decision,** also if the
+  design itself didn't change. A decision that you have seen before doesn't stop it again.
+- **M1, M2 and so on mean the product's milestones only.** The Design Writer used the same numbers
+  for the steps inside one release.
+- **A product whose run is finished can still get its documents** (`/documents`), and they become
+  the product's.
+
+- **Open decisions of the design** (pull request 265) are asked once for the whole product. A
+  milestone asks only about a decision that it brings itself.
+
+Checked: 2,600 program tests in Docker and 158 screen tests after the merge, the build, and the
+list of milestones in Chrome. With the real Claude, once: the Task Planner gave a place to the two
+promises of its own milestone and left out the two of other milestones (run 53280237961, 5 of 5,
+US$1.19).
+
+**The first journey that reached a milestone** (run 53278670471, 2 January, before the Design Writer
+came in). A made-up club that lends gear: seven points asked for, 58 requirements, cut into three
+milestones of 34, 14 and 10. The product's own run went through Gate 1 and Gate 2 and ended
+(US$60, of which US$38 for the Design Reviewer's rounds). Milestone M1 then took its 34
+requirements, asked three questions that were all new, went through both gates, and stopped
+where it needs the app's own code (US$11). Its gates stopped because something was new.
+
+It also showed four faults that no program test had found. All are corrected:
+
+- **The prototype lost its links to 19 of 49 requirements.** A check compared the product's
+  prototype with the milestone's requirements only, and so forced the Prototype Builder to take the
+  numbers of the other milestones out. It wrote that down, honestly. The check now compares with the
+  whole product, and would refuse the loss.
+- **The design was rearranged around M1,** for the same reason: the check refused rows of other
+  milestones. Now it refuses a design from which they are gone.
+- **Approved requirements got other words without a word to you.** 27 of 34 differed, most of them
+  only in the source, and 4 were reported. Now a program compares every approved line. Each one
+  stays word for word, or the requirement stands on the list that you see at Gate 1.
+- **A part that has to wait was written out of the requirement,** such as the deposit that comes with
+  M2. Now it stays, with a line that says which milestone builds it, and that milestone is told.
+
+The new checks were tried on the journey's real files. They find all of this. They accept the approved
+prototype, and the approved design except for one point, which came from my mixing the files of two
+runs for this trial. 2,642 program tests pass, with pull request 265 in it. The browser now looks at
+up to 120 screens of a prototype, because this product's needed all 80 that were possible.
+
+**The second journey, on the corrected factory** (runs 53299293505, 53309848573 and 53313288548, the
+same day; the usage limit cut it once). The product's run got its four design documents, and M1 was
+played again from its start to Gate 2:
+
+| What | First journey | Second journey |
+| --- | --- | --- |
+| Requirements that lost approved words without being listed | 20 of 34 | 0 of 34 |
+| Requirements that the prototype lost | 19 of 49 | 0 of 49 |
+| Design | rearranged around M1 | still has a row for each of the 58 |
+| Parts for a later milestone | written out of the text | 7, marked "Not yet" with their milestone |
+| Questions in M1 | 3 | 7, all new, and 1 design decision (six known ones weren't asked again) |
+| Cost of M1 up to the building | US$11 | US$28, of which US$13 for the four documents |
+
+- The documents name 73 pieces of work beyond the requirements, each with its milestone. Five of
+  them came with M1.
+- M1 brought one new requirement, REQ-59: the secretary can reset a person's sign-in.
+- The end of M1 was played on a copy of these records, by program: the product then has 59
+  requirements, no approved line is lost, and M2 is told the five parts that M1 left to it.
+
+Three more faults came out, and are corrected:
+
+- **Documents that nobody approved were called approved.** When they were written after the end of a
+  run, their list of versions named the earlier Gate 2. This is on master too.
+- **A new requirement belonged to no milestone** once its milestone had ended. Now it joins that
+  milestone's list.
+- The journey itself skipped M1 when it had been cut off between the documents and the milestone.
+
+Weak points and not done:
+
+- The architect's test set `cases` fails by itself: three times now, each time with other
+  faults, on this branch and on master. I tried three more checks in its instructions, which
+  didn't help (run 53129734109, 6 faults), and took them out again. Its bar is "no fault in six
+  designs". The second reader of designs that step 8 brings is the real answer. Until then its
+  faults reach you at Gate 2.
+- The step isn't proven to its end. Its "Done when" asks for a milestone that runs to its release,
+  and for a first gate that asks nothing because nothing changed. M1 stopped at both gates, rightly,
+  because something had changed.
+- The Design Writer's documents cost a lot: US$39 for the product and US$13 for M1, half of what M1
+  cost.
+- The made-up client had nothing to say to six of the seven design decisions. So nobody has seen
+  yet how a real answer in M1 changes the documents of the whole product.
+- The Test Designer has no real test inside a milestone. Its cases are bugs in an app's code.
+- A milestone's building, its release and Gate 3 and Gate 4 were not tried with a real product:
+  they need the app's own repository, so they come with the first real product after the merge.
+- Two milestones built at the same time were tried only in program tests.
+
+**First part:**
+
+What is built:
+
+- **The size is judged twice.** After your answers, when the requirements are written, the Intake &
+  Router looks again. The size then follows the requirements: the to-do list of request 254 has 61
+  and is large, not medium. Money and hours go up with it and are never taken away. What the work
+  touches (sign-in, payments, personal data) is added too, if the requirements brought it.
+- **Milestones by themselves.** With more than 20 requirements (`milestones_above` in
+  `.factory/workflow.yaml`), the Product Planner cuts a new product into milestones before the
+  prototype is made. A program refuses a cut in which a requirement has no milestone or two, or
+  in which a milestone leans on a later release.
+- **One first approval.** The prototype shows the whole product. The review has a new step,
+  "Milestones", right after the prototype: one sentence, then one milestone at a time. A change to
+  the cut alone goes back to the planner, and the requirements stay.
+- **After your yes** the request ends, and each milestone starts from the list of milestones, as
+  for a product that was planned first.
+
+Checked: 2,425 Python tests on Linux, 151 tests of the screens, the build of the screens.
+
+Not checked, or weak:
+
+- **With the real Claude:** the Intake & Router's set `sizes` passed, 5 of 5: the to-do list with
+  61 requirements is large and touches sign-in, payments and personal data, and the tip calculator
+  stays medium. The Product Planner's set `milestones` failed once and then passed. The first time
+  its cuts were good (12 of 13 known points), but it gave points of the list of what every product
+  has a home that the requirements never gave them: 19 wrong things. Now it adds nothing to written
+  requirements, and checks that no milestone needs a thing of a later one: 12 of 13, nothing wrong.
+  One run of each, so this says "it can", not "it always does".
+- **"Done when" is yours:** request 254's 61 requirements came out as 18 milestones in 5
+  releases. Say whether you agree with that cut. The request itself was not sent again.
+- Requirements that were written before the list of what every product has, such as request
+  254's today, get nothing from that list in the cut. The plan says so under "Open questions".
+  Send such requirements back to the analyst first if the list should count.
+- Whether a milestone can be used alone, and whether what all milestones share is decided once,
+  only a reader can judge. In the test a grader looks for both. In a real run, you do, at Gate 1.
+- A milestone's own run draws its screens again from its requirements. The approved prototype of
+  the whole product is not handed to it yet. A small task of its own.
+- Only a new product is cut. A change to an existing app with more than 20 requirements is sized
+  again, and still built in one run.
+- A request for a new product that names no app can't keep a plan, so it is built whole. The
+  request form of the app always asks for the name.
+- For a change, the second look can add "touches sign-in", but the extra security review of each
+  task is chosen at the first look and isn't added later.
+- Every request except a small fix has one more step, which costs a few cents and about a minute.
+
 ## The kit's sample prototype: corrected on 1 January
 
 The Prototype Builder learns from one sample, a bicycle workshop. The Design Reviewer's test hands

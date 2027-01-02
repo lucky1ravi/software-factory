@@ -638,7 +638,7 @@ def test_a_change_and_a_later_gate_have_no_such_part(
     names = views.list_files(state_of(TODO))
     listed = (IN_A_RUN, "02-prd.md", "03-spec-review.md")
     # The plan and the request say whether a run builds one module of a product.
-    assert names == (*listed, "product-plan.md", "00-request.md")
+    assert names == (*listed, "product-plan.md", "00-request.md", "15-modules.yaml")
     for name in listed:
         remote.files[f"{ROOT}{PAPER}/{name}"] = remote.files[f"{ROOT}{TODO}/{name}"]
     service.reader.snapshot(fresh=True)

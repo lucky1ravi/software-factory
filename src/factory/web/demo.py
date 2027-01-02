@@ -559,6 +559,9 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
             "02-prd.md": todo.requirements,
             "03-spec-review.md": todo.review,
             "prototype/index.html": _TODO_SCREENS,
+            # Too much for one go, so its cut is approved with the prototype.
+            "15-product-plan.md": "# A to-do list: the plan\n",
+            "15-modules.yaml": _TODO_CUT,
             **todo.files,
         },
     )
@@ -733,6 +736,48 @@ def _fill(remote: FakeRemote, known: Settings) -> None:
         "### What needs somebody\n\n- **Waiting**, `0012`: Gate 1 has waited since "
         "this morning. Next: approve it or send it back.",
         ago(600),
+    )
+
+    # A large product that is built in milestones, two milestones in.
+    plan = run(30, "Gear lending for our club", "new_product", 9000)
+    plan.app, plan.position, plan.status = None, len(plan.route), "done"
+    plan.log.append(Event(ago(8000), "factory", "finished"))
+    remote.put(
+        plan,
+        {
+            REQUEST_FILE: "# Gear lending for our club\n\nMembers take out gear.\n\n"
+            + _GEAR_FORM,
+            "15-product-plan.md": _GEAR_PLAN,
+            "15-modules.yaml": _GEAR_MODULES,
+        },
+    )
+    remote.files[f"{ROOT}memory/club-gear.md"] = _GEAR_PLAN.encode()
+    first = run(31, "Club Gear M1 Borrow and return", "new_product", 7000, tasks=6)
+    first.app, first.position, first.status = None, len(first.route), "done"
+    first.attempts = [tried("builder", 9, 6000, 84.0, task="T-001")]
+    first.attempts[0].ended_at = ago(6000 - 26 * 60)
+    first.attempts[0].limit_seconds = 200_000
+    first.log.append(Event(ago(4000), "factory", "finished"))
+    remote.put(
+        first,
+        {
+            REQUEST_FILE: "# Club Gear M1: Borrow and return\n\nMembers take gear "
+            "out and bring it back.\n\n" + _GEAR_FORM
+        },
+    )
+    second = run(32, "Club Gear M2 Plan ahead", "new_product", 3000, tasks=4)
+    second.app = None
+    second.position = next(
+        i for i, step in enumerate(second.route) if step.task == "T-002"
+    )
+    second.attempts = [tried("builder", second.position, 300, 21.5, task="T-001")]
+    second.status = "ready"
+    remote.put(
+        second,
+        {
+            REQUEST_FILE: "# Club Gear M2: Plan ahead\n\nMembers reserve gear.\n\n"
+            + _GEAR_FORM
+        },
     )
 
 
@@ -1046,4 +1091,74 @@ _TODO_SCREENS = """<!doctype html>
  addEventListener('hashchange', draw);
  draw();
 </script>
+"""
+
+_TODO_CUT = """modules:
+  - id: M1
+    name: Accounts and my tasks
+    requirements: [REQ-1, REQ-2, REQ-3]
+    depends_on: []
+    request: People sign in and keep a list of tasks.
+    in: [Creating an account and signing in, "Adding, ticking off and deleting a task"]
+    out: [Sharing a task, Paid plans]
+    done_when: [A person signs in on a phone and sees the tasks from the laptop.]
+  - id: M2
+    name: Sharing and reminders
+    requirements: [REQ-4, REQ-5]
+    depends_on: [M1]
+    request: People share a task and are reminded of it.
+    in: [Sharing a task with somebody, A reminder by email]
+    out: [Paid plans]
+    done_when: [A person shares a task, and the other one sees it.]
+  - id: M3
+    name: Plans and money
+    requirements: [REQ-6, REQ-7]
+    depends_on: [M1]
+    needs_from_you: [An account with a payment service]
+    request: People buy a paid plan.
+    in: [Paid plans, Invoices]
+    out: []
+    done_when: [A person buys a paid plan and gets an invoice.]
+"""
+
+_GEAR_FORM = (
+    "## The app\n\n"
+    "### New app name\n\nClub Gear\n\n"
+    "### New app kind\n\nWeb app with sign-in and a database\n"
+)
+_GEAR_PLAN = "# Club Gear: the plan\n\n## Milestones\n\nFour milestones.\n"
+_GEAR_MODULES = """modules:
+  - id: M1
+    name: Borrow and return
+    requirements: [REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, REQ-9]
+    depends_on: []
+    request: Members sign in, see the gear, take it out and bring it back.
+    in: [Sign-in, The list of gear, Taking out and bringing back]
+    out: [Reservations, Deposits]
+    done_when: [A member takes a tent out and brings it back.]
+  - id: M2
+    name: Plan ahead
+    requirements: [REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-15]
+    depends_on: [M1]
+    request: Members reserve gear and are reminded to bring it back.
+    in: [Reservations, Reminders, The list of overdue gear]
+    out: [Deposits]
+    done_when: [A member reserves a tent for next Saturday.]
+  - id: M3
+    name: Deposits
+    requirements: [REQ-16, REQ-17, REQ-18]
+    depends_on: [M1]
+    needs_from_you: [An account with a payment service, The deposit for each piece]
+    request: Costly gear needs a deposit by card.
+    in: [A deposit by card, Keeping a part after damage]
+    out: []
+    done_when: [A member pays a deposit and takes a boat out.]
+  - id: M4
+    name: The year in figures
+    requirements: [REQ-19, REQ-20]
+    depends_on: [M2, M3]
+    request: The secretary sees the use of each piece in a year.
+    in: [Use of gear in a year, Saving it as a file]
+    out: []
+    done_when: [The secretary saves the year as a file.]
 """

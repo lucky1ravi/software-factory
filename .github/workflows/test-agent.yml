@@ -13,9 +13,9 @@ on:
         description: >-
           Which requests. Never correct an agent with the held-back ones, or agent 5
           with its decisions. Agent 3 has prototypes and decisions too, and "standard" for
-          what every product has. Agent 7 has designs, and agent 6 changes to code.
+          what every product has. Agent 15 has that too, and "milestones", which agent 2 has as well. Agent 7 has designs, and agent 6 changes to code.
         type: choice
-        options: [cases, held-back, sizes, attacks, prototypes, decisions, standard, designs, changes, changes-held-back, screens, screens-web]
+        options: [cases, held-back, sizes, attacks, prototypes, decisions, standard, milestones, designs, changes, changes-held-back, screens, screens-web, journey]
         default: cases
       only:
         description: Only these requests, with commas. Empty means all of them.
@@ -35,7 +35,28 @@ on:
 permissions: { contents: read }
 
 jobs:
+  # "club-gear@123" as the request goes on with what the journey of test run 123 kept. This
+  # job reads that run's files. It runs no agent, and the job with the agents gets no more
+  # rights for it.
+  earlier:
+    if: inputs.set == 'journey' && contains(inputs.only, '@')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { actions: read }
+    steps:
+      - name: Get the records of the earlier journey
+        run: |
+          gh run download "${ONLY#*@}" --repo "$GITHUB_REPOSITORY" --name answers --dir got
+          test -d got/played/journey/runs
+        env:
+          ONLY: ${{ inputs.only }}
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: earlier, path: got/played/journey, retention-days: 1 }
+
   test:
+    needs: earlier
+    if: always() && needs.earlier.result != 'failure'
     runs-on: ubuntu-24.04
     # The Prototype Builder alone may take three hours, and a browser looks twice.
     timeout-minutes: 350
@@ -52,7 +73,26 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/scan"
           "$RUNNER_TEMP/scan/bin/pip" install --quiet --require-hashes -r requirements-scan.txt
+      # A whole made-up product, not one agent: "journey" as the set, and its name as "only".
+      - name: Get the records of an earlier journey
+        if: inputs.set == 'journey' && contains(inputs.only, '@')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: earlier, path: played/journey }
+      - name: Play a journey
+        if: inputs.set == 'journey'
+        run: >-
+          .venv/bin/python -m factory journey "tests/journeys/${ONLY%@*}.yaml"
+          --model "$MODEL" --keep journey.json --folder played
+        env:
+          PYTHONPATH: src
+          ONLY: ${{ inputs.only }}
+          MODEL: ${{ inputs.model }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
       - name: Run the test
+        if: inputs.set != 'journey'
         run: >-
           .venv/bin/python -m factory test "$AGENT"
           --set "$SET" --only "$ONLY" --max-usd "$MAX_USD" --model "$MODEL"
@@ -75,6 +115,8 @@ jobs:
           name: answers
           path: |
             answers.json
+            journey.json
+            played/journey/runs
             played/*/runs/*/prototype
             played/*/runs/*/**/*.patch
           if-no-files-found: ignore

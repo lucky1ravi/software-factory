@@ -66,6 +66,19 @@ def test_each_document_is_read_against_the_others(tmp_path: Path) -> None:
     assert "A program has measured" in alone and "can't be relied on" not in alone
 
 
+def test_a_milestones_reader_knows_the_whole_product(tmp_path: Path) -> None:
+    write(tmp_path)
+    (tmp_path / "02-prd.md").write_text("### REQ-2: Share", encoding="utf-8")
+    reader = Reader([], [])
+    second_reader.read(reader, tmp_path, "a-model")
+    assert "built in milestones" not in reader.asked[0].text
+    (tmp_path / "product").mkdir()
+    (tmp_path / "product" / "02-prd.md").write_text("### REQ-1: Sign in")
+    second_reader.read(reader, tmp_path, "a-model")
+    text = reader.asked[-1].text
+    assert "built in milestones" in text and "### REQ-1: Sign in" in text
+
+
 def test_the_reader_looks_for_work_that_no_number_carries(tmp_path: Path) -> None:
     write(tmp_path)
     reader = Reader([])

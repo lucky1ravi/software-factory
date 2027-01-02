@@ -17,7 +17,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+import yaml
+
 from factory.errors import ConfigError
+from factory.milestones import waves
 from factory.notes import ADDED, UNDECIDED, Report, read_report, sort_notes
 from factory.standard import (
     IN_A_RUN,
@@ -188,6 +191,55 @@ class Basics:
 
 
 @dataclass(frozen=True)
+class Milestone:
+    """One piece of a product that is built in several, as a person reads it."""
+
+    id: str
+    name: str
+    # What a person can do when it is finished, what it has, and what it leaves out.
+    done_when: tuple[str, ...]
+    has: tuple[str, ...]
+    not_yet: tuple[str, ...]
+    # The milestones that it builds on.
+    needs: tuple[str, ...]
+    # How many of the requirements it builds.
+    requirements: int
+    # Milestones of one wave don't need each other. 0 if the order can't be worked out.
+    wave: int = 0
+    # What the person must give before it can be built.
+    needs_from_you: tuple[str, ...] = ()
+
+
+def milestones(listed: str) -> tuple[Milestone, ...]:
+    """The cut that a run's plan proposes. Nothing for one piece, or a broken list."""
+
+    def lines(value: object) -> tuple[str, ...]:
+        found = value if isinstance(value, list) else []
+        return tuple(text for one in found if (text := str(one).strip()))
+
+    try:
+        entries = yaml.safe_load(listed)["modules"]
+        found = tuple(
+            Milestone(
+                id=str(one["id"]),
+                name=str(one.get("name") or one["id"]),
+                done_when=lines(one.get("done_when")),
+                has=lines(one.get("in")),
+                not_yet=lines(one.get("out")),
+                needs=lines(one.get("depends_on")),
+                requirements=len(lines(one.get("requirements"))),
+                needs_from_you=lines(one.get("needs_from_you")),
+            )
+            for one in entries
+        )
+    except (yaml.YAMLError, KeyError, TypeError):
+        return ()
+    order = waves({one.id: one.needs for one in found})
+    found = tuple(replace(one, wave=order.get(one.id, 0)) for one in found)
+    return found if len(found) > 1 else ()
+
+
+@dataclass(frozen=True)
 class Review:
     """Everything to look at before one gate."""
 
@@ -197,6 +249,8 @@ class Review:
     themes: tuple[Theme, ...]
     # Only at the first gate of a product that settles the list.
     basics: Basics | None = None
+    # Only at the first gate of a product that is too large to build in one go.
+    milestones: tuple[Milestone, ...] = ()
 
 
 @dataclass(frozen=True)

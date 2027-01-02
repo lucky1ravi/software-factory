@@ -8,7 +8,7 @@ the same one, so that both always mean the same thing.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -26,6 +26,9 @@ STANDARD_FILE = "document-standard.yaml"
 ADDED = "05-additions.md"
 FOLDER = "documents"
 PRD = "02-prd.md"
+# In the run of one milestone, the requirements of the whole product. The documents
+# describe the whole product, and that run's own file has only what it builds.
+WHOLE = "product/02-prd.md"
 DESIGN, DATA, THREATS = "05-architecture.md", "05-data-model.md", "06-threat-model.md"
 CONTRACT = "05-contract.md"
 # Without these there is nothing to write about.
@@ -199,15 +202,16 @@ def read_design(folder: Path) -> Design:
     design, data = read(folder / DESIGN), read(folder / DATA)
     every_call = design + "\n" + read(folder / CONTRACT)
     table_part = documents.part(data, "Tables") or ""
-    users = documents.part(read(folder / PRD), "Users") or ""
+    prds = [read(folder / name) for name in (PRD, WHOLE)]
+    users = "\n".join(documents.part(prd, "Users") or "" for prd in prds)
     records = sorted(
         int(found[1])
         for path in (folder / "adr").glob("*.md")
         if (found := RECORD.fullmatch(path.name))
     )
     return Design(
-        [one.name for one in documents.requirements(read(folder / PRD))],
-        [name.strip(" *`") for name in USER.findall(users)],
+        _once(one.name for prd in prds for one in documents.requirements(prd)),
+        _once(name.strip(" *`") for name in USER.findall(users)),
         list(dict.fromkeys(_calls(every_call))),
         list(dict.fromkeys(TABLE.findall(table_part))),
         [str(number) for number in records],
@@ -217,6 +221,10 @@ def read_design(folder: Path) -> Design:
             if level != "Low"
         ],
     )
+
+
+def _once(names: Iterable[str]) -> list[str]:
+    return list(dict.fromkeys(names))
 
 
 def files() -> tuple[str, ...]:

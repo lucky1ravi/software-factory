@@ -11,6 +11,8 @@ HEADING = re.compile(r"^### (REQ-\d+): (\S.*)$", re.MULTILINE)
 CHECK = re.compile(r"^- (REQ-\d+)\.([a-z]): (.+)$", re.MULTILINE)
 # REQ-1.a in a title, or req_1_a in the name of a method.
 CHECK_NAME = re.compile(r"req[-_ ]?(\d+)[._]?([a-z])(?![a-z])", re.IGNORECASE)
+# In a milestone: a part of a requirement that a later milestone builds, and which one.
+NOT_YET = re.compile(r"^- Not yet: (.+?) \((M\d+)\)\.?[ \t]*$", re.MULTILINE)
 SUGGESTED = re.compile(r"^- Suggested: (.+)$", re.MULTILINE)
 # A point of the list of what every product has, and the line that names it.
 POINT = re.compile(r"\bS-\d+\b")
@@ -51,8 +53,20 @@ class Requirement:
 
     @property
     def checks(self) -> list[tuple[str, str, str]]:
-        """Its checks, as (requirement, letter, text)."""
-        return CHECK.findall(self.body)
+        """Its checks, as (requirement, letter, text).
+
+        One that waits for a later milestone isn't among them: nobody can prove it yet.
+        """
+        later = " ".join(what for what, _ in self.not_yet)
+        found = CHECK.findall(self.body)
+        return [
+            one for one in found if not re.search(rf"\b{one[0]}\.{one[1]}\b", later)
+        ]
+
+    @property
+    def not_yet(self) -> list[tuple[str, str]]:
+        """The parts of it that wait, as (what, the milestone that builds it)."""
+        return NOT_YET.findall(self.body)
 
     @property
     def sources(self) -> list[tuple[str, str]]:

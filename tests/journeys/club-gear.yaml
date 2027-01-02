@@ -1,0 +1,33 @@
+# A made-up product for `factory journey`: lending a club's gear. Its request is long enough
+# for more than 20 requirements, so the factory cuts it into milestones. The client's facts
+# are what the scripted client answers with.
+app: Club Gear
+milestone: M1
+request: |
+  # Gear lending for our club
+
+  Our sports club lends tents, boats and other gear to its 400 members. Today that is a paper
+  list and many phone calls. We want a web app for it.
+
+  - Members sign in, see what gear there is and what is free, take a piece out, and bring it
+    back. They see what they have out and when it is due.
+  - Members reserve a piece for a day ahead, and cancel a reservation. Each piece has a
+    calendar.
+  - A member gets an email the day before gear is due, and again when it is overdue. Our gear
+    keepers see a list of everything that is overdue.
+  - A member reports damage when bringing gear back. A gear keeper marks it as in repair, and
+    as repaired, or takes it out of use for good.
+  - Costly gear, such as a boat, needs a deposit by card before it is taken out. A gear keeper
+    keeps a part or all of it after damage, and gives the rest back.
+  - The secretary adds and removes members, and gives somebody the role of gear keeper.
+  - The secretary sees the use of each piece of gear in a year, and saves it as a file.
+client: |
+  - The club has about 400 members, 5 gear keepers who are volunteers, and one secretary.
+  - Only the secretary adds members. Nobody signs up alone.
+  - Only our club uses it. It is in English. People use it on phones and on computers.
+  - Gear is taken out for 14 days at most. A reservation is for one day, up to 60 days ahead.
+  - Emails only, no SMS. The reminder goes at 09:00 the day before gear is due.
+  - A deposit is between 50 and 300 euros, set for each piece. We have no payment provider
+    yet and take the one that you suggest.
+  - We bring no old data over. The paper list ends when this starts.
+  - For everything else, take what you suggest.
