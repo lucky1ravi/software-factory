@@ -465,6 +465,23 @@ they make the designs better.
 - **Writes:** `06-architecture-review.md`. It runs no commands, so it works with every AI provider
   that the factory has.
 
+### It starts from known reviewers
+
+As for the Code Reviewer (step 10), we don't start from an empty page. There are fewer good ones for
+designs (looked up on 2 January 2027):
+
+| Source | Licence | What we take |
+| --- | --- | --- |
+| Anthropic, `claude-plugins-official`: architecture-critic | Apache 2.0 | "Do we need this at all?" Follow one failure from start to end. "We'll see later" about moving data is a finding. Every tool has a version that is still supported |
+| GitHub, `awesome-copilot`: system architecture reviewer | MIT | First find out what kind of system it is and how large, and only then choose the questions |
+| Microsoft, Engineering Playbook: design reviews | CC BY 4.0 | What a team of people looks at together before building |
+
+Both agents run on our test designs as they are, and the better one becomes the start of our
+instructions. Ours has to find at least as many faults, with no more false alarms. We add what
+they lack: our sizes worked out from the requirements, your decisions, and a report that a program can
+check. Every High and Medium finding is checked a second time by a fresh session, and the rules for
+licences and new versions are those of step 10.
+
 ### What it goes through
 
 It first works out the numbers itself, from the requirements: people at the busiest moment, calls a
@@ -569,14 +586,16 @@ corrected first, so that they are really good.
 ### The order of work
 
 1. The test designs, with their faults and points.
-2. The agent with its instructions, permissions and the check of its report.
-3. The correction of open points that come twice, and the new rule for the Design Writer.
-4. The graded tests, until all three sets pass.
-5. Only then the routes, and the change for requests that are under way. A route that names an agent
+2. The two known reviewers on these designs, and a table for you of what each finds.
+3. The agent: instructions made from the better one, permissions, the second check of each finding, and
+   the check of its report.
+4. The correction of open points that come twice, and the new rule for the Design Writer.
+5. The graded tests, until all three sets pass.
+6. Only then the routes, and the change for requests that are under way. A route that names an agent
    which isn't there would stop every run.
-6. The app, Gate 2, the Word documents and the README.
+7. The app, Gate 2, the Word documents and the README.
 
-**Done when:** all three test sets pass, the round trip works, and one real request went through it
+**Done when:** all three test sets pass, it is at least as good as the known ones, the round trip works, and one real request went through it
 with a report that you find useful.
 
 # Step 9a. Ready-made parts that request 254 needs
@@ -722,6 +741,39 @@ writes `09-code-facts.md`:
 
 These are hints, not verdicts. The Code Reviewer looks at each one and says whether it matters.
 
+### It starts from known reviewers
+
+Your question of 2 January: why invent and train our own, when good ones exist? So we don't start
+from an empty page. These publish their instructions, and their licences allow others to use them
+(looked up on 2 January 2027):
+
+| Source | Licence | What we take |
+| --- | --- | --- |
+| Anthropic, `claude-plugins-official`: code-review, silent-failure-hunter, code-simplifier | Apache 2.0 | Each finding is checked a second time before it counts. Lost errors. Doubled and complicated code |
+| PR-Agent | MIT | Name the situation in which it goes wrong, and never claim more than that |
+| Superpowers, its code reviewer | MIT | List what was seen and set aside, with the reason |
+| Google, "What to look for in a code review" | CC BY 3.0 | The order of looking: design first, then what it does, then how complicated it is |
+| Microsoft, Engineering Playbook: lists for Java, Python, TypeScript | CC BY 4.0 | What goes wrong most in each language |
+
+**None can be used as it is.** Anthropic's code-review is told to leave the quality of the code out and
+to look only for sure bugs, which is our Verifier's work. PR-Agent sees only the changed lines, so it
+can't know what the app has already. None knows our approved design, or fills in a report that a program
+can check. So we take their questions and rules, and add those three things.
+
+- **Measured first, written second.** Each known reviewer runs on our tuning changes as it is. What
+  finds the most faults with the fewest false alarms becomes the start of our instructions.
+- **Claude Code's own `/code-review` and `/simplify` are the yardstick.** They run on the same changes.
+  They come without an open licence, so we compare with them and copy nothing. Ours has to find at
+  least as many of the faults, with no more false alarms. If not, it is improved first.
+- **Every finding is checked a second time,** by a fresh session that sees only the finding and the code.
+  What it can't confirm is dropped before the Builder gets it.
+- **Later too:** the comparison runs again when our instructions change, and when a new version of a
+  source comes out. A new version is never taken over by itself, only after the test.
+- **Fair use:** a file in the repository names each source, its version and its licence. Instructions
+  from outside are read by us before an agent gets them.
+
+The graded test stays, but it is for checking and not for training from nothing.
+
 ### What it looks for
 
 | Question | Example of a fault |
@@ -823,14 +875,17 @@ tests are green, so only a reader can find the faults.
 ### The order of work
 
 1. The test changes, with their faults and points.
-2. The program that looks first, with its own tests.
-3. The agent with its instructions, permissions and the check of its report.
-4. The Builder's answers to each point, in `09-answers.md`.
-5. The graded tests, until all three sets pass.
-6. Only then the routes, and the change for requests that are under way.
-7. The app, Gate 3 and the README.
+2. The known reviewers on these changes, and a table for you: who finds what, with how many false
+   alarms.
+3. The program that looks first, with its own tests.
+4. The agent: instructions made from the best of them, permissions, the second check of each finding,
+   and the check of its report.
+5. The Builder's answers to each point, in `09-answers.md`.
+6. The graded tests, until all three sets pass, and the comparison with the yardstick.
+7. Only then the routes, and the change for requests that are under way.
+8. The app, Gate 3 and the README.
 
-**Done when:** all three test sets pass, the round trip works, and one real request was built with it
+**Done when:** all three test sets pass, it is at least as good as the yardstick, the round trip works, and one real request was built with it
 without a good change being held up.
 
 ## What you decide before the two reviewers are built
