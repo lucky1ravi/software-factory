@@ -43,7 +43,7 @@ runs. The last column names the steps of this plan that build or improve it.
 | 17 | Design Reviewer | Judges the prototype like a demanding client | Working | 2, 11 |
 | 18 | Architecture Reviewer | Judges the design: what breaks first at full size, what can't be undone, what isn't needed | **Not built** | 8 |
 | 19 | Code Reviewer | Reads each change for code that is hard to live with | **Not built** | 10 |
-| 20 | Design Writer | Writes the four design documents for the client | Working | 13a |
+| 20 | Design Writer | Writes the four design documents for the client | Working | 8, 13a, 13b |
 
 # The steps
 
@@ -63,7 +63,7 @@ runs. The last column names the steps of this plan that build or improve it.
 | 11 | The finished product as a whole | 6, 10, 17 | Not started | With request 254 as the first real case |
 | 12 | The first real release | 11 | Not started | The factory has never released a product |
 | 13a | The four design documents | new 20, a program | **Done**, merged on 1 January: an agent writes them to a standard, a second reader checks them, and every drawing says what to see in it | A client reads them before building starts. It touches nothing that step 3 changes, so it ran beside it |
-| 13b | The other documents, and all of them kept true | 12, a program | Not started | When there is something real to describe |
+| 13b | The other documents, and all of them kept true | 12, 20, a program | Begun: what you answer or decide reaches the design documents (merged on 2 January). The rest is not started | When there is something real to describe |
 | 14 | After the release | 12, 13, 14 | Not started | When there is something real to run |
 | 15 | The factory itself, and what is left | 16, the app | Not started | Moves up before the team or a client uses the factory |
 
@@ -418,6 +418,11 @@ Agents: 5, 6, new 18. State: not started.
 The full documents for the client are written by the Design Writer (step 13a). What is decided here
 makes them better, because it then stands in the design and not only in the additions.
 
+**Done when,** for these headings: on the two requests that the Design Writer is tested with, the
+Architect designs anew and the documents are written again. The Architecture Reviewer finds fewer
+faults than in the designs of today, and the documents add at most half as many things as today
+(33 and 39 for one feature, as the backlog says), none of them a new part or service.
+
 ## Security Reviewer (6)
 
 - No limit of 10 threats. The serious ones first, the rest folded away.
@@ -455,6 +460,12 @@ they make the designs better.
   design. When security sends the design back, both look at it again.
 - It has 3 rounds, so the design goes back at most twice. What is still open then goes to Gate 2,
   where you decide. The run doesn't stop for it.
+- **From the second round on** it looks only at its earlier points and at what the Architect
+  changed. A new point about something that didn't change counts only if it is High. Every new
+  reading finds something new: the fourth reading of the design documents still found 10 and 21
+  places. Without this rule a design would never come to rest.
+- **Three returns in all.** With the one of the Security Reviewer, a design goes back to the
+  Architect at most three times. How long that takes is measured (see "How it is tested").
 
 ### What it reads and writes
 
@@ -472,7 +483,7 @@ designs (looked up on 2 January 2027):
 
 | Source | Licence | What we take |
 | --- | --- | --- |
-| Anthropic, `claude-plugins-official`: architecture-critic | Apache 2.0 | "Do we need this at all?" Follow one failure from start to end. "We'll see later" about moving data is a finding. Every tool has a version that is still supported |
+| Anthropic, `claude-plugins-official`: architecture-critic, from its plugin for renewing old systems | Apache 2.0 | "Do we need this at all?" Follow one failure from start to end. "We'll see later" about moving data is a finding. Every tool has a version that is still supported |
 | GitHub, `awesome-copilot`: system architecture reviewer | MIT | First find out what kind of system it is and how large, and only then choose the questions |
 | Microsoft, Engineering Playbook: design reviews | CC BY 4.0 | What a team of people looks at together before building |
 
@@ -485,8 +496,11 @@ licences and new versions are those of step 10.
 ### What it goes through
 
 It first works out the numbers itself, from the requirements: people at the busiest moment, calls a
-second, rows in each table after one and three years. Then it asks for each part, each call, each
-table and each provider:
+second, rows in each table after one and three years. It lays them beside the Architect's own
+numbers, and a difference of more than double is a finding. Once the design has these numbers (the
+Architect's new headings), the Design Writer takes them from there and no longer works them out a
+third time, so the three never disagree. Then it asks for each part, each call, each table and each
+provider:
 
 | Question | Example of a fault |
 | --- | --- |
@@ -518,8 +532,11 @@ result.
 
 ### A program checks its report
 
-- Every part, call, table and provider of the design has a row, with its findings or "None" and a
-  reason.
+- Every part and provider of the design has a row, with its findings or "None" and a reason.
+- Every table has its number of rows after one and three years, and every call its number a second
+  at the busiest moment. That says more than a row "None" for each of 40 calls.
+- For this the design lists its providers in a short table. A program reads the calls and tables
+  of a design today. Reading its parts and its providers is new.
 - Every High and Medium finding has all its lines, and a number in its calculation.
 - The form and the report name the same findings, and the verdict fits them.
 
@@ -538,9 +555,17 @@ If security needs a part that looks like too much, **security wins.** A rule tha
 finding. If it is dangerous at the target size, it is named as Low, and you see it at Gate 2.
 
 The Design Writer works after both reviewers, so nobody judges what its documents add to the design.
-Those are small things, such as an index or an alarm, and the Verifier checks that each is built. A
-new part or service is no small thing: the Design Writer may not add one, and reports it as a fault
-of the design, which you see at Gate 2.
+These should be small things, such as an index or an alarm, and the Verifier checks that each is
+built. In the runs with the real Claude they were 33 and 39 for one feature, and nobody has checked
+that every one of them is small. So a program holds this, and not only an instruction:
+
+- Each addition names its kind: an index, an alarm, a job, a limit, a setting, a test, or work for a
+  person.
+- A new part or service is no addition. A program sends back an addition of another kind, and one
+  that stands in a part that the design doesn't have. The Design Writer then reports it as a fault
+  of the design, which you see at Gate 2.
+- With the Architect's new headings most of these things stand in the design itself, where both
+  reviewers judge them. So the number of additions is measured: see "Done when" of the Architect.
 
 ### What you see
 
@@ -578,25 +603,38 @@ corrected first, so that they are really good.
 - **The six faults:** a list read whole into memory, a message sent twice, a change of data that stops
   the old version, a provider without a plan for failure, a missing index, a part too many.
 - **False alarms:** at most one in each design, as for the Security Reviewer.
+- **A steady verdict:** each good design is judged three times, and passes three times. The Design
+  Reviewer once judged one and the same prototype "pass, pass, fix, fix". A reviewer whose verdict
+  flips sends good work back for nothing.
+- **Faults that really happened:** a set of its own, beside the planted ones. It is collected
+  first, from the designs of the finished requests and from what the Design Writer reported as
+  faults of the design in its two tests. Each is confirmed against the design, and the reviewer has
+  to find two in three of them without being told.
+- **The other kinds of question:** the held-back designs have the faults that the six leave out: a
+  large customer company that slows the others, an expensive choice that was compared with nothing,
+  and a job that fails without an alarm.
 - **The round trip:** the real Architect corrects two of the designs. The fault must be gone, and
   nothing new may have come in.
+- **Time:** how many minutes it adds to a design without faults, and to one that goes back once.
+  You see both figures before the routes change.
 - **On real work:** it reads the designs of the requests that are finished. You see what it says,
   and judge whether it is right.
 
 ### The order of work
 
-1. The test designs, with their faults and points.
+1. The test designs, with their faults and points, and the set of faults that really happened.
 2. The two known reviewers on these designs, and a table for you of what each finds.
 3. The agent: instructions made from the better one, permissions, the second check of each finding, and
    the check of its report.
 4. The correction of open points that come twice, and the new rule for the Design Writer.
-5. The graded tests, until all three sets pass.
+5. The graded tests, until all sets pass with a steady verdict, and the measurement of time.
 6. Only then the routes, and the change for requests that are under way. A route that names an agent
    which isn't there would stop every run.
 7. The app, Gate 2, the Word documents and the README.
 
-**Done when:** all three test sets pass, it is at least as good as the known ones, the round trip works, and one real request went through it
-with a report that you find useful.
+**Done when:** all test sets pass with a steady verdict, it is at least as good as the known ones, the
+round trip works, you have seen how many minutes it adds, and one real request went through it with
+a report that you find useful.
 
 # Step 9a. Ready-made parts that request 254 needs
 
@@ -714,6 +752,11 @@ Security Reviewer, Gate 3.
   breaks something can't pass.
 - It has 3 rounds, so a change goes back at most twice. What is open then stands at Gate 3, where
   you decide. The run doesn't stop for it.
+- **Four returns in all.** Today the Verifier and the Security Reviewer may each send a change back
+  twice. With a third reviewer that would be six times, and all tests run again each time. So a
+  change goes back to the Builder at most four times in all, whoever sends it. After that the Code
+  Reviewer's open points stand at Gate 3, and the other two stop and ask you, as they do today when
+  their rounds are used.
 
 ### What it reads and writes
 
@@ -723,15 +766,18 @@ Security Reviewer, Gate 3.
 - **Doesn't read** the Builder's own account of its work, as with the Verifier, so that it judges the
   code and not the explanation.
 - **From the second round on** it also gets its earlier report, and the Builder's answer to each
-  point in `09-answers.md`. A good reason closes a point. It may not repeat a point without saying
-  why the reason isn't good.
+  point in `09-review-answers.md`. A good reason closes a point. It may not repeat a point without
+  saying why the reason isn't good. It looks only at its earlier points and at what the correction
+  changed: a new point about code that wasn't touched counts only if it is High.
 - **Writes:** `10-code-review.md`. It runs no commands, so it works with every AI provider that the
   factory has.
 
 ### A program looks first
 
 Some things a program sees better than a reader. It runs on the clean machine with the tests, and
-writes `09-code-facts.md`:
+writes `09-code-facts.md`. It is built on the code scanner that runs there already for security
+(`.factory/scan-rules.yaml`), with new rules for these hints, and a small program of our own for
+what a rule can't see, such as doubled blocks:
 
 - blocks of code that are in the app twice, if the change brought one of them
 - a call to the database or to another system inside a loop
@@ -740,6 +786,8 @@ writes `09-code-facts.md`:
 - functions that are far longer than the others in this app
 
 These are hints, not verdicts. The Code Reviewer looks at each one and says whether it matters.
+**Each kind of hint has to earn its place:** if fewer than half of its hints on the tuning changes
+are real, that kind is taken out. Otherwise the reviewer spends its attention on answering noise.
 
 ### It starts from known reviewers
 
@@ -765,10 +813,15 @@ can check. So we take their questions and rules, and add those three things.
 - **Claude Code's own `/code-review` and `/simplify` are the yardstick.** They run on the same changes.
   They come without an open licence, so we compare with them and copy nothing. Ours has to find at
   least as many of the faults, with no more false alarms. If not, it is improved first.
+- **Tried first:** nobody knows yet whether they can run on the test machine without a person. That
+  is tried before anything is built on it. If they can't, they run on this computer by hand, at one
+  level of effort that is written down, so that the comparison can be repeated.
 - **Every finding is checked a second time,** by a fresh session that sees only the finding and the code.
   What it can't confirm is dropped before the Builder gets it.
-- **Later too:** the comparison runs again when our instructions change, and when a new version of a
-  source comes out. A new version is never taken over by itself, only after the test.
+- **Later too:** the held-back set runs whenever our instructions change. The comparison with the
+  known reviewers and the yardstick is made at the start, and again only for a large change of ours
+  or for a new version of a source that we want. A new version is never taken over by itself, only
+  after the test.
 - **Fair use:** a file in the repository names each source, its version and its licence. Instructions
   from outside are read by us before an agent gets them.
 
@@ -832,8 +885,11 @@ reads something untrue, and is the Code Reviewer's in all other cases.
 - **Gate 3:** one sentence when all is well. Otherwise the open points in everyday words: what will
   be harder or slower, and whether it can wait.
 - **The app:** a new column "Code" in the progress of the tasks, between "Check" and "Security".
-- **It learns:** a point that comes back again and again becomes a lesson for the Builder, as with
-  the other reviewers. When you refuse something at Gate 3 that it let pass, it becomes a test.
+- **It learns:** a point that comes back again and again becomes a lesson for the Builder. Today
+  every return of a reviewer proposes a lesson that waits for your yes. With a reviewer in every
+  task that would fill the Lessons page, so a point of the Code Reviewer is proposed only when the
+  same kind came back in a second task. When you refuse something at Gate 3 that it let pass, it
+  becomes a test.
 
 ### Existing requests and special cases
 
@@ -866,35 +922,47 @@ tests are green, so only a reader can find the faults.
   copy of something the app has, a rule in the wrong place, a forgotten error, a failure without a
   log, a lock held during a call to another system, a package too many, a fixed value that belongs in
   the settings, old code left beside the new, one function that does four things.
-- **In three languages:** Java, Python and TypeScript, because the apps use them.
+- **In three languages:** Java, Python and TypeScript, because the apps use them. The changes that
+  exist are all of smart-queue, which has Java and Python. The TypeScript ones need a second app as
+  their base, such as Room Booking.
+- **A steady verdict:** each clean change is judged three times, and passes three times.
 - **The round trip:** the real Builder corrects three of the changes. The fault is gone, all tests are
   still green, and the change didn't grow into a rebuild.
-- **On real work:** it reads the last 10 changes that were merged into the apps. You see what it says,
-  and judge whether it is right.
+- **Time:** how many minutes it adds to a clean change, and to one that goes back once. You see
+  both figures before the routes change.
+- **Faults that really slipped through:** it reads the last 10 changes that were merged into the
+  apps. They passed every review of their time. Each High and Medium that it reports is checked
+  against the code, by the second session and then by me. What holds becomes a case of the tuning
+  set, and you get the list in everyday words, with what each one would have cost.
 
 ### The order of work
 
 1. The test changes, with their faults and points.
-2. The known reviewers on these changes, and a table for you: who finds what, with how many false
-   alarms.
+2. The trial whether Claude Code's own review runs on the test machine. Then the known reviewers on
+   these changes, and a table for you: who finds what, with how many false alarms.
 3. The program that looks first, with its own tests.
 4. The agent: instructions made from the best of them, permissions, the second check of each finding,
    and the check of its report.
-5. The Builder's answers to each point, in `09-answers.md`.
-6. The graded tests, until all three sets pass, and the comparison with the yardstick.
+5. The Builder's answers to each point, in `09-review-answers.md`.
+6. The graded tests, until all three sets pass with a steady verdict, the comparison with the
+   yardstick, and the measurement of time.
 7. Only then the routes, and the change for requests that are under way.
 8. The app, Gate 3 and the README.
 
-**Done when:** all three test sets pass, it is at least as good as the yardstick, the round trip works, and one real request was built with it
-without a good change being held up.
+**Done when:** all three test sets pass with a steady verdict, it is at least as good as the
+yardstick, the round trip works, you have seen how many minutes it adds to a task, and one real
+request was built with it without a good change being held up.
 
 ## What you decide before the two reviewers are built
 
 | Question | Suggestion |
 | --- | --- |
-| Which model do they use? | The strongest one, Opus, for both. The Architect and the Builder use it today as well. Each reviewer starts fresh and never sees how the maker thought, so it still judges for itself. The graded tests show whether another model finds more |
+| Which model do they use? | Measured, not assumed. The Architect and the Builder run on Opus 5.6 today. Fable 5.2 is stronger, costs about twice as much and probably uses more of the Claude plan's limit. A reviewer that is stronger than the maker finds more of what the maker can't see, and it reads much and writes little. So each tuning set runs once with both, and you get the faults found, the false alarms, the minutes and the cost side by side. Each reviewer starts fresh and never sees how the maker thought, whichever model it has |
 | What if points are still open after the last round? | They go to the gate, and the run doesn't stop |
 | Does the Code Reviewer also read small fixes? | Yes. Most changes to an app that runs are small ones, and that is how code gets worse over the years |
+| How often may a change go back to the Builder in all? | Four times, whoever sends it. With three reviewers it could be six |
+| May a task with a point that a reviewer left open be merged without you? | No. Only a task that passed everything is merged by itself (see Gate 3) |
+| Shall tests count the calls to the database, with 1 row and with 50? | An option, not in this plan. It would prove a slow query instead of reading for it. It needs a helper in each starter kit, so it would be a piece of work of its own |
 
 ## Judged on the running app: Verifier (10), Security Reviewer (6)
 
@@ -1012,6 +1080,8 @@ that step 8 was to bring is therefore done here. Step 8 still makes the design i
   written again.
 - **In the app:** the request's page gives the four files together or one at a time, and shows each
   document with its drawings as pictures.
+- **Still to come, with step 8:** each addition names its kind, and a new part or service is no
+  addition. A program holds that (see "Who looks at what" in step 8).
 - **Done when:** you put the four next to a set that you consider good, and accept them.
 
 **Your two notes of 1 January, and what is true today**
@@ -1031,7 +1101,8 @@ that step 8 was to bring is therefore done here. Step 8 still makes the design i
 
 # Step 13b. The other documents, and all of them kept true
 
-Agents: 12, a program. State: not started.
+Agents: 12, 20, a program. State: begun. The first point under "stay true" is merged (pull request
+265).
 
 | Document | For | What it holds |
 | --- | --- | --- |
@@ -1132,7 +1203,8 @@ reason.
 
 Today you approve every task, 9 to 11 in each of the larger runs so far. That is too much to do
 well. Once steps 7 and 10 work, a task that passed everything and touches no sign-in, payment or
-personal data is merged by itself, and you see it in the daily report. You decide on the risky
+personal data is merged by itself, and you see it in the daily report. A task with a point that a
+reviewer left open has not passed everything, so it always comes to you. You decide on the risky
 ones, and on the finished milestone, with pictures of before and after.
 
 ## Gate 4
