@@ -1093,6 +1093,10 @@ class Engine:
             run_apps=tuple(state.apps),
             walked=looked.walked if looked else (),
             failed_before=bool(state.tries_here("failed")),
+            passed_before=any(
+                (old.agent, old.outcome) == (spec.name, "passed")
+                for old in state.attempts
+            ),
             earlier=run_folder,
         )
         if not given.code or not spec.code or spec.code.changes not in READS:

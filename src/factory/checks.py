@@ -94,6 +94,8 @@ class CheckInput:
     walked: tuple[str, ...] = ()
     # Whether this agent had a hand-over sent back at this step already.
     failed_before: bool = False
+    # Whether this agent's work has passed in this run, so a gate has shown it.
+    passed_before: bool = False
     # The run's files as they were before this step, if the run has a folder.
     earlier: Path | None = None
 

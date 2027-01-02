@@ -175,9 +175,9 @@
       holds: >-
         What a person still has to decide, with your suggestion, so that work can go on
         meanwhile. Each is put to the person who approves the design. "State" says "Open", or
-        "Decided on" with the day, "by" with the role that decides, and what was decided. A
-        decided row stays, and no other decision ever gets its number. If there never was a
-        decision, say so in a sentence.
+        "Decided on" with the day, "in the answer to our question:", and what was decided. It
+        names nobody, because only the answer is known. A decided row stays, and no other
+        decision ever gets its number. If there never was a decision, say so in a sentence.
       tables:
         - { columns: No | Decision | Why it matters | Suggestion | Who decides | Needed by | State }
       skip: true

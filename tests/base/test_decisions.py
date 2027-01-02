@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -251,6 +252,15 @@ def test_a_chapter_that_was_thin_before_the_answer_does_not_go_back_again(
     assert {one.kind for one in checks.check(given)} == {"fix"}
 
 
+def test_the_documents_do_not_claim_who_decided(folder: Path) -> None:
+    claim = "Decided on 1 March 2027 by the person who knows the law: as suggested"
+    for name in (SOLUTION, SECURITY):
+        _change(folder, name, DECIDED, claim)
+    (found,) = _check(folder)
+    assert found.kind == "fix"
+    assert f'"{claim}" names who decided it, and nobody told you that' in found.text
+
+
 def test_two_documents_cannot_differ_about_a_decision(folder: Path) -> None:
     _open(folder, SECURITY)
     (back,) = _check(folder)
@@ -464,10 +474,20 @@ def test_the_gate_names_the_chapters_that_changed(folder: Path, tmp_path: Path) 
     checks = load_checks(load_factory(HOME), WRITER)
     assert checks is not None
     answer = {"status": "done", "summary": "Written."}
-    (note,) = checks.check(CheckInput(answer, folder, (), False, earlier=earlier))
+    given = CheckInput(answer, folder, (), False, earlier=earlier, passed_before=True)
+    (note,) = checks.check(given)
     assert note.kind == "note"
     assert note.text.startswith('Changed in the design documents: Solution design: "')
     assert "Data protection" not in note.text
+    # Before a gate has shown them, nobody knows the version from before.
+    assert checks.check(replace(given, passed_before=False)) == []
+    # A change that goes through the whole document is counted, not listed.
+    text = (folder / SOLUTION).read_text(encoding="utf-8")
+    everywhere = text.replace("This chapter says", "Now this chapter says")
+    _write(folder, SOLUTION, everywhere)
+    (note,) = checks.check(given)
+    assert note.text.count('"') == 2 * 4
+    assert note.text.endswith("more chapters.")
     # The first time there is nothing to compare with.
     first = CheckInput(answer, folder, (), False, earlier=tmp_path / "none")
     assert not [one for one in checks.check(first) if "Changed" in one.text]

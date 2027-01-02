@@ -24,7 +24,7 @@ DRAWINGS = {
 }
 NOTHING_ADDED = "# Added by the design documents\n\nNone\n"
 # No decision of the example is open, so that nobody has to be asked.
-DECIDED = "Decided on 1 March 2027 by the owner: as suggested"
+DECIDED = "Decided on 1 March 2027, in the answer to our question: as suggested"
 
 
 def full_set(design: Design) -> dict[str, str]:

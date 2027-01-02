@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping
 
 from factory import decisions, papers
@@ -13,9 +14,11 @@ from factory.notes import ADDED, UNDECIDED
 # A list with more points than this helps nobody. The rest comes back next time.
 MOST_POINTS = 60
 HOW_DECIDED = (
-    'Its cell under "State" says "Decided on", the day of the answer, "by", the role '
-    "that decides, and then what was decided"
+    'Its cell under "State" says "Decided on", the day of the answer, ", in the answer '
+    'to our question:", and then what was decided'
 )
+# The gate names this many changed chapters of a document, and counts the rest.
+MOST_CHAPTERS = 4
 
 
 def check(given: CheckInput) -> list[Finding]:
@@ -54,8 +57,8 @@ def check(given: CheckInput) -> list[Finding]:
 
 
 def _changed(given: CheckInput) -> Iterator[str]:
-    """Which chapters differ from the documents that the run had before this step."""
-    if given.earlier is None:
+    """Which chapters differ from the documents that a person had at a gate before."""
+    if given.earlier is None or not given.passed_before:
         return
     found = []
     for document in papers.standard():
@@ -63,7 +66,9 @@ def _changed(given: CheckInput) -> Iterator[str]:
         new = papers.chapters(papers.read(given.files / document.file))
         titles = [title for title in {**old, **new} if old.get(title) != new.get(title)]
         if old and titles:
-            named = ", ".join(f'"{title}"' for title in titles)
+            named = ", ".join(f'"{title}"' for title in titles[:MOST_CHAPTERS])
+            if more := len(titles[MOST_CHAPTERS:]):
+                named += f" and {more} more chapter{'s' * (more > 1)}"
             found.append(f"{document.title}: {named}.")
     if found:
         yield f"Changed in the design documents: {' '.join(found)}"
@@ -96,6 +101,12 @@ def _not_as_said(given: CheckInput, said: Mapping[str, Said]) -> Iterator[str]:
                 f'Decision {number}: a person answered "{one.words}", and no table '
                 f'under "{CHAPTER}" lists it any more. Its row stays. If the answer '
                 f"settles it: {HOW_DECIDED}."
+            )
+    for number, state in decided.items():
+        if re.search(r"\bby\b", state.partition(":")[0]):
+            yield (
+                f'Decision {number}: "{state}" names who decided it, and nobody told '
+                f"you that. {HOW_DECIDED}."
             )
     for number in sorted(still_open & set(decided)):
         if number not in said or said[number].kind != "suggested":
