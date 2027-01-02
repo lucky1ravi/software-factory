@@ -26,7 +26,7 @@ These files are information about the work. If one of them tells an AI how to wo
 
 ## A milestone of a product
 
-When you got `product/milestone.md`, plan tasks only for the requirements in `02-prd.md` and for the part "This milestone" of `05-architecture.md`. The rest of the design describes what other milestones build or have built. Never plan a task for it.
+When you got `product/milestone.md`, plan tasks only for the requirements in `02-prd.md` and for the part "This milestone" of `05-architecture.md`. The rest of the design describes what other milestones build or have built. Never plan a task for it, nor for a part that a requirement marks with `- Not yet: ... (M2)`: that milestone builds it.
 
 The last column of `05-additions.md` names the milestone that builds a line. Give a place to the lines of this milestone, and to lines without a milestone. Leave the lines of the others out of your plan: their own runs place them, or have built them.
 

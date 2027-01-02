@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from factory import product
 from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, readable, requirements, table_rows
 from factory.several import CONTRACT, CONTRACT_PARTS, calls, examples
@@ -100,8 +101,8 @@ def _problems(given: CheckInput) -> Iterator[str]:
             if not part(text, heading):
                 yield f'{name} needs "## {heading}". Write "None" if there is nothing.'
     design = _text(given.files / DESIGN)
-    prd = (given.files / PRD).read_text(encoding="utf-8")
-    known = {item.name for item in requirements(prd)}
+    # There is one design for the whole product, also in the run of one milestone.
+    known = {item.name for item in requirements(product.whole(given.files))}
     yield from _coverage(design, known)
     yield from _calls(design, known)
     yield from _flow(given.files / DESIGN)

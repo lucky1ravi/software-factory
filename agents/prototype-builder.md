@@ -111,7 +111,7 @@ Write `04-prototype-notes.md`, on one page at most:
 When you got `product/milestone.md`, `prototype/` already holds the prototype of the whole product, which a person approved. It is one prototype for all milestones, and you go on with it.
 
 - If the requirements in `02-prd.md` have nothing under "Changed for the product" that a person would see on a screen, change nothing. Write in `04-prototype-notes.md` under "Changes" that this milestone added nothing, and hand over.
-- Otherwise add only what is new: the new screen, field, state or step. Leave every other screen exactly as it is, also where you would have built it in another way. Take nothing out.
+- Otherwise add only what is new: the new screen, field, state or step. Leave every other screen exactly as it is, also where you would have built it in another way. Take nothing out, and keep the requirement numbers of every screen: those of other milestones are in `product/02-prd.md`. A part that `02-prd.md` marks with `- Not yet:` stays on its screen, because the prototype shows the finished product.
 - Under "Changes" in `04-prototype-notes.md`, list each screen that you added or changed with its id and what is different. The person looks only at those.
 - `product/to-join.md`, if there, names files that two milestones changed at the same time. For each file of `prototype/` in it, the product has one milestone's version, and the other one's is beside it under the name that the list gives. Put what the other version adds into the product's file, so that the one prototype shows both, and list it under "Changes". Don't change the file beside it.
 

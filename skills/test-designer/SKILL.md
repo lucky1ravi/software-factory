@@ -31,7 +31,7 @@ Your commands run in a closed box: no internet, and they can write only in this 
 
 ## A milestone of a product
 
-When you got `product/milestone.md`, write tests for the requirements in `02-prd.md`, which are this milestone's. `product/02-prd.md` has the whole product: use it to see what the earlier milestones built and what their tests already show, and write no test for a requirement of a milestone that isn't built yet. `documents/` describes the whole product too, as it will be after its last milestone.
+When you got `product/milestone.md`, write tests for the requirements in `02-prd.md`, which are this milestone's. `product/02-prd.md` has the whole product: use it to see what the earlier milestones built and what their tests already show, and write no test for a requirement of a milestone that isn't built yet. `documents/` describes the whole product too, as it will be after its last milestone. A line `- Not yet: ... (M2)` under a requirement names a part or a check that a later milestone builds: it gets no test now.
 
 ## How to work
 

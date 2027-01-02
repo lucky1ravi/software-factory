@@ -47,6 +47,8 @@ GOES_ON = (
     "documents/pictures/*.png",
 )
 DECISIONS = design_set.DECISIONS
+# What finished milestones left to later ones, kept with the product's documents.
+LEFT = "left.yaml"
 # What the documents ask a person to decide, as it was when the run got them.
 ASKED = f"{GIVEN}/decisions.yaml"
 ADDITIONS = "05-additions.md"
@@ -55,6 +57,7 @@ BEFORE = f"{GIVEN}/before/{ADDITIONS}"
 # A milestone's requirements document says here what it changed for the product.
 CHANGED = "Changed for the product"
 LISTED = "Requirements of this milestone"
+OTHERS = "The other milestones, which this run doesn't build"
 _BLOCK = re.compile(r"^### (REQ-\d+): .*?(?=^### REQ-\d+: |^## |\Z)", re.M | re.S)
 _ASKED = re.compile(r"^- (REQ-\d+)\b", re.MULTILINE)
 
@@ -156,6 +159,7 @@ def give_back(records: Records, app: str, number: str, folder: Path) -> list[str
         if new != old:
             (kept / PRD).write_text(new, encoding="utf-8")
             said.append(f"the requirements of {app} now have what {number} changed")
+        said += _leave(kept / LEFT, number, own.read_text("utf-8"))
     taken = _taken(folder)
     joined_now = _joined(kept, folder)
     if joined_now:
@@ -188,6 +192,27 @@ def give_back(records: Records, app: str, number: str, folder: Path) -> list[str
         waiting.write_text(text + "\n" + "\n".join(both) + "\n", encoding="utf-8")
         said.append(f"{len(both)} files were changed by two milestones, see {TO_JOIN}")
     return said
+
+
+def _leave(path: Path, mine: str, prd: str) -> list[str]:
+    """Hand on what this milestone could not build yet to the one that will."""
+    left = [
+        {"to": later, "from": mine, "what": f"{one.name}: {what}"}
+        for one in documents.requirements(prd)
+        for what, later in one.not_yet
+    ]
+    if not left:
+        return []
+    before = yaml.safe_load(path.read_text("utf-8")) if path.is_file() else []
+    path.write_text(
+        yaml.safe_dump(
+            [*before, *(one for one in left if one not in before)],
+            sort_keys=False,
+            allow_unicode=True,
+        ),
+        encoding="utf-8",
+    )
+    return [f"{mine} left {len(left)} things to later milestones"]
 
 
 _BESIDE = re.compile(r"^- `([^`]+)`: as \S+ left it, it is `([^`]+)`\.$", re.MULTILINE)
@@ -225,9 +250,13 @@ def joined(whole: str, part: str) -> str:
     """The product's requirements with a milestone's requirements put in.
 
     A requirement with a known number takes the place of the old one. A new one
-    comes after the last.
+    comes after the last. What the milestone leaves to a later one is no matter of the
+    product: there it is asked for as before.
     """
-    mine = {found[1]: found[0].rstrip() + "\n\n" for found in _BLOCK.finditer(part)}
+    mine = {
+        found[1]: documents.NOT_YET.sub("", found[0]).rstrip() + "\n\n"
+        for found in _BLOCK.finditer(part)
+    }
     if not mine:
         return whole
     last = 0
@@ -243,6 +272,16 @@ def joined(whole: str, part: str) -> str:
     return text
 
 
+def whole(folder: Path) -> str:
+    """The requirements of the whole product, as this run knows them.
+
+    The prototype and the design show the whole product, so they are compared with
+    this. In a run that is no milestone, it is the run's own document.
+    """
+    own, given = papers.read(folder / PRD), papers.read(folder / GIVEN / PRD)
+    return joined(given, own) if given and number(folder) else own
+
+
 def asked(folder: Path) -> list[str]:
     """The requirements that this milestone's run writes. Empty if it isn't one."""
     about = folder / MILESTONE
@@ -250,6 +289,12 @@ def asked(folder: Path) -> list[str]:
         return []
     text = about.read_text("utf-8").split(f"## {LISTED}", 1)[-1].split("\n## ", 1)[0]
     return _ASKED.findall(text)
+
+
+def others(folder: Path) -> list[str]:
+    """The milestones that this run doesn't build."""
+    about = papers.read(folder / MILESTONE).split(f"## {OTHERS}", 1)
+    return re.findall(r"^- (M\d+):", about[1], re.MULTILINE) if len(about) > 1 else []
 
 
 def _about(records: Records, app: str, number: str, whole: str) -> str:
@@ -285,6 +330,12 @@ def _about(records: Records, app: str, number: str, whole: str) -> str:
         lines.append("Nothing. It is the first.")
     if done := mine.get("done_when"):
         lines += ["", "## Done when", "", *(f"- {one}" for one in done)]
+    path = store(records, app) / LEFT
+    left = yaml.safe_load(path.read_text("utf-8")) if path.is_file() else []
+    if waits := [
+        f"- {one['what']} (from {one['from']})" for one in left if one["to"] == number
+    ]:
+        lines += ["", "## Left to this milestone by the ones before", "", *waits]
     others = [
         f"- {name}: {one.get('name', '')} "
         f"({', '.join(str(r) for r in one.get('requirements') or [])})"
@@ -292,7 +343,7 @@ def _about(records: Records, app: str, number: str, whole: str) -> str:
         if name != number
     ]
     if others:
-        lines += ["", "## The other milestones, which this run doesn't build", ""]
+        lines += ["", f"## {OTHERS}", ""]
         lines += others
     return "\n".join(lines) + "\n"
 

@@ -6,7 +6,11 @@ from pathlib import Path
 
 import yaml
 
-from factory import additions, design_set, milestones, papers, product
+from conftest import REPO
+
+from factory import additions, design_set, documents, milestones, papers, product
+from factory.checks import CheckInput, load_checks
+from factory.config import load_factory
 from factory.records import Records
 from factory.routes import RouteStep
 from factory.state import Approval, Attempt, RunState
@@ -338,3 +342,103 @@ def test_versions_go_on_from_milestone_to_milestone(tmp_path: Path) -> None:
     product.ended(records, three, second)
     five, again = a_milestone(records, "0005-m5", "M5")
     assert len(table(five, again)) == 4
+
+
+# What a milestone's agents may not do to the product's documents.
+
+
+def requirements_of(folder: Path, requirement: str, changed: str = "Nothing.") -> None:
+    """A milestone's requirements document that is good apart from this."""
+    (folder / "02-prd.md").write_text(
+        "# Sharing\n\n## Requirements\n\n"
+        f"{requirement}\n\n## Changed for the product\n{changed}\n"
+    )
+
+
+def analyst_says(folder: Path) -> list[str]:
+    """What the analyst's check says about one requirement and its approved words."""
+    checks = load_checks(load_factory(REPO), "product-analyst")
+    assert checks is not None
+    answer = {"status": "done", "summary": "x"}
+    found = checks.check(CheckInput(answer, folder, (), person_answered=False))
+    return [one.text for one in found if one.text.startswith("REQ-2")]
+
+
+APPROVED = """### REQ-2: Share a task
+- Screen: yes
+- REQ-2.a: Given a task, when it is shared, then the other person sees it.
+- REQ-2.b: Given a shared task, when it is done, then both see that."""
+
+
+def sharing(tmp_path: Path) -> Path:
+    """Milestone M2 of a product whose REQ-2 has a source and two checks."""
+    records = the_product(tmp_path)
+    kept = product.store(records, "Task Desk") / "02-prd.md"
+    text = kept.read_text()
+    old = text[text.index("### REQ-2") : text.index("## Out of scope")]
+    source = '- Source: 00-answers.md, "People share tasks."\n- Screen: yes'
+    new = APPROVED.replace("- Screen: yes", source)
+    kept.write_text(text.replace(old, f"{new}\n\n"))
+    plan = {"modules": [*PLAN["modules"], {"id": "M3", "requirements": []}]}
+    milestones.kept(records, "Task Desk").write_text(yaml.safe_dump(plan))
+    return a_milestone(records, "0002-m2", "M2")[1]
+
+
+def test_approved_words_stay_or_the_person_hears_of_it(tmp_path: Path) -> None:
+    folder = sharing(tmp_path)
+    approved = product.whole(folder)
+    mine = approved[approved.index("### REQ-2") : approved.index("## Out of scope")]
+    more = "- REQ-2.c: Given a stranger, when they open it, then it is refused."
+    # A line of its own is no change, and the source may name a file that isn't here.
+    requirements_of(folder, f"{mine.strip()}\n{more}")
+    assert analyst_says(folder) == []
+    other = mine.replace("then both see that", "then the owner sees that")
+    requirements_of(folder, other)
+    (problem,) = analyst_says(folder)
+    assert "doesn't have these approved words" in problem and "REQ-2.b" in problem
+    requirements_of(folder, other, "- REQ-2: only the owner sees that it is done.")
+    assert analyst_says(folder) == []
+    # Where a requirement came from stays, whatever is listed.
+    requirements_of(folder, mine.replace("People share", "We share"), "- REQ-2: x.")
+    (problem,) = analyst_says(folder)
+    assert "keep this line as it is approved" in problem and "People share" in problem
+
+
+def test_a_part_that_waits_goes_to_the_milestone_that_builds_it(tmp_path: Path) -> None:
+    folder = sharing(tmp_path)
+    records = Records(tmp_path)
+    waits = "- Not yet: REQ-2.b, the sign that a task is done (M3)"
+    more = "- REQ-2.c: Given a stranger, when they open it, then it is refused."
+    approved = product.whole(folder)
+    mine = approved[approved.index("### REQ-2") : approved.index("## Out of scope")]
+    requirements_of(folder, f"{mine.strip()}\n{more}\n{waits}")
+    (problem,) = analyst_says(folder)
+    assert "REQ-2 leaves something to M3" in problem
+    requirements_of(folder, f"{mine.strip()}\n{more}\n{waits}", "- REQ-2: part in M3.")
+    assert analyst_says(folder) == []
+    # Nobody has to test or plan the check that waits.
+    (one,) = documents.requirements((folder / "02-prd.md").read_text())
+    assert [letter for _, letter, _ in one.checks] == ["a", "c"]
+    state = records.load("0002-m2")
+    state.status = "done"
+    assert "M2 left 1 things to later milestones" in product.ended(
+        records, state, folder
+    )
+    # The product still asks for all of it, and the next milestone is told.
+    kept = (product.store(records, "Task Desk") / "02-prd.md").read_text()
+    assert "REQ-2.b" in kept and "REQ-2.c" in kept and "Not yet" not in kept
+    _, later = a_milestone(records, "0003-m3", "M3")
+    about = (later / "product" / "milestone.md").read_text()
+    assert "- REQ-2: REQ-2.b, the sign that a task is done (from M2)" in about
+    assert product.asked(later) == []
+
+
+def test_the_prototype_and_the_design_show_the_whole_product(tmp_path: Path) -> None:
+    folder = sharing(tmp_path)
+    requirements_of(folder, "### REQ-3: Stop sharing\n- Screen: yes")
+    names = [one.name for one in documents.requirements(product.whole(folder))]
+    assert names == ["REQ-1", "REQ-2", "REQ-3"]
+    # A run that is no milestone has only its own.
+    (folder / "product" / "milestone.md").unlink()
+    names = [one.name for one in documents.requirements(product.whole(folder))]
+    assert names == ["REQ-3"]

@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
+from factory import product
 from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, readable, requirements
 from factory.pages import (
@@ -86,7 +87,8 @@ def _problems(folder: Path) -> Iterator[str]:
     if left > 0:
         yield f"There are {left} more problems of this kind."
     if report.screens:
-        prd = readable((folder / PRD).read_text(encoding="utf-8"))
+        # There is one prototype for the whole product, also in the run of a milestone.
+        prd = readable(product.whole(folder))
         yield from _against(prd, report)
         if not any((folder / name).is_file() for name in EXISTING):
             yield from _standard(prd, report)

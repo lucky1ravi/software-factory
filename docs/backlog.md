@@ -862,8 +862,7 @@ and the planner cut it into 3 milestones, inside the 3 to 5 that the table gives
 refused its first cut. Five rounds of prototype and design review took most of the time. A
 journey now keeps its records and can go on where it was cut off.
 The second journey (run 53163457298) was cut off by the same limit, after 16 steps and US$30.70,
-also before Gate 1. Its records are kept. So no journey has reached a milestone yet, and what
-happens from Gate 1 on is shown only by program tests.
+also before Gate 1. Its records were kept, and the third journey (fifth part) went on from there.
 
 **Fifth part, 2 January: master came in, and with it the Design Writer.** It writes the four design
 documents before Gate 2 (step 13a). Put together as they were, the two would have broken each other.
@@ -884,7 +883,35 @@ Now:
 - **A product whose run is finished can still get its documents** (`/documents`), and they become
   the product's.
 
-Checked: 2,600 program tests in Docker and 158 screen tests after the merge, and the build.
+Checked: 2,600 program tests in Docker and 158 screen tests after the merge, the build, and the
+list of milestones in Chrome. With the real Claude, once: the Task Planner gave a place to the two
+promises of its own milestone and left out the two of other milestones (run 53280237961, 5 of 5,
+US$1.19).
+
+**The first journey that reached a milestone** (run 53278670471, 2 January, before the Design Writer
+came in). A made-up club that lends gear: seven points asked for, 58 requirements, cut into three
+milestones of 34, 14 and 10. The product's own run went through Gate 1 and Gate 2 and ended
+(US$60, of which US$38 for the Design Reviewer's rounds). Milestone M1 then took its 34
+requirements, asked three questions that were all new, went through both gates, and stopped
+where it needs the app's own code (US$11). Its gates stopped because something was new.
+
+It also showed four faults that no program test had found. All are corrected:
+
+- **The prototype lost its links to 19 of 49 requirements.** A check compared the product's
+  prototype with the milestone's requirements only, and so forced the Prototype Builder to take the
+  numbers of the other milestones out. It wrote that down, honestly. The check now compares with the
+  whole product, and would refuse the loss.
+- **The design was rearranged around M1,** for the same reason: the check refused rows of other
+  milestones. Now it refuses a design from which they are gone.
+- **Approved requirements got other words without a word to you.** 27 of 34 differed, most of them
+  only in the source, and 4 were reported. Now a program compares every approved line. Each one
+  stays word for word, or the requirement stands on the list that you see at Gate 1.
+- **A part that has to wait was written out of the requirement,** such as the deposit that comes with
+  M2. Now it stays, with a line that says which milestone builds it, and that milestone is told.
+
+The new checks were tried on the journey's real files: they find all of this, and accept the approved
+prototype and design. 2,604 program tests pass. The browser now looks at up to 120 screens of a
+prototype, because this product's needed all 80 that were possible.
 
 Weak points and not done:
 
@@ -893,6 +920,8 @@ Weak points and not done:
   didn't help (run 53129734109, 6 faults), and took them out again. Its bar is "no fault in six
   designs". The second reader of designs that step 8 brings is the real answer. Until then its
   faults reach you at Gate 2.
+- The Design Writer has no real run yet, neither for a whole product in milestones nor for one
+  milestone. Only program tests show that its documents go from run to run.
 - The Test Designer has no real test inside a milestone. Its cases are bugs in an app's code.
 - A milestone's building, its release and Gate 3 and Gate 4 were not tried with a real product:
   they need the app's own repository, so they come with the first real product after the merge.

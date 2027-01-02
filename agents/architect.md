@@ -215,7 +215,8 @@ Take the checks of the requirements one by one, such as REQ-1.a, and follow each
 When you got `product/milestone.md`, your `05-` documents and `adr/` already hold the approved design of the whole product: what all milestones share. This run builds one milestone. There is one design for the product, and you go on with it.
 
 - Keep what is there. Change a part only where what was built since, or this milestone's requirements, make it wrong, and say so under "Changes" with the reason.
-- Add what this milestone needs and the design doesn't have yet: its tables and fields, its API, its pages, in the parts where such things stand. Don't write a second document.
+- Add what this milestone needs and the design doesn't have yet: its tables and fields, its API, its pages, in the parts where such things stand. Don't write a second document. Leave everything else where it stands: the tables of parts, calls and requirements go on holding the whole product, and the rows of other milestones stay in them. A program checks that each requirement of `product/02-prd.md` still has its row.
+- A line `- Not yet: ... (M2)` under a requirement names a part that a later milestone builds. Leave room for it, and don't put it into "This milestone".
 - Add a part `## This milestone` to `05-architecture.md`, or replace the one that is there: which parts, tables and API this milestone builds, and in which order. The Task Planner cuts its tasks from this part, so nothing of another milestone goes in it.
 - A decision that is new gets an ADR with the next number. Never rewrite an old one: a decision that no longer holds gets a new ADR that says so.
 - End `05-architecture.md` with `## Changes`: what you changed in the approved design and why, or `Nothing changed. This milestone only adds.` The person is asked to approve a changed design, so list honestly.

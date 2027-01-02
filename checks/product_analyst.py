@@ -214,6 +214,42 @@ def _milestone(folder: Path, text: str, found: list[Requirement]) -> Iterator[st
     for name in sorted(set(mine) - set(approved)):
         if name not in changed:
             yield f'{name} is new. List it under "## {product.CHANGED}".'
+    yield from _kept(folder, found, changed)
+
+
+def _kept(folder: Path, found: list[Requirement], changed: str) -> Iterator[str]:
+    """What a person approved stays word for word, or they hear that it doesn't."""
+    given = readable((folder / product.GIVEN / PRD).read_text("utf-8"))
+    before = {one.name: one.body for one in requirements(given)}
+    known = {one.upper() for one in product.others(folder)}
+    for item in found:
+        mine = " ".join(item.body.split())
+        approved = before.get(item.name, "").split("\n")
+        lines = (" ".join(line.split()) for line in approved)
+        gone = [line for line in lines if line not in mine]
+        proof = [line for line in gone if line.startswith(("- Source:", "- Standard:"))]
+        for line in proof:
+            yield (
+                f'{item.name}: keep this line as it is approved: "{line}". It may name '
+                "a file that only the product's own run had."
+            )
+        listed = re.search(rf"\b{item.name}\b", changed)
+        other = [line for line in gone if line not in proof]
+        if other and not listed:
+            yield (
+                f"{item.name}: your version doesn't have these approved words: "
+                f'"{other[0]}". Keep each approved line word for word, and add lines '
+                "of your own. If it has to say something else, list it under "
+                f'"## {product.CHANGED}".'
+            )
+        for what, later in item.not_yet:
+            if later not in known:
+                yield f"{item.name}: {later} isn't another milestone of this product."
+            if not listed:
+                yield (
+                    f'{item.name} leaves something to {later}: "{what}". List it under '
+                    f'"## {product.CHANGED}", so that the person knows.'
+                )
 
 
 def _list(folder: Path, apps: Collection[str] = ()) -> Standard | None:

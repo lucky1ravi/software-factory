@@ -39,7 +39,9 @@ When you got `product/milestone.md`, the requirements of the whole product are a
 - a requirement that is new, or means something else for the person than in `product/02-prd.md`, and isn't listed under "Changed for the product"
 - a requirement that belongs to another milestone
 
-A requirement that is as the person approved it is no fault, even if you would have written it in another way.
+A requirement that is as the person approved it is no fault, even if you would have written it in another way. Neither is a source that names a file which only the product's own run had, nor a line `- Not yet: ... (M2)`: it names a part that a later milestone builds, and that has to be listed under "Changed for the product". Is the part really impossible before that milestone? If not, it is a fault.
+
+When you look at the prototype, it is the one of the whole product. A screen or a button that belongs to another milestone is no fault.
 
 ## How to review
 
