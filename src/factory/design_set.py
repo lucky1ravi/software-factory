@@ -531,8 +531,10 @@ def _changes(
         at = attempt.ended_at or attempt.started_at
         yield _Event(at, attempt.agent, what, False, state.run_id)
     for approval in state.approvals:
-        # A milestone that left the document alone had nothing of it approved.
-        if approval.gate in APPROVES and (known or not before):
+        # Only what this run had written by then. A milestone may leave the document
+        # alone, and a run that is over may get its documents later.
+        had_it = any(name in approval.files for name in sources)
+        if approval.gate in APPROVES and had_it:
             text = APPROVES[approval.gate]
             yield _Event(approval.at, approval.by, text, True, state.run_id)
 

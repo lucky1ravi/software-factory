@@ -12,6 +12,7 @@ from factory import (
     decisions,
     design_set,
     documents,
+    journey,
     milestones,
     papers,
     product,
@@ -470,3 +471,36 @@ def test_a_milestone_asks_only_about_its_own_decisions(tmp_path: Path) -> None:
     assert "Which region?" in found[0].text and "How long do links" in found[1].text
     added = list(vars(checks)["_added"](given))
     assert len(added) == 1 and "An index for shared tasks" in added[0]
+
+
+def test_documents_written_after_the_end_are_not_approved(tmp_path: Path) -> None:
+    """Gate 2 was before them, so nobody has approved a word of them."""
+    records = the_product(tmp_path)
+    state, folder = records.load("0001-whole"), records.folder("0001-whole")
+    at = "2026-01-01T08:00:00+00:00"
+    design = {"05-architecture.md": "first"}
+    state.approvals.append(Approval("gate-2", "ann", at, None, design))
+    wrote = written("02")
+    wrote.files = {name: "first" for name in papers.files()}
+    state.attempts.append(wrote)
+    (folder / "documents").mkdir()
+    for name in papers.files():
+        (folder / name).write_text(f"# Document\n\n{OPEN}{REGION}")
+    product.ended(records, state, folder)
+    kept = product.store(records, "Task Desk") / design_set.VERSIONS
+    for events in yaml.safe_load(kept.read_text()).values():
+        assert [one["what"] for one in events] == ["Wrote the document."]
+
+
+def test_a_journey_plays_a_milestone_again_once_there_are_documents(
+    tmp_path: Path,
+) -> None:
+    records = documented(tmp_path)
+    first = "0002-milestone"
+    assert journey._milestone_run(records) == first
+    _, folder = a_milestone(records, first, "M1")
+    # It has the documents, so a journey that was cut off goes on with it.
+    assert journey._milestone_run(records) == first
+    for name in papers.files():
+        (folder / name).rename(folder / f"{Path(name).stem}.old")
+    assert journey._milestone_run(records) == "0003-milestone"

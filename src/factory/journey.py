@@ -61,8 +61,7 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
     if not records.exists("0001-product"):
         desk.engine.start("0001-product", asked, by, "a test")
     whole = _move(bench, desk, "0001-product", case, by)
-    fresh = whole["status"] == "done" and _has_no_documents(records)
-    if fresh:
+    if whole["status"] == "done" and not _documents(records.folder("0001-product")):
         # It began before there was a Design Writer. A person can ask for them later.
         desk.people.write_documents("0001-product", by)
         whole = _move(bench, desk, "0001-product", case, by)
@@ -86,12 +85,7 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
     ]
     title = f"# {journey.app} {journey.milestone}: {mine.get('name', '')}"
     text = f"{title}\n\n{str(mine['request']).strip()}\n\n"
-    # A milestone that was played without the documents is played once more with them.
-    run = (
-        "0003-milestone"
-        if fresh or records.exists("0003-milestone")
-        else "0002-milestone"
-    )
+    run = _milestone_run(records)
     if not records.exists(run):
         form = FORM.format(app=journey.app, kind=KIND)
         desk.engine.start(run, text + form, by, "a test")
@@ -105,9 +99,24 @@ def play(bench: Bench, journey: Journey) -> dict[str, Any]:
     return report
 
 
-def _has_no_documents(records: Records) -> bool:
-    folder = records.folder("0001-product")
-    return not any((folder / name).is_file() for name in papers.files())
+def _documents(folder: Path) -> bool:
+    """Whether a run has any of the four design documents."""
+    return any((folder / name).is_file() for name in papers.files())
+
+
+def _milestone_run(records: Records) -> str:
+    """The run to play the milestone in, or to go on with.
+
+    A milestone that got the product's other documents before the four were written
+    is played once more with them, also when the journey was cut off in between.
+    """
+    first = "0002-milestone"
+    if not records.exists(first):
+        return first
+    folder = records.folder(first)
+    if (folder / product.MILESTONE).is_file() and not _documents(folder):
+        return "0003-milestone"
+    return first
 
 
 def _move(bench: Bench, desk: Desk, run: str, case: Case, by: str) -> dict[str, Any]:
