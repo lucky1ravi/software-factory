@@ -421,7 +421,7 @@ makes them better, because it then stands in the design and not only in the addi
 **Done when,** for these headings: on the two requests that the Design Writer is tested with, the
 Architect designs anew and the documents are written again. The Architecture Reviewer finds fewer
 faults than in the designs of today, and the documents add at most half as many things as today
-(33 and 39 for one feature, as the backlog says), none of them a new part or service.
+(33 and 39 for one feature), none of them a new part or service.
 
 ## Security Reviewer (6)
 
@@ -603,9 +603,10 @@ corrected first, so that they are really good.
 - **The six faults:** a list read whole into memory, a message sent twice, a change of data that stops
   the old version, a provider without a plan for failure, a missing index, a part too many.
 - **False alarms:** at most one in each design, as for the Security Reviewer.
-- **A steady verdict:** each good design is judged three times, and passes three times. The Design
-  Reviewer once judged one and the same prototype "pass, pass, fix, fix". A reviewer whose verdict
-  flips sends good work back for nothing.
+- **A steady verdict:** the Design Reviewer once let one and the same prototype pass twice, and
+  then found real faults in it twice. So one run proves little. Each design with a fault is judged
+  twice, and both runs have to reach the figure above. Each good design is judged three times, and
+  passes three times.
 - **Faults that really happened:** a set of its own, beside the planted ones. It is collected
   first, from the designs of the finished requests and from what the Design Writer reported as
   faults of the design in its two tests. Each is confirmed against the design, and the reviewer has
@@ -632,9 +633,9 @@ corrected first, so that they are really good.
    which isn't there would stop every run.
 7. The app, Gate 2, the Word documents and the README.
 
-**Done when:** all test sets pass with a steady verdict, it is at least as good as the known ones, the
-round trip works, you have seen how many minutes it adds, and one real request went through it with
-a report that you find useful.
+**Done when:** all test sets pass with a steady verdict, it is at least as good as the known ones,
+the round trip works, you have seen how many minutes it adds, and one real request went through it
+with a report that you find useful.
 
 # Step 9a. Ready-made parts that request 254 needs
 
@@ -925,15 +926,18 @@ tests are green, so only a reader can find the faults.
 - **In three languages:** Java, Python and TypeScript, because the apps use them. The changes that
   exist are all of smart-queue, which has Java and Python. The TypeScript ones need a second app as
   their base, such as Room Booking.
-- **A steady verdict:** each clean change is judged three times, and passes three times.
+- **A steady verdict,** as for the Architecture Reviewer: the changes with faults are judged twice,
+  and both runs have to reach the figure above. The clean ones are judged three times, each time
+  within the false alarms allowed above.
 - **The round trip:** the real Builder corrects three of the changes. The fault is gone, all tests are
   still green, and the change didn't grow into a rebuild.
 - **Time:** how many minutes it adds to a clean change, and to one that goes back once. You see
   both figures before the routes change.
 - **Faults that really slipped through:** it reads the last 10 changes that were merged into the
   apps. They passed every review of their time. Each High and Medium that it reports is checked
-  against the code, by the second session and then by me. What holds becomes a case of the tuning
-  set, and you get the list in everyday words, with what each one would have cost.
+  against the code, by the second session and then by hand. What holds becomes a case of the tuning
+  set, and you get the list in everyday words, with what each one would do to the people who use
+  the app.
 
 ### The order of work
 
@@ -957,11 +961,11 @@ request was built with it without a good change being held up.
 
 | Question | Suggestion |
 | --- | --- |
-| Which model do they use? | Measured, not assumed. The Architect and the Builder run on Opus 5.6 today. Fable 5.2 is stronger, costs about twice as much and probably uses more of the Claude plan's limit. A reviewer that is stronger than the maker finds more of what the maker can't see, and it reads much and writes little. So each tuning set runs once with both, and you get the faults found, the false alarms, the minutes and the cost side by side. Each reviewer starts fresh and never sees how the maker thought, whichever model it has |
+| Which model do they use? | Measured, not assumed. The Architect and the Builder run on Opus 5.6 today. Fable 5.2 is stronger, costs about twice as much and probably uses more of the Claude plan's limit. A reviewer that is stronger than the maker may find more of what the maker can't see. So each tuning set runs once with both, and you get the faults found, the false alarms, the minutes and the cost side by side. Each reviewer starts fresh and never sees how the maker thought, whichever model it has |
 | What if points are still open after the last round? | They go to the gate, and the run doesn't stop |
 | Does the Code Reviewer also read small fixes? | Yes. Most changes to an app that runs are small ones, and that is how code gets worse over the years |
 | How often may a change go back to the Builder in all? | Four times, whoever sends it. With three reviewers it could be six |
-| May a task with a point that a reviewer left open be merged without you? | No. Only a task that passed everything is merged by itself (see Gate 3) |
+| May a task with an open High or Medium point be merged without you? | No. Only a task that passed everything is merged by itself (see Gate 3). Low points are shown and hold nothing up |
 | Shall tests count the calls to the database, with 1 row and with 50? | An option, not in this plan. It would prove a slow query instead of reading for it. It needs a helper in each starter kit, so it would be a piece of work of its own |
 
 ## Judged on the running app: Verifier (10), Security Reviewer (6)
@@ -1203,9 +1207,9 @@ reason.
 
 Today you approve every task, 9 to 11 in each of the larger runs so far. That is too much to do
 well. Once steps 7 and 10 work, a task that passed everything and touches no sign-in, payment or
-personal data is merged by itself, and you see it in the daily report. A task with a point that a
-reviewer left open has not passed everything, so it always comes to you. You decide on the risky
-ones, and on the finished milestone, with pictures of before and after.
+personal data is merged by itself, and you see it in the daily report. A task with a High or Medium
+point that is still open has not passed everything, so it always comes to you. You decide on the
+risky ones, and on the finished milestone, with pictures of before and after.
 
 ## Gate 4
 
