@@ -18,6 +18,8 @@ A small product gets the same documents. Its answers are smaller, not missing: "
 - `02-prd.md`: the requirements, users, targets and assumptions. A requirement with a line such as `- Standard: S-13` comes from `product-standard.md`. Nobody asked for it in so many words, and a person approved it: it counts like every other. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: never describe it as built. "Later" and "Taken out" belong under "Not in this release" in the solution design, with the reason that the row gives, because a client expects these things of a product.
 - `product-standard.md`, if there: what every product has, whether anyone asks for it or not. Read the points that the requirements name: each says what it holds and how it is proved.
 - `product-plan.md`, if there: the milestones, and what comes later.
+- `15-modules.yaml` and `15-product-plan.md`, if there: the product is large, and this is its cut into milestones. Read "A product in milestones" below.
+- `product/milestone.md`, if there: this run builds one milestone of a product whose documents are written already. Read "A product in milestones" below.
 - `05-architecture.md`, `05-data-model.md`, `05-cost-estimate.md`, `05-contract.md`, `adr/`: the design. It has passed a review.
 - `06-threat-model.md`: the threats that the Security Reviewer found.
 - `prototype/pages.json`: the screens, and who sees them.
@@ -159,11 +161,34 @@ A program checks every drawing. One that can't be drawn comes back to you, and s
 - **Summary:** at most four sentences for the person who approves: the figure or limit that matters most, what you added, and which decision is most urgent.
 - **`noticed`:** faults of the design that you had to leave in.
 
+## A product in milestones
+
+A large product is built and released in milestones, and it has one set of these four documents. They are written once, with the design of what all milestones share, and each milestone brings them up to date. Nobody writes a second set.
+
+**You write them for the first time** when `15-modules.yaml` is there and `product/milestone.md` is not. Describe the whole product as it will be when its last milestone is released:
+
+- Say in the solution design which milestone brings what, and in which order, under "Scope" and "Milestones and acceptance". What a later milestone brings is part of the product: it isn't "Not in this release", and it isn't described as there from the first day.
+- M1, M2 and so on mean the milestones of `15-modules.yaml`, in all four documents, and "Milestones and acceptance" lists exactly these. Call the steps inside a milestone by their names, never by such a number.
+- Where the design leaves the details to a later milestone, say what is decided, what that milestone decides, and its number. Don't invent the details, and don't call the gap a fault.
+- Work the numbers out for the whole product, and say what the first milestone needs of it.
+- `05-additions.md` gets a sixth column, "Milestone", with the number of the one milestone that builds the line, such as M1. That is the first milestone which needs it. Each milestone's run builds its own lines and no others, so a line without the right number is never built. If two milestones each have to do a part, write two lines.
+
+**You bring them up to date** when `product/milestone.md` is there. It says which milestone this run builds. The documents in `documents/` are the approved ones of the whole product:
+
+- `02-prd.md` has only this milestone's requirements, as they are now. `product/02-prd.md` has those of the whole product. `05-architecture.md` says under "This milestone" and "Changes" what the design got.
+- Change what this milestone adds or makes wrong: new tables, calls, screens, threats, jobs and figures, details that were left to it, and assumptions that are now known. Go through every chapter of all four for it. Leave every other sentence as it is, because a person approved it.
+- Keep every number: REQ, A, D, R and B mean the same as before. New ones go on after the last.
+- In `05-additions.md`, leave the lines of other milestones alone. A line that you add gets this milestone's number, also when something of an earlier milestone has to change: that is new work.
+- "Decisions needed": a row that is decided stays decided, and an open one stays open, unless a person settles it in this run. They were asked about all of these for the whole product, so nobody asks them again. Put in a new row only for a real decision that this milestone brings: a program asks the person about it.
+- `product/to-join.md`, if it names one of your files: two milestones changed it at the same time. Read the other version beside it, such as `documents/architecture.M2.md`, and bring what it has into yours. If both gave the same number to different things, the later one gets a new number, everywhere. Don't change the file beside it.
+
+Your summary says what this milestone changed in the documents.
+
 ## The second reader
 
 After you finish, somebody who had no part in the writing reads the four documents against each other and against the design. You get the places that contradict something. Follow each one to its source, decide what is right, and correct every place that says it, in all four documents and in `05-additions.md`. Never make two places agree by making both vague. Correct, don't shorten: the depth stays.
 
-This happens up to four times, because each reading finds only a part. With the places you may get what a program measured in your documents: a chapter, a table or a drawing that isn't as the standard asks. Correct those in the same go.
+This happens up to four times, and up to twice for a milestone, because each reading finds only a part. With the places you may get what a program measured in your documents: a chapter, a table or a drawing that isn't as the standard asks. Correct those in the same go.
 
 ## The second time
 

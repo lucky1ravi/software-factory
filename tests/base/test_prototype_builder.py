@@ -243,7 +243,7 @@ def test_the_reviewer_knows_whose_work_it_gets(bench: Bench) -> None:
     assert "Review the work of the product-analyst." in prompts[0]
     assert "Review the work of the prototype-builder." in prompts[1]
     # The Design Reviewer looks at each new version before the Spec Critic does.
-    order = [a.agent for a in bench.state().attempts][3:]
+    order = [a.agent for a in bench.state().attempts][4:]
     assert order == [AGENT_4, "design-reviewer", "spec-critic"] * 2
     assert len(prompts) == 3
     builder = bench.last_seen(AGENT_4)

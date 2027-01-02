@@ -19,6 +19,7 @@ from factory import (
     earlier,
     limits,
     milestones,
+    product,
     several,
 )
 from factory.config import App, read_yaml
@@ -63,7 +64,11 @@ class People:
         self, flow: Flow, records: Records, apps: Sequence[App], messages: Messages
     ) -> None:
         self.flow = flow
-        flow.held = partial(milestones.held_by, records)
+        at_once = flow.workflow.milestones_at_once
+        flow.held = partial(milestones.held_by, records, at_once=at_once)
+        flow.ended = partial(product.ended, records)
+        if flow.workflow.milestones_ask_what_is_new:
+            flow.nothing_new = product.nothing_new
         self.apps = {app.name: app for app in apps}
         self.workflow = flow.workflow
         self.records = records
@@ -104,9 +109,11 @@ class People:
         state.first_approvals = []
         state.approvals.append(approval)
         self.flow.log(state, by, f"approved {gate}")
+        said = f"@{by} approved {self.messages.gate(gate)}."
         if state.type == "plan":
             self._remember_plan(state)
-        said = f"@{by} approved {self.messages.gate(gate)}."
+        elif gate == milestones.APPROVED_AT and not state.apps:
+            said += self._go_on_in_milestones(state)
         if pull:
             # The next step needs the change in the app, so the merge comes first.
             state.to_merge = pull
@@ -116,7 +123,45 @@ class People:
         self.flow.go_to(state, state.position + 1, self.records.folder(run_id))
         return self._saved(state, said)
 
-    def _remember_plan(self, state: RunState) -> None:
+    def _go_on_in_milestones(self, state: RunState) -> str:
+        """A product that was cut into milestones is built one milestone at a time.
+
+        The run ends here: it has the requirements, the prototype of the whole
+        product and the plan. Each milestone is then a request of its own, which a
+        person starts from the product's list. Returns what to tell them.
+        """
+        modules = milestones.cut(self.records.folder(state.run_id))
+        if len(modules) < 2:
+            return ""
+        if not self._remember_plan(state):
+            self.flow.log(
+                state, CONTROL, "no name for the product, so it is built whole"
+            )
+            return (
+                " The request names no app, so nothing can keep the plan, and the "
+                "milestones can't be started one by one. This run builds the whole "
+                "product."
+            )
+        # What all milestones share is designed once, here. Then this request ends.
+        rest = state.route[state.position + 1 :]
+        design = next(
+            (at for at, step in enumerate(rest) if step.name == milestones.DESIGNED_AT),
+            None,
+        )
+        del state.route[state.position + 1 + (0 if design is None else design + 1) :]
+        self.flow.log(state, CONTROL, f"goes on in {len(modules)} milestones")
+        said = f" The product is built in {len(modules)} milestones."
+        if design is None:
+            return (
+                f"{said} This request ends here. Start {modules[0]} on the Today page."
+            )
+        return (
+            f"{said} Next comes the design of what all of them share. After your "
+            f"approval of it, this request ends, and {modules[0]} can be started "
+            "from the list of milestones on the Today page."
+        )
+
+    def _remember_plan(self, state: RunState) -> bool:
         """An approved plan is read by every later run on this app."""
         folder = self.records.folder(state.run_id)
         plan = folder / "15-product-plan.md"
@@ -127,10 +172,15 @@ class People:
             wanted = creating.in_request(request)
             name = wanted.name if wanted else None
         if not name or not plan.is_file():
-            return
+            return False
         kept = self.records.memory(name)
         kept.parent.mkdir(parents=True, exist_ok=True)
         kept.write_text(plan.read_text(encoding="utf-8"), encoding="utf-8")
+        # What depends on what, for the program that lets a milestone be built.
+        listed = folder / milestones.MODULES
+        if listed.is_file():
+            shutil.copyfile(listed, milestones.kept(self.records, name))
+        return True
 
     def _needs_two(self, state: RunState, gate: str) -> bool:
         if gate not in self.workflow.two_person_gates:
@@ -694,7 +744,7 @@ class People:
         folder = self.records.folder(state.run_id)
         if waiting is None or waiting.back_to is None:
             return False
-        if milestones.held_by(self.records, state, folder):
+        if self.flow.held(state, folder):
             return False
         app = self.apps.get(state.app or "")
         if app:
@@ -703,6 +753,9 @@ class People:
                 (folder / name).write_text(text, encoding="utf-8")
             if done := earlier.work(self.records, app.name):
                 (folder / earlier.EARLIER_WORK).write_text(done, encoding="utf-8")
+        if mine := milestones.module_of(state, folder):
+            # What the other milestone added to the product's documents.
+            product.give(self.records, mine[0], mine[1], folder)
         position = waiting.back_to
         design = next(
             (

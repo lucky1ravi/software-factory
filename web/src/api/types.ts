@@ -27,6 +27,18 @@ export interface PlannedModule {
   open_faults: number;
   finished_at: string | null;
   designed: boolean;
+  /** The tracker. Milestones of one wave don't need each other. */
+  wave?: number;
+  requirements?: number;
+  tasks_done?: number;
+  tasks_all?: number;
+  approvals?: number;
+  needs_from_you?: string[];
+  estimate_usd?: number | null;
+  hours?: number;
+  estimate_hours?: number | null;
+  /** It changed requirements of the product, so the plan may need a look. */
+  changed_product?: boolean;
 }
 
 export interface PlannedProduct {
@@ -34,6 +46,8 @@ export interface PlannedProduct {
   plan_run: string;
   app_exists: boolean;
   planned_at: string | null;
+  /** False while the design of what all milestones share isn't approved yet. */
+  ready?: boolean;
   modules: PlannedModule[];
 }
 
@@ -238,6 +252,23 @@ export interface Basics {
 }
 
 /** What to look at before a gate, sorted by how much it needs a person. */
+/** One piece of a product that is built in several. */
+export interface Milestone {
+  id: string;
+  name: string;
+  /** What a person can do when it is finished. */
+  done_when: string[];
+  has: string[];
+  not_yet: string[];
+  /** The milestones that it builds on. */
+  needs: string[];
+  requirements: number;
+  /** Milestones of one wave don't need each other. 0 if unknown. */
+  wave?: number;
+  /** What the person must give before it can be built. */
+  needs_from_you?: string[];
+}
+
 export interface Review {
   decisions: DecisionPoint[];
   targets: Target[];
@@ -245,6 +276,8 @@ export interface Review {
   themes: Theme[];
   /** Only at the first gate of a new product. */
   basics?: Basics | null;
+  /** Only at the first gate of a product that is too large to build in one go. */
+  milestones?: Milestone[];
 }
 
 export interface Detail {

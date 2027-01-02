@@ -98,6 +98,11 @@ def decided_in(folder: Path) -> dict[str, str]:
     return {one.number: one.state for one in _listed(folder) if one.is_decided}
 
 
+def numbers_in(folder: Path) -> set[str]:
+    """The number of every decision in the documents, open or made."""
+    return {one.number for one in _listed(folder)}
+
+
 def _listed(folder: Path) -> Iterator[Decision]:
     for document in papers.standard():
         yield from listed(papers.read(folder / document.file))

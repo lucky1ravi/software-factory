@@ -46,8 +46,9 @@ from factory.pages import (
 
 ADDRESS = "http://prototype.test/"
 LAPTOP, PHONE = (1440, 900), (375, 812)
-# Far more than a product needs. It only keeps a mistake from running for hours.
-MOST_SCREENS, MOST_CLICKS = 80, 80
+# It only keeps a mistake from running for hours. The prototype of a product with 58
+# requirements needed 80, and each of its milestones may add some.
+MOST_SCREENS, MOST_CLICKS = 120, 80
 # Pictures and lists come first. This much is left for the buttons.
 CLICK_SECONDS = (LOOK_MINUTES - 15) * 60
 # A list with fewer entries doesn't show how the screen behaves in real life.

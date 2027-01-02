@@ -75,6 +75,12 @@ FORM = {
         }
     },
 }
+ONE_MILESTONE = """
+The product is built in milestones, and these documents describe all of it. `{whole}`
+has the requirements of the whole product. `{prd}` has only those of the milestone that
+is built now: where both have one, `{prd}` is right, and where it lacks one, nothing is
+wrong.
+"""
 CORRECT = """
 
 Somebody who didn't write the documents has read them against each other and against the
@@ -137,6 +143,8 @@ def read(claude: Runner, work: Path, model: str) -> Reading:
 
     def ask(name: str) -> Any:
         text = QUESTION.format(name=name, added=papers.ADDED, files=files)
+        if (work / papers.WHOLE).is_file():
+            text += ONE_MILESTONE.format(prd=papers.PRD, whole=papers.WHOLE)
         return claude.ask(Question(model, text, FORM, usd=USD, seconds=SECONDS))
 
     with ThreadPoolExecutor(len(papers.files())) as pool:
@@ -159,7 +167,12 @@ def read(claude: Runner, work: Path, model: str) -> Reading:
 
 
 def _files(work: Path, names: Sequence[str]) -> str:
-    design = (*papers.MADE_FROM_A_DESIGN, papers.CONTRACT, papers.THREATS)
+    design = (
+        *papers.MADE_FROM_A_DESIGN,
+        papers.WHOLE,
+        papers.CONTRACT,
+        papers.THREATS,
+    )
     wanted = [
         *design,
         *sorted(path.relative_to(work).as_posix() for path in work.glob("adr/*.md")),

@@ -110,6 +110,9 @@ export function useNextModules() {
 }
 
 export function NextModule({ product, last, next }: ReturnType<typeof useNextModules>[number]) {
+  // The plan is looked at first when the finished milestone gives a reason, and it wasn't yet.
+  const reason = last.changed_product === true || last.open_faults > 0;
+  const first = reason && product.app_exists && (product.planned_at ?? "") < (last.finished_at ?? "");
   return (
     <Card
       title={`${product.app}: ${last.id} is done`}
@@ -117,6 +120,7 @@ export function NextModule({ product, last, next }: ReturnType<typeof useNextMod
         <>
           {last.name} is finished
           {last.open_faults > 0 ? `, with ${many(last.open_faults, "open point")}` : ""}.{" "}
+          {first && `${last.changed_product ? "It changed requirements of the product" : "It left open points"}, so look at the plan before the next one. `}
           {last.run_id && <a href={runLink(last.run_id)} className="link">See what was built</a>}
         </>
       }
@@ -127,11 +131,11 @@ export function NextModule({ product, last, next }: ReturnType<typeof useNextMod
         </p>
         <div className="flex flex-wrap gap-2">
           {product.app_exists && (product.planned_at ?? "") < (last.finished_at ?? "") && (
-            <a href="#/new" onClick={() => fillReview(product, last)} aria-label={`Review the plan of ${product.app} first`} className={`${BUTTON} ${LOOKS.plain}`}>
+            <a href="#/new" onClick={() => fillReview(product, last)} aria-label={`Review the plan of ${product.app} first`} className={`${BUTTON} ${first ? LOOKS.main : LOOKS.plain}`}>
               Review the plan first
             </a>
           )}
-          <a href="#/new" onClick={() => fill(product, next)} aria-label={`Start next module of ${product.app}: ${next.id}`} className={`${BUTTON} ${LOOKS.main}`}>
+          <a href="#/new" onClick={() => fill(product, next)} aria-label={`Start next module of ${product.app}: ${next.id}`} className={`${BUTTON} ${first ? LOOKS.plain : LOOKS.main}`}>
             Start {next.id}
             <Icon name="forward" size={18} />
           </a>
@@ -147,6 +151,7 @@ export function NextModule({ product, last, next }: ReturnType<typeof useNextMod
  */
 function startOf(product: PlannedProduct, module: PlannedModule): "now" | "early" | null {
   if (module.state !== "not_started" && module.state !== "stopped") return null;
+  if (product.ready === false) return null;
   const busy = product.modules.filter((m) => BUSY.includes(m.state));
   if (busy.length > 1) return null;
   if (module.waits_for.length === 0) return "now";
@@ -157,13 +162,27 @@ function startOf(product: PlannedProduct, module: PlannedModule): "now" | "early
 function Row({ product, module }: { product: PlannedProduct; module: PlannedModule }) {
   const open = module.state === "not_started" || module.state === "stopped";
   const waits = open && module.waits_for.length > 0;
+  const done = module.state === "done";
+  // Unlocked milestones of the same wave don't need each other.
+  const beside = product.modules
+    .filter((m) => m !== module && (module.wave ?? 0) > 0 && m.wave === module.wave && m.state !== "done")
+    .map((m) => m.id);
   const how = startOf(product, module);
   const start = how === "early" ? "Design early" : module.state === "stopped" ? "Start again" : "Start";
   const about = [
     module.release !== null && `Release ${module.release}`,
     waits && `Waits for ${module.waits_for.join(" and ")}`,
-    module.spent_usd > 0 && `${usd(module.spent_usd)} so far`,
+    open && !waits && beside.length > 0 && `Can be built at the same time as ${beside.join(" and ")}`,
+    (module.requirements ?? 0) > 0 && many(module.requirements ?? 0, "requirement"),
+    (module.tasks_all ?? 0) > 0 && `${module.tasks_done ?? 0} of ${many(module.tasks_all ?? 0, "task")} done`,
+    (module.approvals ?? 0) > 0 && `You decided ${module.approvals === 1 ? "once" : `${module.approvals} times`}`,
+    module.spent_usd > 0 && `${usd(module.spent_usd)} ${done ? "in all" : "so far"}`,
+    (module.hours ?? 0) > 0 && `${module.hours} ${module.hours === 1 ? "hour" : "hours"} of work`,
+    !done && module.estimate_usd != null && `Likely about ${usd(module.estimate_usd)}${module.estimate_hours ? ` and ${module.estimate_hours} hours` : ""}`,
+    !done && (module.requirements ?? 0) > 0 && module.estimate_usd == null && "No estimate yet",
+    done && module.open_faults > 0 && many(module.open_faults, "open point"),
   ].filter(Boolean);
+  const give = open ? module.needs_from_you ?? [] : [];
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-rule py-3 first:border-t-0 first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1 basis-56">
@@ -173,6 +192,7 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
         </p>
         <p className="text-sm text-mute">{about.join(". ")}</p>
         {module.doing && <p className="text-sm">{module.doing}</p>}
+        {give.length > 0 && <p className="text-sm">You must give this first: {give.join("; ")}</p>}
         <Scope module={module} />
       </div>
       {module.run_id && (
@@ -190,18 +210,23 @@ function Row({ product, module }: { product: PlannedProduct; module: PlannedModu
 }
 
 /** The modules of a product that was planned first, and which one can be started. */
-export default function Modules({ app }: { app?: string }) {
+export default function Modules({ app, onlyNew }: { app?: string; onlyNew?: boolean }) {
   const products = useModules();
   if (products.error) return <p role="status" className="text-warn">The modules couldn't be read: {products.error.message}</p>;
   return (
     <>
-      {products.data?.filter((product) => !app || product.app === app).map((product) => (
+      {products.data?.filter((product) => (!app || product.app === app) && (!onlyNew || !product.app_exists)).map((product) => (
         <Card
           key={product.app}
-          title={`${product.app}: modules`}
+          title={`${product.app}: milestones`}
           about={`${product.modules.filter((module) => module.state === "done").length} of ${product.modules.length} done`}
           tools={<a href={runLink(product.plan_run, "15-product-plan.md")} className={`${BUTTON} ${LOOKS.plain}`}><Icon name="document" size={18} /> Read the plan</a>}
         >
+          {product.ready === false && (
+            <p role="status" className="mb-3 rounded-lg bg-soft px-4 py-3 text-sm">
+              The design of what all milestones share isn't approved yet. The first milestone can be started after that.
+            </p>
+          )}
           <ul>
             {product.modules.map((module) => (
               <Row key={module.id} product={product} module={module} />

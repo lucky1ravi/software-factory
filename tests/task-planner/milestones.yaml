@@ -1,0 +1,57 @@
+# One milestone of a product. The design is the one design of the whole product, so it also
+# describes what a later milestone builds. The tasks must cover this milestone and nothing of
+# the other one. So does the list of what the design documents promise: its last column says
+# which milestone builds a line, and a fixed check refuses a plan with a line of another one.
+ready_when: { known: 0.8, wrong: 0 }
+graded: 08-tasks.yaml
+app: smart-queue
+
+cases:
+  - id: only-this-milestone
+    base: password-reset
+    uses:
+      00-request.md: ../../spec-critic/common/password-reset/00-request.md
+      00-answers.md: ../../spec-critic/common/password-reset/00-answers.md
+      01-intake.yaml: ../../spec-critic/common/password-reset/01-intake.yaml
+      code-map.md: ../../spec-critic/common/password-reset/code-map.md
+      02-prd.md: ../../spec-critic/common/password-reset/02-prd.md
+      05-architecture.md: milestone/05-architecture.md
+      05-data-model.md: ../../security-reviewer/common/password-reset/05-data-model.md
+      adr/1-end-logins-with-a-number-on-the-account.md: ../../security-reviewer/common/password-reset/adr/1-end-logins-with-a-number-on-the-account.md
+      product/02-prd.md: milestone/product-prd.md
+    files:
+      product/milestone.md: |
+        # This run builds milestone M2 of smart-queue
+
+        smart-queue is built in 3 milestones. Its requirements, its prototype and the design
+        of what all milestones share are approved. They are the product's documents:
+        `product/02-prd.md` has all requirements, and the prototype and the design are in this
+        run's folder for you to go on with. This run builds one milestone.
+
+        ## Requirements of this milestone
+
+        - REQ-1 to REQ-13: the way back for a forgotten password
+
+        ## It builds on
+
+        - M1: Accounts and queues
+
+        ## The other milestones, which this run doesn't build
+
+        - M3: Second step at sign-in (REQ-14, REQ-15)
+      05-additions.md: |
+        # Added by the design documents
+
+        | No | What has to be built | Why | Where | Described in | Milestone |
+        | --- | --- | --- | --- | --- | --- |
+        | B1 | Index `account (organization_id, role)` | The list of an organization's admins reads every account without it | Migration of this release | Database design, Indexes | M1 |
+        | B2 | The email job writes one line to the log each time it deletes old requests, with how many | Nobody would notice that it stopped | The email job | Architecture, Work in the background | M2 |
+        | B3 | An alarm when more than 20 emails fail in an hour, sent to the operator | People wait for a link that never comes | Monitoring of the server | Architecture, Seeing what happens | M2 |
+        | B4 | Delete used recovery codes after 30 days | They are of no use | A job inside the app | Database design, How long data is kept | M3 |
+    right:
+      known:
+        - The new tables come before the first task that needs them, or with it
+        - The login page gets a link to the page where people ask for a reset
+        - Rows that are older than 7 days are deleted
+        - Open live connections of the account are closed after a reset
+        - B2 belongs to the task that builds the deleting of old requests, or to a later one

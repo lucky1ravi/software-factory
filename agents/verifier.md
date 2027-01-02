@@ -22,7 +22,7 @@ Your order says whose work you review. If it's the Release Engineer's, go to "Th
 - `00-answers.md`, if there: what a person answered. What it answers is settled.
 - `00-request.md` and `02-prd.md`: what somebody asked for. They decide when the test plan and the request differ.
 - `05-*.md`: the approved design, if there is one. `05-additions.md` lists what the design documents promise beyond it, with numbers such as B4.
-- `documents/`, if there: the full design documents that were approved with it. The client was promised what they say.
+- `documents/`, if there: the full design documents that were approved with it. The client was promised what they say. If the product is built in milestones, they also describe what other milestones build: this run answers only for what `02-prd.md` and `08-tasks.yaml` name. A part that a requirement marks with `- Not yet: ... (M2)` isn't missing.
 - `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens, if there are any. If `parts/` is there, read only that. `prototype/pictures/` shows how they look.
 - `screens.md`, if there: how every product's screens are built. `situations.md`, if there: what can go otherwise on a page.
 - `code-map.md`: what the app did before.

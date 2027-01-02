@@ -5,6 +5,23 @@
   "properties": {
     "version": { "const": 1 },
     "timezone": { "type": "string" },
+    "milestones_above": { "type": "integer", "minimum": 0 },
+    "milestones_at_once": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "milestones_ask_what_is_new": { "type": "boolean" },
+    "milestone_sizes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["least", "most"],
+        "properties": {
+          "up_to": { "type": "integer", "minimum": 1 },
+          "least": { "type": "integer", "minimum": 1 },
+          "most": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
     "shared": { "type": "array", "items": { "type": "string", "pattern": "^[a-z-]+[.][a-z]+$" } },
     "approvers": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
     "backup": { "type": "array", "items": { "type": "string", "minLength": 1 } },
@@ -76,7 +93,7 @@
   },
   "$defs": {
     "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
-    "when": { "enum": ["screens", "design", "risk"] },
+    "when": { "enum": ["screens", "design", "risk", "many"] },
     "step": {
       "oneOf": [
         { "type": "string" },

@@ -8,7 +8,7 @@ import Icon from "../../components/Icon";
 import Loading from "../../components/Loading";
 import { usd, when } from "../../format";
 import { runLink } from "../../router";
-import { NextModule, useNextModules } from "./Modules";
+import Modules, { NextModule, useNextModules } from "./Modules";
 import { allProducts } from "./products";
 import RunRow from "./RunRow";
 import StopAll from "./StopAll";
@@ -84,6 +84,8 @@ export default function TodayPage() {
               </Runs>
             )}
             {next.slice(0, FIRST).map((one) => <NextModule key={one.product.app} {...one} />)}
+            {/* A new product has no page of its own before its first milestone is built. */}
+            <Modules onlyNew />
             <Runs id="moving" title="Under way" count={moving.length + starting.length}>
               {moving.length === 0 && starting.length === 0 && (
                 <p className={empty}>No work is under way. <a href="#/new" className="link">Start a request</a></p>

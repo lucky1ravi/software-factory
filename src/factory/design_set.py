@@ -13,11 +13,14 @@ import io
 import json
 import re
 import zipfile
-from collections.abc import Callable, Container, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
-from factory import decisions, drawing, papers
+import yaml
+
+from factory import decisions, drawing, milestones, papers
 from factory.documents import table_rows
 from factory.routes import folder_of
 from factory.state import RunState
@@ -37,11 +40,16 @@ DECISIONS = decisions.CHAPTER
 REVIEWERS = {"spec-critic": "requirements", "security-reviewer": "design"}
 MERMAID = papers.DRAWINGS
 HEADING = re.compile(r"^#{1,4} (.+?)\s*$", re.MULTILINE)
+# A product that is built in milestones has one set of documents. What its finished runs
+# did to each of them, so that the versions go on. The program writes it, no agent does.
+VERSIONS = "documents/versions.yaml"
+ABOUT_MILESTONE = "product/milestone.md"
 # What these documents are made from, in words that a client knows.
 MADE_FROM = {
     "00-request.md": "The request",
     "00-answers.md": "The answers to our questions",
     PRD: "The requirements (REQ-1 and so on)",
+    papers.WHOLE: "The requirements of the whole product",
     "product-plan.md": "The plan of the whole product",
     papers.DESIGN: "The design for the people who build it",
     papers.DATA: "The design of the data",
@@ -101,8 +109,14 @@ class Material:
     @property
     def title(self) -> str:
         """What this run is about, in the words of its requirements."""
-        found = re.search(r"^# (.+)$", self.text(PRD), re.M)
+        text = self.text(papers.WHOLE) or self.text(PRD)
+        found = re.search(r"^# (.+)$", text, re.M)
         return found[1].strip() if found else self.state.run_id
+
+    @property
+    def milestone(self) -> str:
+        """The milestone that this run builds, such as M2. Empty if it isn't one."""
+        return milestones.number_in(self.text(ABOUT_MILESTONE))
 
     @property
     def product(self) -> str:
@@ -363,7 +377,9 @@ def _additions(material: Material) -> str:
     rows = [row for row in table_rows(material.text(papers.ADDED)) if len(row) >= 5]
     if not rows:
         return ""
-    head = ("No", "What has to be built", "Why", "Where", "Described in")
+    head = ["No", "What has to be built", "Why", "Where", "Described in"]
+    if any(len(row) > len(head) for row in rows):
+        head.append("Milestone")
     return "\n".join(
         [
             "# What this set adds to the design",
@@ -371,7 +387,7 @@ def _additions(material: Material) -> str:
             "The design didn't have these yet. Everybody who builds the product gets "
             "this list, so that the documents stay true.",
             "",
-            _table([head, *(row[:5] for row in rows)]),
+            _table([head, *([*row, ""][: len(head)] for row in rows)]),
         ]
     )
 
@@ -423,8 +439,14 @@ def _screens(material: Material) -> str:
 
 def _cover(material: Material, document: papers.Document, to_decide: int) -> Cover:
     state, sources = material.state, [material.at(document.file)]
-    history = _history(material, sources)
+    product, covers = material.product, material.title
+    if material.milestone:
+        covers += f", with milestone {material.milestone}"
+    history = _history(material, document, sources)
     approved = _approved(state, sources)
+    if not approved and history and history[-1][3].startswith("Approved"):
+        # Nobody changed it since a run before this one had it approved.
+        approved = f"{history[-1][2]} on {history[-1][1]}"
     if approved:
         status = "Approved"
     elif any(row[3].startswith("Approved") for row in history):
@@ -432,9 +454,7 @@ def _cover(material: Material, document: papers.Document, to_decide: int) -> Cov
     else:
         status = "Draft, not approved yet"
     writers = dict.fromkeys(
-        material.titles.get(attempt.agent, attempt.agent)
-        for attempt in state.attempts
-        if any(name in attempt.files for name in sources)
+        who for _, _, who, what in history if not what.startswith("Approved")
     )
     reviews = {
         agent: (attempt.ended_at or attempt.started_at)[:10]
@@ -449,7 +469,7 @@ def _cover(material: Material, document: papers.Document, to_decide: int) -> Cov
     decide = f'{to_decide}, in the chapter "{DECISIONS}"' if to_decide else "None"
     rows = [
         ("Document", f"{document.title}: {material.product}"),
-        ("Covers", material.title),
+        ("Covers", covers),
         ("Version", history[-1][0] if history else "0.1"),
         ("Status", status),
         ("Requested by", state.started_by),
@@ -459,17 +479,42 @@ def _cover(material: Material, document: papers.Document, to_decide: int) -> Cov
         ("Decisions needed", decide),
         ("Request", state.run_id),
     ]
-    product, covers = material.product, material.title
     return Cover(product, document.title, covers, rows, history, status)
 
 
 def _history(
-    material: Material, sources: Sequence[str]
+    material: Material, document: papers.Document, sources: Sequence[str]
 ) -> list[tuple[str, str, str, str]]:
     """Every version: 0.1, 0.2 and so on until a person approves, and then 1.0."""
-    state = material.state
+    before = _versions(material.text(VERSIONS)).get(document.file, [])
+    events = [*before, *_changes(material.state, sources, before, material.milestone)]
+    rows, whole, small = [], 0, 0
+    for one in _in_order(events):
+        if one.what == APPROVES[RELEASED] and not small:
+            # Nothing changed since the design was approved, so that approval stands.
+            continue
+        whole, small = (whole + 1, 0) if one.approves else (whole, small + 1)
+        who = one.by if one.approves else material.titles.get(one.by, one.by)
+        rows.append((f"{whole}.{small}", one.at[:10], who, one.what))
+    return rows
+
+
+class _Event(NamedTuple):
+    """One thing that happened to a document: somebody wrote it or approved it."""
+
+    at: str
+    by: str
+    what: str
+    approves: bool
+    run: str
+
+
+def _changes(
+    state: RunState, sources: Sequence[str], before: Sequence[_Event], milestone: str
+) -> Iterator[_Event]:
+    """What one run did to a document, which may have been there before."""
     known: dict[str, str] = {}
-    events: list[tuple[str, str, str, bool]] = []
+    there = bool(before)
     for attempt in state.attempts:
         changed = {
             name: attempt.files[name]
@@ -478,21 +523,45 @@ def _history(
         }
         if not changed:
             continue
-        what = "Changed the document." if known else "Wrote the document."
+        what = "Changed the document." if there else "Wrote the document."
+        if milestone:
+            what = f"{what[:-1]} for milestone {milestone}."
         known.update(changed)
-        who = material.titles.get(attempt.agent, attempt.agent)
-        events.append((attempt.ended_at or attempt.started_at, who, what, False))
+        there = True
+        at = attempt.ended_at or attempt.started_at
+        yield _Event(at, attempt.agent, what, False, state.run_id)
     for approval in state.approvals:
-        if approval.gate in APPROVES:
-            events.append((approval.at, approval.by, APPROVES[approval.gate], True))
-    rows, whole, small = [], 0, 0
-    for at, who, what, approves in sorted(events, key=lambda event: event[0]):
-        if what == APPROVES[RELEASED] and not small:
-            # Nothing changed since the design was approved, so that approval stands.
-            continue
-        whole, small = (whole + 1, 0) if approves else (whole, small + 1)
-        rows.append((f"{whole}.{small}", at[:10], who, what))
-    return rows
+        # Only what this run had written by then. A milestone may leave the document
+        # alone, and a run that is over may get its documents later.
+        had_it = any(name in approval.files for name in sources)
+        if approval.gate in APPROVES and had_it:
+            text = APPROVES[approval.gate]
+            yield _Event(approval.at, approval.by, text, True, state.run_id)
+
+
+def versions_after(state: RunState, milestone: str, kept: str) -> str:
+    """The list of versions once a run has ended. `kept` is the product's list so far.
+
+    Two milestones may have ended since either of them started, so nothing that the
+    product has is left out.
+    """
+    so_far = _versions(kept)
+    found = {}
+    for name in papers.files():
+        # A run that went on after its end is written down once, as it is now.
+        others = [one for one in so_far.get(name, []) if one.run != state.run_id]
+        found[name] = _in_order([*others, *_changes(state, [name], others, milestone)])
+    rows = {name: [one._asdict() for one in events] for name, events in found.items()}
+    return yaml.safe_dump(rows, sort_keys=False, allow_unicode=True)
+
+
+def _versions(text: str) -> dict[str, list[_Event]]:
+    listed = yaml.safe_load(text) if text.strip() else {}
+    return {name: [_Event(**one) for one in rows] for name, rows in listed.items()}
+
+
+def _in_order(events: Iterable[_Event]) -> list[_Event]:
+    return sorted(dict.fromkeys(events), key=lambda one: one.at)
 
 
 def _approved(state: RunState, sources: Sequence[str]) -> str:
