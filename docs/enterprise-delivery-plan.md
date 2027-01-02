@@ -712,6 +712,13 @@ that every one of them is small. So a program holds this, and not only an instru
   hangs on which one.
 - **Several apps in one request:** it reads the agreement between them, and asks the same questions
   about each call from one app to another.
+- **A product in milestones (step 5):** it judges the architecture of the whole product once, at the
+  size of the whole. In a milestone it reads the whole, and judges what the milestone adds or
+  changes, with the numbers of the whole product and not only of this part.
+- **A milestone's Gate 2 that passes by itself:** since step 5 it does so when the design only adds
+  to what you approved. Tried on 2 January: it does so too when a reviewer left a point open, and
+  you would see that point only at a later gate. With an open High or Medium point it has to stop,
+  and Gate 1 in the same way. This is corrected for all reviewers, before this one joins.
 - **Two reviewers want opposite things:** after the last round both points stand side by side at
   Gate 2.
 - **The same open point twice:** today, a reviewer whose rounds are used adds its open points again
@@ -756,7 +763,8 @@ corrected first, so that they are really good.
 2. The two known reviewers on these designs, and a table for you of what each finds.
 3. The agent: instructions made from the better one, permissions, the second check of each finding, and
    the check of its report.
-4. The correction of open points that come twice, and the new rule for the Design Writer.
+4. The correction of open points that come twice and of gates that pass although a point is open,
+   and the new rule for the Design Writer.
 5. The graded tests, until all sets pass with a steady verdict, and the measurement of time.
 6. Only then the routes, and the change for requests that are under way. A route that names an agent
    which isn't there would stop every run.
@@ -1029,6 +1037,9 @@ reads something untrue, and is the Code Reviewer's in all other cases.
   isn't rebuilt without your asking.
 - **Tasks that are built at the same time:** each is judged when its turn comes, with the earlier ones
   in the code. So it sees when two tasks made the same thing twice.
+- **Two milestones that are built at the same time:** each change is read beside the newest code, so
+  what the other milestone has merged counts as code that is there. What is merged after the
+  reading is seen with the next task.
 - **A change with only texts, pictures or tests:** it says so in one line, and passes.
 - **A change too large to read at once:** it reads file by file, and the table of files shows that none
   was left out.
