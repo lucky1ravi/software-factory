@@ -1,0 +1,24 @@
+summary: 'Nothing failed and no money was spent in the last 24 hours, but two runs
+  are waiting for a person. Most important: lucky1ravi should decide gate-4 of 0237
+  (93.2 hours) and gate-1 of 0254 (51.0 hours).'
+points:
+- kind: waits too long
+  run: null
+  what: 'Two runs wait at a gate for more than a day: 0237-bench-tracker-shows-today-s-room-bookings
+    at gate-4 (Production), 93.2 hours, and 0254-a-simple-to-do-list at gate-1 (Scope
+    and prototype), 51.0 hours. The overview lists no decision by anyone in the last
+    24 hours. Likely cause: lucky1ravi is the only approver, and no backup is named,
+    so nobody else gets a reminder.'
+  next_step: 'lucky1ravi decides gate-4 of 0237 first, then gate-1 of 0254: approve
+    or send back. Then lucky1ravi names a second person as backup for the reminders.'
+- kind: too expensive
+  run: 0254-a-simple-to-do-list
+  what: The design-reviewer used 45% of the US$143.54 spent so far, the largest share
+    of any agent, though the overview shows only one review that it sent back. The
+    run is well within its limit of US$600.00, and there is no other new_product run
+    to compare it with. The cause isn't visible in the overview; long review sessions
+    are a possibility, not checked.
+  next_step: The factory's maintainer opens the design-reviewer's sessions in this
+    run and checks what used the money, before the next new_product run starts.
+rules: []
+goals: []

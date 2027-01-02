@@ -18,8 +18,8 @@
    "app": null
   }
  ],
- "position": 0,
- "status": "working",
+ "position": 1,
+ "status": "done",
  "type": "audit",
  "size": "S",
  "app": null,
@@ -60,15 +60,17 @@
    "limit_usd": 1,
    "limit_seconds": 21120,
    "task": null,
-   "ended_at": null,
-   "usd": 0.0,
-   "turns": 0,
-   "session": null,
-   "outcome": null,
+   "ended_at": "2027-01-02T09:40:09+00:00",
+   "usd": 0.07202240000000001,
+   "turns": 6,
+   "session": "c1f5af8d-fb19-41f0-a982-3604a71e5d85",
+   "outcome": "passed",
    "problems": [],
    "notes": [],
    "left": [],
-   "files": {},
+   "files": {
+    "14-report.yaml": "fac8f2579107f4f1edb6bd501e2d9ba16a8ae4d7a8082a06ace02a342c934682"
+   },
    "removed": [],
    "denied": [],
    "spare_seconds": 0
@@ -81,10 +83,7 @@
   "auditor: there is no file workflow.yaml in the factory.": 1,
   "auditor: us$# isn't in #-overview.md. use only its numbers.": 1
  },
- "to_fix": [
-  "US$65 isn't in 14-overview.md. Use only its numbers.",
-  "There is no file workflow.yaml in the factory."
- ],
+ "to_fix": [],
  "open_points": [],
  "broke": [],
  "learning": [],
@@ -94,6 +93,11 @@
    "at": "2027-01-02T09:36:32+00:00",
    "by": "lucky1ravi",
    "what": "started from a duty"
+  },
+  {
+   "at": "2027-01-02T09:40:09+00:00",
+   "by": "control program",
+   "what": "finished"
   }
  ],
  "pulls": {},
