@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from factory.errors import ConfigError
-from factory.notes import Report, read_report, sort_notes
+from factory.notes import ADDED, UNDECIDED, Report, read_report, sort_notes
 from factory.standard import (
     IN_A_RUN,
     OPEN,
@@ -288,11 +288,15 @@ def build(
         # What the part about the list asks isn't a fault to tick as well.
         about = {text for ask in basics.asks for text in ask.texts}
         asked = [x for x in asked if x not in about]
+    # What nobody has decided yet isn't a fault to put right, but a question.
+    undecided = [x for x in left if x.startswith(UNDECIDED)]
+    faults = [x for x in left if x not in undecided]
+    themes = _themes(rules, [*undecided, *others, *unread], noted.themes, plain)
     return Review(
         decisions=noted.decisions,
         targets=tuple(targets),
-        faults=tuple(_faults(asked, [*waits, *left], seen, plain)),
-        themes=tuple(_themes(rules, [*others, *unread], noted.themes, plain)),
+        faults=tuple(_faults(asked, [*waits, *faults], seen, plain)),
+        themes=tuple(themes),
         basics=basics,
     )
 
@@ -405,9 +409,17 @@ def _themes(
     def shown(lines: Iterable[str]) -> tuple[Rule, ...]:
         return tuple(_rule(line, plain) for line in lines)
 
-    if others:
+    undecided = [x for x in others if x.startswith(UNDECIDED)]
+    added = [x for x in others if x.startswith(ADDED)]
+    if undecided:
+        about = "The design follows the suggestion until somebody decides."
+        yield Theme("Not decided yet", about, _named(undecided, plain), undecided=True)
+    if rest := [x for x in others if x not in undecided and x not in added]:
         about = "Nobody decided these yet, or no program could check them."
-        yield Theme("Points to check", about, shown(others), undecided=True)
+        yield Theme("Points to check", about, shown(rest), undecided=True)
+    if added:
+        about = "The design documents need this work too. Each piece has a number."
+        yield Theme("Added to the design", about, _named(added, plain), undecided=True)
     rest = list(rules)
     for theme in named:
         wanted = set(theme["requirements"])
@@ -418,6 +430,17 @@ def _themes(
     if rest:
         title = "Everything else" if named else "Small rules"
         yield Theme(title, "Filled in by the agents.", shown(rest))
+
+
+def _named(lines: Iterable[str], plain: Callable[[str], str]) -> tuple[Rule, ...]:
+    """Points that say in brackets what they belong to. The same name stands once."""
+    groups: dict[str, list[Rule]] = {}
+    for line in lines:
+        shown = plain(line)
+        name, _, text = shown.partition(" (")[2].partition("): ")
+        rule = Rule(line, name, (text,), "" if shown == line else shown)
+        groups.setdefault(name, []).append(rule)
+    return tuple(rule for group in groups.values() for rule in group)
 
 
 def _faults(

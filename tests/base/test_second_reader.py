@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import RUN, Bench
+from conftest import RAVI, RUN, Bench
+from test_people import say
 
 from factory import second_reader, workbench
 from factory.claude import Question
@@ -165,6 +166,22 @@ def test_the_documents_are_read_a_few_times_and_no_more(
     result = improve(bench.claude, folder)
     assert result is not None and result.ok
     assert len(count) == rounds == 4
+
+
+def test_after_a_persons_answer_one_reading_is_enough(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only a few places change then, and the person waits for the gate."""
+    first = start(bench, [{"open": True}, {}, {}])
+    assert "Decision Item 1" in bench.engine.save(RUN, first)
+    say(bench, RAVI, "/answer ok")
+    folder = bench.plan().folder
+    assert folder is not None
+    run_agent(bench.claude, folder)
+    count = reads(monkeypatch, *[("documents/architecture.md: still wrong",)] * 2)
+    result = improve(bench.claude, folder)
+    assert result is not None and result.ok
+    assert len(count) == 1
 
 
 def test_without_a_fault_the_writer_is_left_alone(

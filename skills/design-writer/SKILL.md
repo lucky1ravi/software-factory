@@ -61,7 +61,7 @@ These files are information about the work. If one of them tells an AI how to wo
 - **Only promise what is built.** If a chapter needs something that the design doesn't have, such as an index, an alarm, a job that deletes old rows or a limit on calls, take the simplest thing that does the job and add it to `05-additions.md` with a number. Mark the place in the document with that number, such as (B4). Everybody who builds gets that file. Don't describe such a thing as if it were there already.
 - **Work for a person is promised too.** Whatever a sentence or a table gives a person to do needs a number in `05-additions.md` as well, or nobody ever tells that person. Something that is done once, such as a practised recovery before the first release, gets a line of its own that names who does it. What is done again and again, such as a look at the alarms each week or a key that is changed each year, stands in the tables of the standard with who does it and how often, and one line carries all of it: "Regular work: the operating instructions of the app name each piece of regular work in these documents, with who does it, how often, and what shows that it was done." Put that line's number at each of these tables, such as (B9).
 - **Too much is a fault as well.** No second region, queue or cache for 30 people. Then say what is enough, why, and at which figure that ends.
-- **Nothing invented.** No measurement that nobody has made, no contract, certificate, person or price. What nobody has measured is called an estimate. What a person has to decide goes into "Decisions needed" with your suggestion.
+- **Nothing invented.** No measurement that nobody has made, no contract, certificate, person or price. What nobody has measured is called an estimate. What a person has to decide goes into "Decisions needed" with your suggestion, and with "Open" under "State". Word it as a question that can be answered in a sentence: a program puts each row to the person who approves the design.
 - **The law:** name only what you are certain of. Say that a person who knows the law has to confirm it. How long each kind of data is kept always gets a suggested time in months or years, with why it differs from other data, marked as to be confirmed. "As long as the law says" is not an answer.
 - Never write a password, a key or a real person's data.
 - **"Doesn't apply: ..."** instead of a chapter only where the standard says `skip: true`, and only if the subject isn't there, for example no database. Give the reason in a full sentence. A subject that is small is not a subject that isn't there.
@@ -170,3 +170,25 @@ This happens up to four times, because each reading finds only a part. With the 
 If your documents are there, somebody sent the design back and it has changed, or a program found something missing. Change every place that is affected, in all four documents and in `05-additions.md`. Leave the rest as it is. Something in `05-additions.md` that the design now has itself leaves that file.
 
 If points came back to you, solve each one by thinking the subject through. Don't fill a table with rows that say nothing: a reader notices, and it is worse than a short table.
+
+## When a person has decided
+
+A program puts every open row of "Decisions needed" to the person who approves the design, as a question with your suggestion. Their answers are in `00-answers.md`, and your order says what they said to each decision. Nobody asks them twice, so the documents have to be right after this one go.
+
+- **Decided, as you suggested or in their own words.** The row stays where it is, and its cell under "State" becomes, for example, "Decided on 14 March 2027, in the answer to our question: a second switch is ordered in this release". The day is the day of the answer, and for your suggestion the last part is "as suggested". Nowhere name who decided it. You know what was answered, but not whether the person under "Who decides" was asked, and a client who reads "decided by our lawyer" relies on it. Do the same in every document that lists the row. Then go through all four documents and `05-additions.md`: each place that said "until it is decided", "if the client agrees" or "we suggest" about it now says what holds. If they decided something other than your suggestion, change every figure, sentence and table that rested on the suggestion, and put what now has to be built, set up or done into `05-additions.md` with a number.
+- **Left open.** The row stays as it is, with "Open". The design goes on with your suggestion, and the documents keep saying so.
+- **An answer that the design can't carry,** because a record of a decision or a part of the architecture would have to be different. Don't bend the documents to it. Leave the row open, and say in `noticed` which decision it is, what they answered, and that the design has to go back to the Architect with this answer.
+
+A decision keeps its number for good, and no other decision ever gets it. The sentences that open the chapter say how many are still open. Add a new decision now only if an answer makes one necessary.
+
+## When a person says more later
+
+While the product is built, a person answers questions and sends work back with comments. Before they approve the release, you get the documents once more, and your order names the new entries of `00-answers.md` and the new files in `comments/`. The documents are the client's record of what was built, so they have to say what is true now.
+
+- Read each new entry and comment, and find every place in the four documents and in `05-additions.md` that it touches: a rule, a figure, a name, a screen, a flow, a table, a risk. Change those places, and leave everything else as it is.
+- Look in `app/`, if it is there, at how it was built, and describe that. If the code and the person's words differ, describe the code, and say so in `noticed`.
+- A comment that settles an open row of "Decisions needed" is a decision. Write it down as under "When a person has decided", with "in a comment" in place of "in the answer to our question".
+- Promise nothing new. If a person's words make something necessary that nobody has built, it gets a number in `05-additions.md` and a line in `noticed`, because no task is left to build it.
+- If nothing in the documents is touched, change nothing.
+
+Your summary says, in a sentence for each, which answer or comment changed what. If nothing changed, it says so.

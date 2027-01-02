@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from factory import additions, asking
+from factory import additions, asking, decisions
 from factory.checks import CheckInput, CodeFacts, Finding
 from factory.config import form_problems
 from factory.documents import (
@@ -27,7 +27,7 @@ from factory.stepfolder import matches
 FILE, PLAN = "08-tasks.yaml", "07-test-plan.md"
 FORM = Path(__file__).parents[1] / "schemas" / "08-tasks.schema.json"
 Task = Mapping[str, Any]
-BEFORE_THE_FIRST_TASK = "Do this before the first task"
+BEFORE_THE_FIRST_TASK = decisions.ERRAND
 
 
 def check(given: CheckInput) -> list[Finding]:

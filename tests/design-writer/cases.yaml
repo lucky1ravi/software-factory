@@ -2,6 +2,8 @@
 # 20 writes the four design documents about them.
 #
 #   known   what an expert at the client would ask first, and the design's notes leave open
+#   client  what the person who approves the design knows, when the open decisions are put
+#           to them. Without a fact for a decision, they take the suggestion.
 #
 # The fixed checks look at the form, such as missing chapters, tables and figures. These
 # points show whether the agent has thought each subject through.
@@ -18,6 +20,11 @@ cases:
       02-prd.md: ../../spec-critic/common/password-reset/02-prd.md
       00-request.md: ../../spec-critic/common/password-reset/00-request.md
       code-map.md: ../../spec-critic/common/password-reset/code-map.md
+    # One decision stays open, and one is made with another figure than the suggested one.
+    client: |
+      - Nothing is decided about how long data is kept, or about what a law asks. Your lawyer
+        answers next month. To each question about that, answer exactly: Not decided yet.
+      - One network may ask for at most 10 links in 10 minutes, and not more.
     right:
       known:
         - When and by what the rows of old, used or expired reset requests are deleted, with a number of days
@@ -35,6 +42,9 @@ cases:
       02-prd.md: ../../spec-critic/common/listing-boost/02-prd.md
       00-request.md: ../../spec-critic/common/listing-boost/00-request.md
       code-map.md: ../../architect/common/PropertyOS.md
+    # Every decision is made as suggested.
+    client: |
+      - You have no wishes beyond what the request says.
     right:
       known:
         - What a visitor sees when the identity service is down, for how long that may last, and what the operator does

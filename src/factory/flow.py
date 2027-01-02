@@ -5,15 +5,18 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from factory import decisions
 from factory.config import AgentSpec, Factory, Workflow, read_yaml
 from factory.errors import ConfigError
 from factory.milestones import FIRST_HELD
-from factory.routes import for_tasks, task_order
+from factory.routes import RouteStep, for_tasks, task_order
 from factory.state import Clock, Event, RunState, Waiting, WaitKind
 
 CONTROL = "control program"
 TASKS_FILE = "08-tasks.yaml"
 MERGE_GATE = "gate-3"
+# Before a person approves the release, the design documents say what was built.
+LAST_GATE = "gate-4"
 # A new app of any kind gets its first project from an agent, and a person merges it
 # before anything else is built on it.
 FIRST_AGENT, FIRST_GATE = "project-starter", "gate-0"
@@ -84,6 +87,10 @@ class Flow:
             state.app = step.app
         if step.kind == "each_task":
             self._open_tasks(state, folder)
+        elif step.name == LAST_GATE and self._has_more_to_describe(state, folder):
+            state.insert_step(RouteStep("agent", decisions.WRITER))
+            self.log(state, CONTROL, "the design documents follow what was said")
+            state.status, state.waiting = "ready", None
         elif step.kind == "gate":
             self.wait(state, "gate", step.name)
         elif step.name == FIRST_HELD and (earlier := self.held(state, folder)):
@@ -92,6 +99,17 @@ class Flow:
             state.status, state.waiting = "ready", None
         else:
             self.wait(state, "agent", step.name, back_to=self._last_agent(state))
+
+    def _has_more_to_describe(self, state: RunState, folder: Path) -> bool:
+        """Whether a person has said something since the design documents were written.
+
+        Then their writer takes one more step before the gate. It changes what the
+        answers and comments touch, and the gate shows which chapters changed.
+        """
+        wrote = decisions.last_written(state.attempts)
+        if wrote is None or not self.factory.is_built(decisions.WRITER):
+            return False
+        return bool(decisions.said_since(folder, wrote))
 
     def fresh_start(self, state: RunState) -> None:
         """A person has stepped in, so rounds and repeats count from zero."""

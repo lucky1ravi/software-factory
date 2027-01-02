@@ -23,6 +23,8 @@ DRAWINGS = {
     "data": "erDiagram\n  accTitle: A room has bookings\n  room ||--o{ booking : has",
 }
 NOTHING_ADDED = "# Added by the design documents\n\nNone\n"
+# No decision of the example is open, so that nobody has to be asked.
+DECIDED = "Decided on 1 March 2027, in the answer to our question: as suggested"
 
 
 def full_set(design: Design) -> dict[str, str]:
@@ -62,6 +64,9 @@ def _table(wanted: Wanted, design: Design) -> list[str]:
     )
     items += [f"Item {n}" for n in range(len(items) + 1, wanted.rows + 1)]
     rows = [[item, *(f"{n} of it" for n in range(1, len(columns)))] for item in items]
+    if "State" in columns:
+        at = columns.index("State")
+        rows = [[*row[:at], DECIDED, *row[at + 1 :]] for row in rows]
     if columns[0] in wanted.numbers:
         rows = [[f"10 {row[0]}", *row[1:]] for row in rows]
     cells = [columns, ["---"] * len(columns), *rows]

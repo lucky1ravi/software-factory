@@ -233,3 +233,23 @@ def test_a_side_that_spells_a_field_its_own_way_is_sent_back(two: TwoApps) -> No
         p for a in state.attempts if a.agent == "test-designer" for p in a.problems
     ]
     assert any("field visitId of the example" in problem for problem in problems)
+
+
+def test_the_documents_follow_what_a_person_says_about_one_of_the_apps(
+    two: TwoApps,
+) -> None:
+    two.engine.start(RUN, REQUEST, RAVI, "a test")
+    for gate in ("gate-1", "gate-2"):
+        two.go()
+        two.approve(gate)
+    two.go()
+    two.people.send_back(RUN, "gate-3", RAVI, "The newest comes first.")
+    gates, state = finish(two)
+    assert state.status == "done"
+    assert gates.count("gate-4 Shop") == gates.count("gate-4 Till") == 1
+    writers = [at for at, x in enumerate(state.route) if x.name == "design-writer"]
+    # The second time is before the first app's last gate, and nothing new came later.
+    assert len(writers) == 2
+    after = state.route[writers[1] + 1]
+    assert (after.name, after.app) == ("gate-4", "Shop")
+    assert "- comments/gate-3-1.md" in two.last_seen("design-writer")["prompt"]

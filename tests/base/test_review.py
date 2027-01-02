@@ -262,6 +262,41 @@ def test_a_fault_that_comes_back_is_new_again(bench: Bench) -> None:
     assert state.seen_faults == {fault}
 
 
+def test_what_nobody_has_decided_is_a_question_and_no_fault() -> None:
+    open_one = (
+        "Not decided yet (D2): What is the lowest share? Until then the design follows "
+        "the suggestion: 10%"
+    )
+    found = review.build([], [], [open_one, PHONE])
+    assert [one.texts for one in found.faults] == [(PHONE,)]
+    (theme,) = found.themes
+    assert (theme.title, theme.undecided) == ("Not decided yet", True)
+    (rule,) = theme.rules
+    assert (rule.title, rule.text) == ("D2", open_one)
+    assert rule.parts[0].startswith("What is the lowest share? Until then")
+
+
+def test_what_the_documents_add_stands_together_for_each_document() -> None:
+    added = [
+        "Added to the design (Architecture): An alarm (B1). Nobody looks all day",
+        "Added to the design (Database design): An index; a second one. It's faster",
+        "Added to the design (Architecture): A limit. One computer could ask for all",
+    ]
+    # A run from before this change keeps its notes as they are.
+    before = "Added to the design: A nightly copy. A mistake must not take all data"
+    found = review.build([*added, before, "Look at the cost"], [], [])
+    checks, documents = found.themes
+    assert [rule.text for rule in checks.rules] == [before, "Look at the cost"]
+    assert documents.title == "Added to the design"
+    assert [(rule.title, rule.text) for rule in documents.rules] == [
+        ("Architecture", added[0]),
+        ("Architecture", added[2]),
+        ("Database design", added[1]),
+    ]
+    assert documents.rules[0].parts == ("An alarm (B1). Nobody looks all day",)
+    assert documents.rules[2].parts == ("An index; a second one. It's faster",)
+
+
 def test_a_hidden_test_that_runs_again_later_needs_nobody() -> None:
     moved = "A hidden test for REQ-3.a still fails. It runs again with task T-002."
     found = review.build([moved], [moved, OFFLINE], [])

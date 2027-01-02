@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
-from papers_example import full_set
+from papers_example import DECIDED, full_set
 from test_papers import DESIGN
 from test_word import paragraphs
 
@@ -350,7 +350,11 @@ def test_the_cover_names_who_wrote_reviewed_and_approved(folder: Path) -> None:
         "Security Reviewer: the design, 2026-12-02"
     )
     assert draft["Approved by"] == "Nobody yet"
-    assert draft["Decisions needed"].startswith("1, in the chapter")
+    assert draft["Decisions needed"] == "None"
+    text = (folder / SOLUTION).read_text(encoding="utf-8")
+    _write(folder, SOLUTION, text.replace(DECIDED, "Open").encode())
+    waiting = control(papers(folder)["Solution design"])
+    assert waiting["Decisions needed"].startswith("1, in the chapter")
     done = control(papers(folder, run_state(approved=True))["Solution design"])
     assert (done["Version"], done["Status"]) == ("1.0", "Approved")
     assert done["Approved by"] == "boss on 2026-12-04"
@@ -368,6 +372,18 @@ def test_a_change_after_the_approval_takes_the_approval_away(folder: Path) -> No
     assert row["Status"] == "Draft, changed since it was approved"
     assert row["Approved by"] == "Nobody yet"
     assert control(made["Solution design"])["Version"] == "1.0"
+    # At the last gate a person sees what changed, and approves them as they are.
+    at = "2026-12-06T09:00:00+00:00"
+    state.approvals.append(Approval("gate-4", "owner", at, None, state.versions))
+    made = papers(folder, state)
+    row = control(made["Architecture"])
+    assert (row["Version"], row["Status"]) == ("2.0", "Approved")
+    assert row["Approved by"] == "owner on 2026-12-06"
+    words = [said for _, said in paragraphs(made["Architecture"].data)]
+    assert "Approved at Gate 4, with the release." in words
+    # A document that didn't change keeps the approval that it had.
+    same = control(made["Solution design"])
+    assert (same["Version"], same["Approved by"]) == ("1.0", "boss on 2026-12-04")
 
 
 def test_the_screens_are_in_the_solution_design(folder: Path) -> None:
