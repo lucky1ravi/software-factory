@@ -11,6 +11,7 @@ from factory import plain
 from factory.config import Factory, Workflow
 from factory.notes import sort_notes
 from factory.pages import PAGE, PARTS, PICTURES, REPORT
+from factory.papers import FOLDER
 from factory.routes import RouteStep
 from factory.state import RunState
 
@@ -213,6 +214,8 @@ class Messages:
         if state.waiting and state.waiting.note:
             parts.append(quiet(state.waiting.note))
         seen, new = [n for n in state.files if not _shown(n)], state.new_files
+        # The design documents say what the agents' notes say, and more.
+        seen.sort(key=lambda name: f"{FOLDER}/" not in name)
         fresh = [self._file(state, name) for name in seen if name in new]
         known = [self._file(state, name) for name in seen if name not in new]
         if fresh:

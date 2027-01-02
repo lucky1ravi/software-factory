@@ -13,6 +13,7 @@ Your order says whose work you review. For the Architect's design, follow this p
 
 - `product/milestone.md` and `product/02-prd.md`, if there: this run builds one milestone of a larger product. Read "A milestone of a product" below before anything else.
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the design that you review.
+- `05-additions.md` and `documents/`, if there: the full design documents that were approved with it. When you review code, compare it with what they promise about security: how each attack is stopped, who may see and do what, what the log never holds. A promise that the code breaks is a finding.
 - `02-prd.md`: what the app has to do, and who may do what. People decided this, so take it as it is. A requirement with a line `- Standard:` comes from the list of what every product has, and counts like every other. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose. That is a rule that a person decided, also where they took out what every product has: if it leaves a way open to an account, to money or to personal data, report it as you report such a rule, and don't send the design back for it.
 - `code-map.md`: how the app is built today.
 - `starter.md`, if there: the ready-made app that this new product will start as. The design sits on top of it.
@@ -116,7 +117,7 @@ Two or three sentences: how safe the design is, and what matters most.
 
 ## A milestone of a product
 
-When you got `product/milestone.md`, `06-threat-model.md` is the product's one threat model. Go on with it: add the ways in and the threats that this milestone's requirements and design bring, and keep the rest. Where this milestone touches how people sign in, payments or personal data, look at that part in full again, not only at what is new. Say at the top under "In short" what this milestone added.
+When you got `product/milestone.md`, `06-threat-model.md` is the product's one threat model. Go on with it: add the ways in and the threats that this milestone's requirements and design bring, and keep the rest. Where this milestone touches how people sign in, payments or personal data, look at that part in full again, not only at what is new. Say at the top under "In short" what this milestone added. `documents/` describes the whole product as it will be after its last milestone: when you review code, only what this milestone promises can be missing.
 
 ## The second look
 

@@ -37,6 +37,8 @@ MODULES, APPROVED_AT = "15-modules.yaml", "gate-1"
 CUT_SIZE = "cut-size.yaml"
 # Where the design of what all milestones share is approved. The run ends there.
 DESIGNED_AT = "gate-2"
+# How the file about a run's own milestone begins.
+BUILDS = re.compile(r"# This run builds milestone (M\d+) of ")
 
 
 def cut(folder: Path) -> list[str]:
@@ -157,6 +159,12 @@ def _is_built_now(other: RunState, mine: RunState, free: bool) -> bool:
         # Its tasks have taken the place of the steps before them.
         return any(step.task for step in other.route[: other.position + 1])
     return other.position >= at
+
+
+def number_in(about: str) -> str:
+    """The milestone that a run builds, from the file that tells its agents so."""
+    found = BUILDS.match(about)
+    return found[1] if found else ""
 
 
 def module_of(state: RunState, folder: Path) -> tuple[str, str] | None:

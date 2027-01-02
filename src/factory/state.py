@@ -188,6 +188,16 @@ class RunState:
         """The step that the run has reached."""
         return self.route[self.position]
 
+    def insert_step(self, step: RouteStep, at: int | None = None) -> None:
+        """Put one more step into the run: where it is now, or at another place.
+
+        What was tried so far keeps belonging to its own step.
+        """
+        at = self.position if at is None else at
+        self.route.insert(at, step)
+        for one in (*self.attempts, *self.ahead):
+            one.position += one.position >= at
+
     @property
     def part(self) -> str:
         """The folder of the app in hand, inside the run's folder.

@@ -81,6 +81,7 @@ routes:
     - gate-1
     - architect
     - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
+    - design-writer
     - gate-2
     - test-designer
     - task-planner
@@ -105,6 +106,7 @@ routes:
     - gate-1
     - { agent: architect, when: design }
     - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate, when: design }
+    - { agent: design-writer, when: design }
     - { gate: gate-2, when: design }
     - test-designer
     - task-planner
@@ -126,6 +128,7 @@ routes:
     - gate-1
     - architect
     - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
+    - design-writer
     - gate-2
     - test-designer
     - task-planner
@@ -161,6 +164,7 @@ routes:
     - gate-1
     - architect
     - { agent: security-reviewer, reviews: architect, rounds: 2, after_rounds: next_gate }
+    - design-writer
     - gate-2
     - handover-learning
 

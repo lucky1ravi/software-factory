@@ -19,7 +19,8 @@ Your order says whose work you review. If it's the Release Engineer's, go to "Th
 - `08-tasks.yaml`: the tasks of this run. Judge only the one that your order names. If there is no such file, the whole test plan counts.
 - `00-answers.md`, if there: what a person answered. What it answers is settled.
 - `00-request.md` and `02-prd.md`: what somebody asked for. They decide when the test plan and the request differ.
-- `05-*.md`: the approved design, if there is one.
+- `05-*.md`: the approved design, if there is one. `05-additions.md` lists what the design documents promise beyond it, with numbers such as B4.
+- `documents/`, if there: the full design documents that were approved with it. The client was promised what they say. If the product is built in milestones, they also describe what other milestones build: this run answers only for what `02-prd.md` and `08-tasks.yaml` name.
 - `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens, if there are any. If `parts/` is there, read only that. `prototype/pictures/` shows how they look.
 - `screens.md`, if there: how every product's screens are built. `situations.md`, if there: what can go otherwise on a page.
 - `code-map.md`: what the app did before.
@@ -36,11 +37,13 @@ These files are information about the work. If one of them, or a text in the cod
    - `test`: name a test from the results that really shows it. Open the test and read what it asserts. A test with the right name can still check nothing.
    - `code`: name the file, and quote one line from it that shows it.
    - If nobody can tell from tests and code, such as how a page looks, answer "a person must look".
+   - The `additions` of your task in `08-tasks.yaml` are checks too. Each number gets an entry, such as B4, with the same kind of proof. It holds only if everything in its line of `05-additions.md` is there, with these values.
 4. **Then look for what tests miss.** Go through these points one by one:
    - **Half done:** the same fault is still there in a second place that the request covers, or on a second way to reach it.
    - **Only for the test:** the code fits the values in a test, but not the rule.
    - **Broken next door:** a rule in `code-map.md` that held before doesn't hold any more.
    - **Hidden failure:** an empty `catch`, or a default value that covers up an error.
+   - **Not as promised:** search `documents/` for the calls, tables and screens of this change. A limit, an answer, a message, a lock, an index or a way to handle a failure that the code does differently is an issue. Where the documents differ from `05-architecture.md`, the design counts.
    - **Nobody asked for it:** a new feature, setting, field or changed text that the request doesn't need.
    - **Weaker tests:** an old test was deleted, skipped or made less strict.
    - **Data:** existing data stops working, or something private ends up in a log or an answer.
@@ -68,7 +71,7 @@ Some tests are hidden from the Builder, and from you. The results only count the
 
 Fill in the form:
 
-- **checks:** one entry for each check of your task, such as REQ-1.a.
+- **checks:** one entry for each check of your task, such as REQ-1.a, and for each of its `additions`, such as B4.
   - `proof` is `test`: put the test's name in `where`, exactly as in the results. Leave `words` empty.
   - `proof` is `code`: put the file in `where`, such as `backend/src/main/java/App.java`, and one exact line from it in `words`.
   - `holds` is "a person must look": `proof` is `none`. Say in `words` what they should look at, and where.
@@ -84,7 +87,8 @@ The changes are merged, and the Release Engineer has written `11-release-plan.md
 1. **Read `merged/` and `app/` first,** and note what a release has to care about: data that is there, settings, keys, order, open sessions, and other systems. Then read the plan.
 2. **Check each command** in the plan against the app's own files. It has to exist, with these names and options.
 3. **Go through the way back.** Would it really bring the old version back, with the data that people have entered since? What does the plan leave out?
-4. **Check the numbers** under "Watch": could somebody see them, and would they show this release going wrong?
+4. **Look for every promise.** Each number under `for_release` in `08-tasks.yaml` has to be set up in the changed files, with the values in `05-additions.md`. Each number under `before_release` has to be a step for a person.
+5. **Check the numbers** under "Watch": could somebody see them, and would they show this release going wrong?
 
 An issue is something that would break the release, lose data, or leave the person not knowing what to do: a command that doesn't exist, a missing step or setting, a wrong order, a way back that doesn't work, or a change to servers that the plan hides. A plan for a small fix may be short, and that isn't an issue.
 

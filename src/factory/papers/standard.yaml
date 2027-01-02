@@ -1,0 +1,799 @@
+# What each of the four design documents must hold, chapter by chapter.
+#
+# The Design Writer writes to this, and a program checks its documents against it.
+#
+#   title    the chapter's heading, word for word, in this order
+#   holds    what the chapter has to say
+#   tables   the tables that it needs. `columns` are the headings, word for word. More
+#            columns may follow. `rows` is the least number of rows. `each` names a list
+#            from the design: every item of it must be in the table. `numbers` names the
+#            columns where every cell needs a number. `across` names a list whose items are more columns.
+#            `in_parts` means one such table in each part
+#   parts    `###` headings that the chapter needs: at least that many, or a list from the
+#            design with one for every item
+#   picture  a drawing that it needs: `parts` (mermaid flowchart), `row` (mermaid
+#            flowchart LR, with steps that follow each other in a row), `steps` (mermaid
+#            sequenceDiagram) or `data` (mermaid erDiagram)
+#   shows    what that drawing shows
+#   skip     true for a chapter that may say "Doesn't apply: ..." with the reason
+#
+# The lists: requirements (REQ-1), users (kinds of user), calls (GET /api/...), tables,
+# decisions (the files in adr/) and threats (those that aren't Low).
+
+- file: documents/solution-design.md
+  title: Solution design
+  readers: The client and its management. They decide on scope, dates, risks and money.
+  chapters:
+    - title: In short
+      holds: >-
+        What is built, for whom, and what changes for them. Then the questions that a
+        client's management asks first, each answered in one or two sentences: what is
+        delivered, what isn't, how many people it carries, how fast it is, what happens
+        when something fails, how long it can be down, how much can be lost, how data is
+        protected, how customers are kept apart, what people must decide now.
+      tables:
+        - { columns: Question | Answer | Chapter, rows: 10 }
+    - title: Scope
+      holds: >-
+        Everything that this release delivers, grouped as people would name it, and
+        everything that somebody might expect and won't get. What the requirements
+        leave for later or take out of the list of what every product has stands in
+        the second table, with the reason that a person gave.
+      tables:
+        - { columns: Capability | What people can do | Requirements, each: requirements }
+        - { columns: Not in this release | Why | When it could come }
+    - title: Milestones and acceptance
+      holds: >-
+        The steps in which it is delivered and what the client can do after each. When a
+        milestone is accepted is a list that a person can tick off, not "when it works".
+      tables:
+        - { columns: Milestone | What it delivers | Accepted when }
+      picture: row
+      shows: >-
+        The milestones in the order of delivery. Each box names one and, below it, what
+        the client can do after it.
+    - title: What delivery depends on
+      holds: >-
+        Everything that somebody else has to provide or decide: accounts, access, texts,
+        data, contracts, people. What waits for it, and what we do if it comes late.
+      tables:
+        - { columns: Needed | Who provides it | Needed by | What waits for it | If it is late, rows: 4 }
+    - title: People and what they use
+      holds: >-
+        Each kind of user: the jobs they come to do, the screens they do them on, on which
+        devices, how they get access and how they lose it, and what they can't do.
+      tables:
+        - { columns: Kind of user | Jobs | Screens | How they get in | What they may not do, each: users }
+      picture: parts
+      shows: >-
+        Each kind of user, the product, and every system outside it that the product
+        talks to. One look shows who uses it and what it depends on.
+    - title: How much it is used
+      holds: >-
+        The usage model that every size and target rests on: people, active people a day,
+        sign-ins, sessions at once, calls a second on average and at the busiest moment, new
+        records a day, files. Show the calculation of the busiest moment in one line. Every
+        figure has a basis: a requirement, a person's answer, a calculation or a numbered
+        assumption. What this request itself brings, such as bookings a day, has a row of its
+        own: worked out from the number of people who can do it, never from the costs or from a
+        round guess, and with how many of them the design can take before a limit is reached.
+      tables:
+        - { columns: Figure | At launch | After one year | After three years | Basis, rows: 8, numbers: At launch | After one year | After three years }
+    - title: How it is built
+      holds: >-
+        The product as a whole for a reader who doesn't program: each part, what it does for
+        people, what it keeps, and what people notice when it fails.
+      picture: parts
+      shows: >-
+        The parts of the product as a person who doesn't program would name them, what
+        is kept where, and the providers behind it.
+      tables:
+        - { columns: Part | What it does | What it keeps | What people notice when it fails, rows: 4 }
+    - title: Key journeys
+      holds: >-
+        The journeys that matter most, one part for each. Numbered steps from what the person
+        does to what is saved and what others see. Then what happens when it goes wrong: a
+        lost connection, a second click, somebody who was faster, missing rights.
+      parts: 4
+      picture: row
+      shows: >-
+        The most important journey as steps in a row, from what the person does to what
+        they see at the end.
+    - title: Connections to other systems
+      holds: >-
+        One part for each system outside the product: what it is for, which data crosses and
+        in which direction, how both sides prove who they are, what people see while it is
+        down, how differences are found and corrected, what is needed to change the provider.
+      tables:
+        - { columns: System | What for | What crosses | Protection | When it is down | Changing the provider }
+      skip: true
+    - title: What can be changed without a release
+      holds: >-
+        Settings, texts, limits and rights that the client or an operator can change, with
+        the value that they start with. Say also what does need a release.
+      tables:
+        - { columns: Setting | Who changes it | Starts as | What it affects, rows: 3 }
+    - title: Data protection in short
+      holds: >-
+        Which personal data there is, why, who sees it and how long it stays, and how a
+        person gets a copy, a correction or erasure. The document "Data protection and
+        security" has the details.
+      tables:
+        - { columns: Personal data | Why it is needed | Who sees it | How long it is kept, rows: 2 }
+    - title: Security in short
+      holds: >-
+        The misuse that would hurt this client most, in everyday words, what stops it, and
+        how that is proved before the release.
+      tables:
+        - { columns: What could happen | What stops it | How it is proved, rows: 6 }
+    - title: Speed, load and availability
+      holds: >-
+        Every target with how the design reaches it. Then the tests before the release, each
+        with the load it puts on and the result that counts as passed. The load of the tests
+        follows from the usage model.
+      tables:
+        - { columns: What | Target | How it is reached | How it is measured, rows: 5, numbers: Target }
+        - { columns: Test | Load | Passed when, rows: 3, numbers: Load | Passed when }
+    - title: Where it runs, and how it comes back
+      holds: >-
+        The environments, what is in each and who may change it. How a release gets there,
+        and how the product comes back after an outage: time until it runs again and data
+        that may be lost.
+      tables:
+        - { columns: Environment | What it is for | Which data | Who may change it, rows: 2 }
+        - { columns: What happens | Back within | Data that can be lost | How, rows: 3 }
+      picture: row
+      shows: >-
+        The way of a change to production: every environment in order, with who says yes
+        before the next.
+    - title: How we know that it helps
+      holds: >-
+        What the client can measure after the start to see whether the product is worth it,
+        with where the figure comes from.
+      tables:
+        - { columns: Measure | How it is counted | Good when | Where it comes from, rows: 4 }
+    - title: Starting to use it
+      holds: >-
+        From the finished product to people who work with it: moving data in, first accounts,
+        training, a trial with a few people, the day of the start, and going back if it
+        fails.
+      tables:
+        - { columns: Step | Who | When | Done when, rows: 5 }
+    - title: Who does what
+      holds: >-
+        Who decides, builds, checks, operates and helps users, before and after the start.
+        Use roles, not names of people. Then what is handed over at the end.
+      tables:
+        - { columns: Task | Responsible | Helps | Is told, rows: 7 }
+    - title: Risks
+      holds: >-
+        What can still endanger dates, quality, use or money. Risks of this product and this
+        client, not of software in general. Each has something that is really done about it.
+      tables:
+        - { columns: No | Risk | Severity | What we do about it | Owner, rows: 8 }
+    - title: Decisions needed
+      holds: >-
+        What a person still has to decide, with your suggestion, so that work can go on
+        meanwhile. Without open decisions, say so in a sentence.
+      tables:
+        - { columns: No | Decision | Why it matters | Suggestion | Who decides | Needed by }
+      skip: true
+    - title: Assumptions
+      holds: >-
+        Everything that this set takes as given and nobody has said. All four documents refer
+        to these numbers.
+      tables:
+        - { columns: No | Assumption | If it is wrong | How it gets checked, rows: 5 }
+    - title: Words used
+      holds: A sentence on which words these are, then every term that a reader from the client's business may not know.
+      tables:
+        - { columns: Term | Meaning, rows: 8 }
+
+- file: documents/architecture.md
+  title: Architecture
+  readers: Engineers who build, check and run the product, and the client's technical people.
+  chapters:
+    - title: In short
+      holds: >-
+        The shape of the system in one paragraph, the three to five decisions that shape it,
+        and what limits it first when it grows.
+    - title: What drives the design
+      holds: >-
+        The goals of the client and what each one forces the design to do. A goal without a
+        consequence for the design doesn't belong here.
+      tables:
+        - { columns: Goal | What it means for the design | Where it comes from, rows: 5 }
+    - title: Limits that we accept
+      holds: >-
+        What was fixed before the design started: standards, existing apps and contracts,
+        laws, skills of the team.
+      tables:
+        - { columns: Limit | Where it comes from | What it leads to, rows: 4 }
+    - title: Quality targets
+      holds: >-
+        Speed, load, availability, recovery, security, ease of change, accessibility. Each
+        with a figure, the means by which the design reaches it, and the measurement that
+        proves it.
+      tables:
+        - { columns: Quality | Target | How it is reached | How it is measured, rows: 7 }
+    - title: Principles
+      holds: >-
+        The rules that every later change has to follow, each with what it prevents in this
+        product.
+      tables:
+        - { columns: Principle | What it means here | What it prevents, rows: 5 }
+    - title: The system and what is around it
+      holds: >-
+        Everybody and everything outside that talks to it, also the operators, the pipeline
+        and the cloud provider.
+      picture: parts
+      shows: >-
+        The system as one box in the middle, and everybody and everything outside that
+        talks to it.
+      tables:
+        - { columns: Who or what | Direction | What crosses | Protection, rows: 4 }
+    - title: Parts
+      holds: >-
+        The parts of the system and where the line between them runs. For each: what it owns,
+        what it offers to others, what it needs, how critical it is, and what it must not do.
+      tables:
+        - { columns: Part | Owns | Offers | Needs | How critical, rows: 5 }
+      picture: parts
+      shows: >-
+        The parts inside the system, what each one keeps, and which part calls which.
+    - title: Technology
+      holds: >-
+        Each tool with its version, the reason, and what else was considered for the job. Say
+        what is new for the team.
+      tables:
+        - { columns: For | Chosen | Why | Also considered, rows: 6 }
+    - title: The screens
+      holds: >-
+        How the code of the screens is organised, where data is kept in the browser and when
+        it is thrown away, how a session is held, what is shown while loading, when empty,
+        without a connection and after an error. Then the attacks on a browser and what stops
+        each one here.
+      tables:
+        - { columns: Attack or fault | What stops it here, rows: 5 }
+      skip: true
+    - title: The API
+      holds: >-
+        The rules for every call: the order in which a request is checked, the form of an
+        error, pages and filters, repeated calls, changes that keep old callers working. Then
+        every call.
+      tables:
+        - { columns: Order | Check | Answer when it fails, rows: 5 }
+        - { columns: Call | Who may use it | What it does | Can it be repeated | Errors, each: calls }
+      skip: true
+    - title: Inside the server
+      holds: >-
+        The layers of the code and what may call what. Where rules, transactions and locks
+        belong. How input is checked, how errors become answers, how two people changing the
+        same thing are handled.
+      tables:
+        - { columns: Layer | Does | Must not, rows: 3 }
+      skip: true
+      picture: parts
+      shows: >-
+        The layers of the code from the call to the database, with what each layer may
+        call.
+    - title: Work in the background
+      holds: >-
+        Jobs, events and messages: what starts them, how often they are tried again, how
+        nothing happens twice, what is left after a crash, who notices a job that hangs. If
+        the product has none, say which later need would bring the first one.
+      tables:
+        - { columns: Job or event | Started by | Tried again | Never twice because | If it keeps failing }
+      skip: true
+    - title: Main flows
+      holds: >-
+        One part for each flow that is hard, risky or used most, with a drawing of the steps,
+        the transaction borders, the checks on the way, and what happens at each step if it
+        fails there.
+      parts: 3
+      picture: steps
+      shows: >-
+        For each flow the steps between the person, the parts and the database, with a
+        note where the transaction starts and ends.
+    - title: Sign-in, roles and sessions
+      holds: >-
+        How a person proves who they are, how a session starts, lives and ends, where rights
+        are checked, and what happens at once when a role changes or a person leaves.
+      tables:
+        - { columns: Subject | Rule | Where it is enforced, rows: 7 }
+    - title: Keeping customers and people apart
+      holds: >-
+        How one customer company never sees another's data, at every layer: address, session,
+        call, query, database, files, search, background work, logs, exports, support. For a
+        product with one company, the same for people and roles, and what would have to change
+        for a second company.
+      tables:
+        - { columns: Layer | How it is kept apart | How it is tested, rows: 5 }
+      picture: row
+      shows: >-
+        The places that a call passes on its way to a row, in order, each with what it
+        checks about the customer and the person.
+    - title: Limits and overload
+      holds: >-
+        How much one person, one address and one customer may ask for. What gives way first
+        when there is too much, and what must keep working.
+      tables:
+        - { columns: What is limited | Limit | What the caller gets | Why this value, rows: 4, numbers: Limit }
+        - { columns: Order | What gives way | What people notice, rows: 3 }
+    - title: Files in and out
+      holds: >-
+        Uploads, downloads, pictures and exports: kinds, sizes, checks, where they are kept,
+        who can open them, how long they stay, and the attacks through files with what stops
+        them.
+      tables:
+        - { columns: File | Who | Kind and size | Checks | Where it stays | How long }
+      skip: true
+    - title: Where it runs
+      holds: >-
+        Every piece in the cloud with its starting size and how it grows, the network with
+        what can reach what, and the path of a request from the browser to the database.
+      picture: parts
+      shows: >-
+        Every piece in the cloud inside its network and zone, what can reach what, and
+        where the internet ends.
+      tables:
+        - { columns: Piece | What it is for | Size at the start | Grows when | Reachable from, rows: 5 }
+    - title: Environments and settings
+      holds: >-
+        What differs between the environments, every setting that the program reads, and where
+        secrets are kept. Never write a real secret.
+      tables:
+        - { columns: Setting | What it does | Secret | Kept in, rows: 4 }
+    - title: From code to production
+      holds: >-
+        The stages that every change passes, what each one checks, and when it stops the
+        change.
+      tables:
+        - { columns: Stage | What it checks | Stops the change when, rows: 7 }
+      picture: row
+      shows: >-
+        The stages that a change passes, in order, each with what it checks.
+    - title: Releasing and going back
+      holds: >-
+        How each kind of change goes live, who approves it, and how it is undone, with the
+        time that it takes. A change of the database is a kind of its own.
+      tables:
+        - { columns: Kind of change | How it goes live | Who approves | How it is undone, rows: 4 }
+    - title: Seeing what happens
+      holds: >-
+        What is measured and logged, and what never gets into a log. Every quality target has
+        a signal, and every alarm has a person and a first step.
+      tables:
+        - { columns: Signal | What it tells | Where it is seen, rows: 5 }
+        - { columns: Alarm | Goes off when | Who gets it | First step, rows: 5, numbers: Goes off when }
+    - title: When something fails
+      holds: >-
+        Every part and every provider of the chapters before, and what happens if it is down,
+        slow or wrong: what people see, what the system does by itself, what a person does.
+      tables:
+        - { columns: What fails | What people see | What happens by itself | What a person does | Back within, rows: 7 }
+    - title: Room to grow
+      holds: >-
+        The load at the start, the load that each part can carry, and which one gives first.
+        Show the calculation. Then the next step when that point comes near.
+      tables:
+        - { columns: Resource | Needed at the start | Needed after three years | Its limit | Next step, rows: 4, numbers: Needed at the start | Needed after three years }
+    - title: Recovery from a disaster
+      holds: >-
+        Data deleted by mistake, a broken release, a lost database, a lost region: the steps
+        in order with how long each takes, who starts them, and how often that is practised.
+      tables:
+        - { columns: What was lost | Back within | Data that can be lost | Steps, rows: 4 }
+        - { columns: What is practised | How often | Passed when, rows: 2 }
+      picture: row
+      shows: >-
+        Losing the database, from the alarm to normal work: the steps in order, each
+        with how long it takes.
+    - title: Choices and what else was possible
+      holds: >-
+        Every choice that is expensive to change later, one part for each: the options with
+        what speaks for and against each, the choice, the reason, and the disadvantage that we
+        accept with it. Every record of a decision is here, and also choices that the design
+        made without a record. The first part is the way in which the request as a whole is
+        solved: at least two other ways to reach the same goal, with what speaks for each and
+        why it wasn't chosen. Then all of them in one table.
+      parts: 4
+      tables:
+        - { columns: Option | For | Against, rows: 2, in_parts: true }
+        - { columns: No | Decision | Reason | What we accept with it | State, each: decisions, rows: 4 }
+    - title: Technical risks and open points
+      holds: >-
+        What can still go wrong with this design, and what nobody has measured or decided yet.
+      tables:
+        - { columns: No | Risk or open point | Severity | What we do about it | Owner, rows: 5 }
+    - title: Words used
+      holds: A sentence on which words these are, then the technical terms and short forms of this document.
+      tables:
+        - { columns: Term | Meaning, rows: 8 }
+
+- file: documents/database-design.md
+  title: Database design
+  readers: Engineers who build the database, and those who keep it healthy.
+  chapters:
+    - title: In short
+      holds: >-
+        Which database, how many tables, how much data at the start and after three years,
+        and the few decisions that matter most.
+    - title: Principles
+      holds: The rules for data in this product, each with what it prevents.
+      tables:
+        - { columns: Principle | What it means here | What it prevents, rows: 5 }
+    - title: Which database, and how it is laid out
+      holds: >-
+        The options for the kind of database and for the layout in databases and schemas, with
+        what speaks for and against each, the choice, and when it would have to be looked at
+        again.
+      tables:
+        - { columns: Option | For | Against | Chosen, rows: 3 }
+      skip: true
+    - title: Rules for every table
+      holds: >-
+        Names, keys, times and time zones, money, text, optional values, deleting, versions of
+        a row, standard columns.
+      tables:
+        - { columns: Subject | Rule | Reason, rows: 8 }
+      skip: true
+    - title: All tables
+      holds: >-
+        The tables on one page: what each holds, which part of the system owns it, and how
+        large it gets.
+      picture: data
+      shows: >-
+        Every table with its keys and the columns that link it to others.
+      tables:
+        - { columns: Table | What it holds | Owned by | Rows at the start | Rows after three years, each: tables, numbers: Rows at the start | Rows after three years }
+      skip: true
+    - title: Every table in detail
+      holds: >-
+        One part for each table, with its name as the heading. What it is for, every column,
+        keys and indexes, the rules that the database itself enforces, and who writes to it and
+        when.
+      parts: tables
+      tables:
+        - { columns: Column | Type | Rules | What it holds | Personal data, in_parts: true }
+      skip: true
+    - title: Keeping customers and people apart
+      holds: >-
+        The ways to keep several customer companies apart in a database, compared, and the one
+        that is used. How it is enforced in the query, by the database itself and in tests, with
+        the SQL. For one company, what is ready for a second one.
+      tables:
+        - { columns: Way | For | Against | Chosen, rows: 3 }
+        - { columns: Level | What enforces it, rows: 3 }
+      skip: true
+    - title: History of changes
+      holds: >-
+        Which changes can be seen later, who, when, old and new value. How that is written so
+        that it can't be avoided or altered, and how it is used when something went wrong.
+      tables:
+        - { columns: What is recorded | What it holds | Written by | Who can read it, rows: 2 }
+      skip: true
+    - title: Kinds of data
+      holds: >-
+        The classes from public to secret, the columns in each, and what the class demands in
+        storage, logs, exports and test data. Every table has a place.
+      tables:
+        - { columns: Class | Which data | What it demands, rows: 3, each: tables }
+      skip: true
+    - title: Personal data
+      holds: >-
+        Every column that says something about a person: why it is needed, on which legal ground
+        it could rest, who sees it and how long it stays. Mark the legal ground as a suggestion
+        until a person who knows the law has confirmed it.
+      tables:
+        - { columns: Data | Table and column | Why | Suggested legal ground | Who sees it | Kept for }
+      skip: true
+    - title: Protection of single fields
+      holds: >-
+        What is hashed, encrypted or shortened, with which method, who can undo it, and what a
+        thief of a copy of the database would have.
+      tables:
+        - { columns: Field | Protection | Who can read the original | What a stolen copy gives away }
+      skip: true
+    - title: How long data is kept
+      holds: >-
+        Every table and every other place where data stays, also logs, files and backups. What
+        deletes it, and how one can see that this worked.
+      tables:
+        - { columns: Data | In the product | After that | Reason | What deletes it, rows: 4, each: tables }
+      skip: true
+      picture: row
+      shows: >-
+        The life of a record from the moment it is written until nothing of it is left,
+        also in logs and backups, with the time at each step.
+    - title: Erasure, correction and copies
+      holds: >-
+        What happens in each table when a person leaves, asks for erasure, correction or a copy,
+        and when a whole customer leaves. What has to stay, and why. The steps in order.
+      tables:
+        - { columns: Table or place | When a person is erased | When a customer leaves, each: tables }
+      skip: true
+    - title: Indexes
+      holds: >-
+        The rules for an index, and every index with the screen or job that needs it. Give the
+        SQL of the ones that aren't obvious, and say which index was left out on purpose.
+      tables:
+        - { columns: Index | Table and columns | Serves | Why this order of columns, rows: 2 }
+      skip: true
+    - title: Size
+      holds: >-
+        The calculation: new rows a day from the usage model, bytes a row, and what that makes
+        with indexes and history.
+      tables:
+        - { columns: Table | New rows a day | Bytes a row | After one year | After three years | Basis, each: tables, numbers: New rows a day | Bytes a row | After one year | After three years }
+      skip: true
+    - title: Load and heavy queries
+      holds: >-
+        Reads and writes a second at the busiest moment, and the queries that get slow first:
+        how often they run, how many rows they touch, and the time that they may take.
+      tables:
+        - { columns: Query or job | How often | Rows it touches | May take | How it stays fast, rows: 4, numbers: Rows it touches | May take }
+      skip: true
+    - title: Splitting and archiving large tables
+      holds: >-
+        For each table that grows without end: at which size it is split, by what, and what is
+        archived. If none is needed now, the figure at which it is, and how it can be added
+        without downtime.
+      tables:
+        - { columns: Table | Split by | From which size | What happens with old parts }
+      skip: true
+    - title: Server and connections
+      holds: >-
+        The size of the database server with the reason. The budget of connections as a
+        calculation: programs times pool, plus jobs and people, against the limit of the server.
+        Then the settings that matter, such as time limits for queries and locks.
+      tables:
+        - { columns: Who connects | How many copies | Connections each | Together, rows: 2, numbers: Together }
+        - { columns: Setting | Value | Reason, rows: 4 }
+      skip: true
+      picture: parts
+      shows: >-
+        Every program that opens connections, how many each may hold, and how that adds
+        up against what the server allows.
+    - title: Caches and read copies
+      holds: >-
+        What is kept outside the database for speed, how old it may be and what throws it away.
+        Without a cache, say what the first one would be and at which load.
+      tables:
+        - { columns: What | Where | How old it may be | Thrown away when }
+      skip: true
+    - title: Changing the database
+      holds: >-
+        The rules for a migration while the product is running, the ones of this release in
+        order, how a change that breaks the old version is cut in two releases, who approves,
+        and how it is undone.
+      tables:
+        - { columns: Change | First release | Later release, rows: 4 }
+        - { columns: Kind of change | Who approves | How it is undone, rows: 3 }
+      skip: true
+      picture: row
+      shows: >-
+        A change that can't be made in one step: what is released in which order, so
+        that the old and the new program both work at every moment.
+    - title: Backup and getting data back
+      holds: >-
+        What is backed up, how, how often, how long it is kept and where. Getting back one row,
+        one table, one customer and everything, with the time for each. Restoring is practised.
+      tables:
+        - { columns: What | How | How often | Kept for | Where, rows: 2 }
+        - { columns: What was lost | How it comes back | Takes | Practised, rows: 3 }
+      skip: true
+      picture: row
+      shows: >-
+        Getting a lost database back: the steps in order, each with how long it takes
+        and who does it.
+    - title: Who can reach the database
+      holds: >-
+        Every login of a program or a person and what it may do, with the SQL for the rights.
+        Then the attacks on a database and what answers each one here.
+      tables:
+        - { columns: Login | Used by | May | May not, rows: 2 }
+        - { columns: Threat | Answer here, rows: 5 }
+      skip: true
+    - title: Reports and data for others
+      holds: >-
+        Which figures and exports are taken from this database, how they are kept from slowing
+        it down, and which data must not leave it.
+      skip: true
+    - title: Looking after it
+      holds: >-
+        The regular work with who does it and how often, and the values at which somebody is
+        told.
+      tables:
+        - { columns: Task | How often | Who | With what, rows: 5 }
+        - { columns: Value | Warning at | Alarm at | First step, rows: 5, numbers: Warning at | Alarm at }
+      skip: true
+    - title: Risks and open points
+      holds: What can still go wrong with the data, and what has to be decided.
+      tables:
+        - { columns: No | Risk or open point | Severity | What we do about it | Owner, rows: 4 }
+      skip: true
+    - title: Words used
+      holds: A sentence on which words these are, then the terms and short forms of this document.
+      tables:
+        - { columns: Term | Meaning, rows: 6 }
+
+- file: documents/data-protection-and-security.md
+  title: Data protection and security
+  readers: The client's people for security, data protection and law, and its auditors.
+  chapters:
+    - title: In short
+      holds: >-
+        What we promise the client about its data, how each promise is kept, and how the client
+        can check it. Only promises that the design keeps.
+      tables:
+        - { columns: Promise | How it is kept | How it can be checked, rows: 6 }
+    - title: What is at stake
+      holds: >-
+        What could be lost, what that looks like for this client on an ordinary day, and who
+        bears the damage.
+      tables:
+        - { columns: Loss | What it looks like here | Who bears it, rows: 5 }
+    - title: Who is responsible for which data
+      holds: >-
+        For each kind of data, who decides about it and who only processes it. Roles in the
+        sense of the law are suggestions until a person who knows the law confirms them.
+      tables:
+        - { columns: Data | Who decides about it | Who processes it | What follows from that, rows: 3 }
+      picture: row
+      shows: >-
+        The people whose data it is, the client, us and every supplier, in the order in
+        which the data passes, with what ties each to the next.
+    - title: Who might attack
+      holds: >-
+        People inside and outside with a reason to misuse this product. What they want, what
+        they can do already without breaking anything, and where they would start.
+      tables:
+        - { columns: Who | What they want | What they can do already | Where they would start, rows: 6 }
+    - title: How it could go wrong
+      holds: >-
+        Stories that could happen with this product, each with somebody who does something
+        particular to a named part, screen, call or table. Every threat of the security review
+        that isn't Low is one of them. Add stories of insiders, of people who left, of stolen
+        devices, of lost data, of providers and of plain mistakes.
+      tables:
+        - { columns: No | What happens | How it would be done | What is lost | What stops it | How it is noticed, rows: 15, each: threats }
+    - title: Several layers of protection
+      holds: >-
+        The layers from the network to the people. Each layer assumes that the one before it has
+        failed.
+      tables:
+        - { columns: Layer | Protection | Still holds if, rows: 6 }
+      picture: parts
+      shows: >-
+        The layers from the internet to the data, each with its checks.
+    - title: Keeping customers and people apart
+      holds: >-
+        How it is made certain that nobody sees the data of another customer, or data that their
+        role doesn't cover, and the tests that try exactly that.
+      tables:
+        - { columns: Attempt | What answers it | Test, rows: 5 }
+    - title: Sign-in and sessions
+      holds: >-
+        Rules for passwords and second steps, tries, locks, recovery, sessions, devices, and
+        what happens when somebody leaves. Say why each value was chosen.
+      tables:
+        - { columns: Subject | Rule | Why, rows: 7 }
+    - title: Who may see and do what
+      holds: >-
+        One row for each kind of data and each action that matters, one column for each kind of
+        user. Then what each kind of user can take out of the product as a file.
+      tables:
+        - { columns: Data or action, rows: 8, across: users }
+    - title: People with special rights
+      holds: >-
+        Admins of the product, operators, engineers and the cloud account: what they can reach,
+        how they get access, for how long, who sees that they used it, and what nobody can do
+        alone.
+      tables:
+        - { columns: Who | Can reach | How they get access | How it is seen, rows: 3 }
+      picture: row
+      shows: >-
+        How an engineer gets at production data: from the request to the moment the
+        access ends, with who approves and what is recorded.
+    - title: Encryption and keys
+      holds: >-
+        What is encrypted on the way and where it lies. Every key and secret: what it protects,
+        where it is kept, who can use it, how it is changed, and what to do if it gets out.
+      tables:
+        - { columns: Key or secret | Protects | Kept in | Who can use it | Changed, rows: 3 }
+      picture: parts
+      shows: >-
+        Where data is encrypted on its way and where it lies, and where each key is
+        kept.
+    - title: Records that prove what happened
+      holds: >-
+        What is recorded, what is never recorded, who can read it, how it is kept from being
+        altered, and how long it stays. What an investigator could answer with it.
+      tables:
+        - { columns: Record | What it holds | What it never holds | Who can read it | Kept for, rows: 2 }
+    - title: Collecting only what is needed
+      holds: >-
+        Each kind of personal data put in question: is it needed, or can the job be done with
+        less? Say what was left out for this reason.
+      tables:
+        - { columns: Data | Needed for | Could it be less | Decision, rows: 3 }
+      skip: true
+    - title: Laws and duties
+      holds: >-
+        The laws on personal data where the users are, and duties of this kind of business. What
+        each one asks and what the product does for it. Say what is still open. Only name a law
+        that you are certain about, and mark that a person who knows the law has to confirm this
+        chapter.
+      tables:
+        - { columns: Duty | What it asks | How it is met here | Still open, rows: 6 }
+      skip: true
+    - title: Rights of people
+      holds: >-
+        How a person learns what is kept, gets a copy, a correction or erasure. The way of a
+        request step by step, who answers, and within what time.
+      tables:
+        - { columns: Right | How to ask | What happens | Answered within, rows: 4 }
+      skip: true
+      picture: row
+      shows: >-
+        The way of a request for a copy or for erasure: the steps in order, each with
+        who does it and by when.
+    - title: Requests from authorities
+      holds: >-
+        What happens when the police, a court or an authority asks for data: who may answer, what
+        is checked, what is recorded, who is told.
+      skip: true
+    - title: When data has leaked
+      holds: >-
+        The first hour, the first day and the first weeks: who leads, how it is stopped, what is
+        kept as proof, who is told and by when. Name the technical steps in this product.
+      tables:
+        - { columns: When | What is done | Who, rows: 6 }
+      picture: row
+      shows: >-
+        The steps from the first sign to the report afterwards, each with its deadline.
+    - title: When data is lost or damaged
+      holds: >-
+        Deleted by mistake, encrypted by an attacker, wrong through a fault in the program: how
+        it is noticed, how it comes back, how one knows that it is right again.
+      tables:
+        - { columns: What happens | How it is noticed | How it comes back | Data that can be lost, rows: 4 }
+    - title: Suppliers
+      holds: >-
+        Every company that could touch the data: what it gets, in which country, what the
+        contract has to say, and what happens to the data at the end. AI services used for
+        building are suppliers too.
+      tables:
+        - { columns: Supplier | What for | Which data it gets | Where | Protection, rows: 1 }
+    - title: Building it safely
+      holds: >-
+        What is checked on every change, on packages from others, on secrets in code and on the
+        servers, and what stops a release. How a hole that somebody reports is handled, with
+        times by severity.
+      tables:
+        - { columns: Practice | When | Stops the work when, rows: 6 }
+        - { columns: Severity | Fixed within, rows: 3 }
+    - title: Proof for the client
+      holds: >-
+        What a client can ask for: tests, reports, drills, records. How often each is done, by
+        whom, and what doesn't exist yet.
+      tables:
+        - { columns: Proof | How often | By whom | State, rows: 5 }
+    - title: What risk remains
+      holds: >-
+        What is still possible after all of this, why it is accepted, who has to accept it, and
+        what would make us think again.
+      tables:
+        - { columns: No | Risk | Level | Why it is accepted | Owner, rows: 4 }
+    - title: Decisions needed
+      holds: >-
+        What the client's people for security, data protection or law still have to decide, with a
+        suggestion. Without any, say so in a sentence.
+      tables:
+        - { columns: No | Decision | Why it matters | Suggestion | Who decides | Needed by }
+      skip: true
+    - title: Words used
+      holds: A sentence on which words these are, then the terms and short forms of this document.
+      tables:
+        - { columns: Term | Meaning, rows: 6 }

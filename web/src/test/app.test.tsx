@@ -13,6 +13,7 @@ import Activity from "../features/run/Activity";
 import { activity } from "../features/run/history";
 import CreateAppForm from "../features/run/CreateAppForm";
 import DecisionPanel from "../features/run/DecisionPanel";
+import DesignDocumentsCard from "../features/run/DesignDocumentsCard";
 import DocumentView from "../features/run/DocumentView";
 import Documents from "../features/run/Documents";
 import PrototypeCard from "../features/run/PrototypeCard";
@@ -57,7 +58,7 @@ const DETAIL: Detail = {
   actions: {
     approve: "gate-1", send_back: "gate-1",
     send_back_to: [{ agent: "product-analyst", label: "Agent 2, Product Analyst" }],
-    answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false,
+    answer: false, again: false, advice_needed: false, resume: false, needs_app_name: false, create_app: false, stop: true, limit: true, change: false, documents: false,
   },
   review: { decisions: [], targets: [], faults: [], themes: [] },
   question: "", questions: [], targets: [], assumptions: [], notes: [], open_points: [], left_over: [], pulls: {}, pull: "", part: "", app_tests: null, minutes_used: 1, minutes_limit: 360, log: [],
@@ -169,6 +170,25 @@ test("what agents write can't run code or fetch pictures", () => {
     <Markdown text={'<script>alert(1)</script>\n\n![x](https://evil.example/p.png)\n\n[go](javascript:alert(1))'} />,
   );
   expect(container.querySelector("script, img, a")).toBeNull();
+});
+
+test("a drawing is shown as the picture that the server drew, with its title above", () => {
+  const drawn = "data:image/svg+xml;base64,PHN2Zy8+";
+  const text = '![Every way leads through the app](drawing-1 "Nothing else reaches the data.")\n\n![](drawing-colours)';
+  const { container } = show(<Markdown text={text} pictures={{ "drawing-1": drawn, "drawing-colours": drawn }} />);
+  const picture = screen.getByRole("img", { name: "Every way leads through the app" });
+  expect(picture).toHaveAttribute("src", drawn);
+  expect(screen.getByText("Nothing else reaches the data.")).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "What the colours mean" })).toBeInTheDocument();
+  expect(container.querySelectorAll("img")).toHaveLength(2);
+});
+
+test("the text can't name a picture that the server did not draw", () => {
+  const pictures = { "drawing-1": "https://evil.example/p.png", "drawing-2": "data:text/html;base64,PHN2Zy8+" };
+  const text = "![a](drawing-1)\n\n![b](drawing-2)\n\n![c](drawing-3)\n\n![d](constructor)\n\n![e](toString)";
+  const { container } = show(<Markdown text={text} pictures={pictures} />);
+  expect(container.querySelector("img")).toBeNull();
+  expect(screen.getByText("[picture: d]")).toBeInTheDocument();
 });
 
 test("links to this run's files open in the app, and no others", () => {
@@ -985,4 +1005,28 @@ test("a file of a list can't run a formula, and keeps commas and quotes", () => 
 
 test("a time in a file of a list is one a spreadsheet reads", () => {
   expect(toCsv(["Sent"], [["2026-05-04T10:30:00+00:00"]])).toMatch(/^Sent\r\n2026-05-0\d \d\d:\d\d\r\n$/);
+});
+
+test("the design documents can be downloaded one by one or all together", () => {
+  const documents = [
+    { name: "02-prd.md", title: "Requirements", group: "Scope", new: false },
+    { name: "documents/solution-design.md", title: "Solution design", group: "Design", new: false },
+    { name: "documents/architecture.md", title: "Architecture", group: "Design", new: false },
+  ];
+  show(<DesignDocumentsCard detail={{ ...DETAIL, documents }} busy={false} />);
+  expect(screen.getByRole("link", { name: "Download all as Word" })).toHaveAttribute("href", "/api/runs/0012-x/design-documents");
+  expect(screen.getAllByRole("link", { name: /^Download .+ as Word$/ })).toHaveLength(3);
+  expect(screen.getByRole("link", { name: "Download Solution design as Word" })).toHaveAttribute("href", "/api/runs/0012-x/word?name=documents%2Fsolution-design.md");
+  expect(screen.queryByText("Requirements")).toBeNull();
+});
+
+test("an older request can still get its design documents", async () => {
+  const fetcher = answerWith(200, { sent: "/documents" });
+  const { container } = show(<DesignDocumentsCard detail={DETAIL} busy={false} />);
+  expect(container).toBeEmptyDOMElement();
+  show(<DesignDocumentsCard detail={{ ...DETAIL, actions: { ...DETAIL.actions, documents: true } }} busy={false} />);
+  await userEvent.click(screen.getByRole("button", { name: "Write the documents" }));
+  expect(await screen.findByText(/^Sent. The factory begins/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Write the documents" })).toBeNull();
+  expect(JSON.parse(String(posted(fetcher)[0]![1]?.body))).toEqual({ command: "documents", seen: "abc" });
 });

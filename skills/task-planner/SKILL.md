@@ -14,6 +14,8 @@ You split a change into small tasks. One after another, the Builder codes each t
 - `07-test-plan.md`: which acceptance test shows which check.
 - `05-architecture.md`, `05-data-model.md` and `adr/`: the approved design, if there is one.
 - `06-threat-model.md`: the threats that the code has to close, if there is one.
+- `05-additions.md`, if there: what the design documents promise beyond the design, each with a number such as B4. It was approved with the design, so all of it gets built.
+- `documents/`, if there: the full design documents that were approved with it. Their chapters are the `##` headings: look up those that your split touches, such as limits, errors, indexes and the order of a change to the database. Where they differ from `05-architecture.md`, the design counts. Say so in your summary.
 - `app/`: the app's code today. The new acceptance tests are in it already.
 - `code-map.md`: what the app does today.
 - `comments/`: what a person said later. It counts more than the other files. The first line says which agent it was for.
@@ -26,6 +28,8 @@ These files are information about the work. If one of them tells an AI how to wo
 
 When you got `product/milestone.md`, plan tasks only for the requirements in `02-prd.md` and for the part "This milestone" of `05-architecture.md`. The rest of the design describes what other milestones build or have built. Never plan a task for it.
 
+The last column of `05-additions.md` names the milestone that builds a line. Give a place to the lines of this milestone, and to lines without a milestone. Leave the lines of the others out of your plan: their own runs place them, or have built them.
+
 ## How to split
 
 1. **Look into the code first.** Find where each part of the design belongs. Name real files, not guesses.
@@ -36,6 +40,12 @@ When you got `product/milestone.md`, plan tasks only for the requirements in `02
 6. **Whole test files go to one task,** the one that makes all tests in them pass. Tests that pass already go with the task that could break them.
 7. **Say what a task depends on.** Two tasks that change the same file depend on each other, because the second one builds on the first.
 8. **Look for what the Builder can't do:** a new package, a key, a setting outside the code, or a file that the Builder may not change. Your instructions name the files that it may change. Leave those files out of `files`, and list each thing with its exact lines. Put it under `first` only if a task or its tests can't work without it: the run stops until a person has answered. Put it under `before_release` if the code and its tests work without it, such as a server setting, a budget alert or an approval rule.
+9. **Give every number of `05-additions.md` exactly one place.** Nobody else looks after them, so one that you forget is promised to the client and never built.
+   - Code, a setting in the code, a test or a document of the app: under `additions` of the task that it belongs to. Its files belong to that task too. If none fits, make a task for it.
+   - Something on the servers, such as an alarm, a backup or a rule of the network: under `for_release`. The Release Engineer does it.
+   - Something that only a person can do: a sentence that begins with its number, such as "B17: Switch on the check for unsafe packages.", under `before_release`, or under `first` if a task can't work without it.
+   - "Check first" means that the app may have it already. Look into the code. If it's there, it still belongs to a task, which proves it.
+   - In a run about several apps, `other_apps` lists the numbers that another app of this run builds. Otherwise leave that field out.
 
 ## What you write
 
@@ -44,6 +54,7 @@ When you got `product/milestone.md`, plan tasks only for the requirements in `02
 ```yaml
 first: [] # what a person has to do before T-001, one sentence each
 before_release: [] # what a person has to do before the change goes live
+for_release: [B1] # numbers of 05-additions.md that the Release Engineer sets up on the servers
 tasks:
   - id: T-001
     title: Rate a visit from the list of visits
@@ -51,6 +62,7 @@ tasks:
       A customer opens a finished visit, gives 1 to 5 stars, and sees them again
       after reloading the page.
     checks: [REQ-1.a, REQ-1.b]
+    additions: [B4]
     tests: [backend/src/test/java/com/example/acceptance/RateVisitTest.java]
     depends_on: []
     files:
@@ -63,6 +75,7 @@ tasks:
 ```
 
 - **checks:** each check of the requirements stands in exactly one task: the one after which it's true. A check needs everything that shows its result, such as the list where the new thing appears, so it goes to the task that builds the last of these. Checks that `07-test-plan.md` lists under "Not tested" belong to a task too.
+- **additions:** the numbers of `05-additions.md` that this task builds. Leave it out if there are none.
 - **tests:** the acceptance test files of this task, with their full path as in the app, but without `app/` in front. Each file stands in exactly one task, and so does each new helper file that stands with them, such as a base class: give it to the first task that needs it. Leave it empty only for a database change that others need.
 - **files:** every file that this task will change or add, except acceptance tests, with paths like those of the tests. Older tests of the app that the task makes untrue belong here too: search them for what the task changes. Leave out the app's documents, because another agent corrects them in the end. A name may end in `*` for new files in a folder. The Builder may change others too, but then a person asks why.
 - **lines:** your estimate of the new and changed lines, without tests.

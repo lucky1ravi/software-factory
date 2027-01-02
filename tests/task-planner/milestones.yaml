@@ -1,6 +1,7 @@
 # One milestone of a product. The design is the one design of the whole product, so it also
 # describes what a later milestone builds. The tasks must cover this milestone and nothing of
-# the other one.
+# the other one. So does the list of what the design documents promise: its last column says
+# which milestone builds a line, and a fixed check refuses a plan with a line of another one.
 ready_when: { known: 0.8, wrong: 0 }
 graded: 08-tasks.yaml
 app: smart-queue
@@ -38,9 +39,19 @@ cases:
         ## The other milestones, which this run doesn't build
 
         - M3: Second step at sign-in (REQ-14, REQ-15)
+      05-additions.md: |
+        # Added by the design documents
+
+        | No | What has to be built | Why | Where | Described in | Milestone |
+        | --- | --- | --- | --- | --- | --- |
+        | B1 | Index `account (organization_id, role)` | The list of an organization's admins reads every account without it | Migration of this release | Database design, Indexes | M1 |
+        | B2 | The email job writes one line to the log each time it deletes old requests, with how many | Nobody would notice that it stopped | The email job | Architecture, Work in the background | M2 |
+        | B3 | An alarm when more than 20 emails fail in an hour, sent to the operator | People wait for a link that never comes | Monitoring of the server | Architecture, Seeing what happens | M2 |
+        | B4 | Delete used recovery codes after 30 days | They are of no use | A job inside the app | Database design, How long data is kept | M3 |
     right:
       known:
         - The new tables come before the first task that needs them, or with it
         - The login page gets a link to the page where people ask for a reset
         - Rows that are older than 7 days are deleted
         - Open live connections of the account are closed after a reset
+        - B2 belongs to the task that builds the deleting of old requests, or to a later one

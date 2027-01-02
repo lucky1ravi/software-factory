@@ -158,14 +158,15 @@ interface OfferProps {
 export function Offer({ title, price, per, text, best, facts, gets, children }: OfferProps) {
   return (
     <section className={`k-offer ${best ? "star" : ""}`} aria-label={title}>
+      {/* On the upper edge of the box, so that every name keeps its own line. */}
+      {best && (
+        <span className="k-best">
+          <Icon name="star" size={14} />
+          Recommended
+        </span>
+      )}
       <header>
         <h2>{title}</h2>
-        {best && (
-          <span className="k-best">
-            <Icon name="star" size={14} />
-            Recommended
-          </span>
-        )}
       </header>
       <p className="k-price">
         <b>{price}</b> {per}

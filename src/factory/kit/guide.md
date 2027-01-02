@@ -47,7 +47,7 @@ An address is `"page"` or `"page/arg/arg"`, such as `"user/u7/payments"`. An **i
 | `kit.table({ … })` | Every list. See below |
 | `kit.grid(…parts)` | Twelve columns. A part has `size: "w3"` to `"w9"`, and `"w4 half"` for two beside each other on a phone |
 | `kit.stat({ title, icon, value, change?, show?, good?, text, trend?, size? })` | A key figure. `good: "down"` when less is better |
-| `kit.chart({ id, title, text, labels, series: [{ title, values }], kind: "bars" or "line", last?, show?, height?, size, none? })` | A chart, at most 4 series |
+| `kit.chart({ id, title, text, acts?, labels, series: [{ title, values }], kind: "bars" or "line", last?, show?, height?, size, none? })` | A chart, at most 4 series. A switch for its time stands in its own head: `acts: [kit.pick({ … })]`. `last` shows the last bar in full colour: name it as what still runs, such as "This week" |
 | `kit.split({ parts: [{ title, value, text? }], show? })` | Shares of a whole, 2 to 4 parts |
 | `kit.card({ title, text, body*, acts, size, flush?, req })` | A box with a title |
 | `kit.todo([{ icon, tone, title, text, acts }])` | What needs this person now. In a card with `flush: true` |
@@ -55,14 +55,14 @@ An address is `"page"` or `"page/arg/arg"`, such as `"user/u7/payments"`. An **i
 | `kit.tabs({ now, items: [{ id, title, count?, to }] })` | Parts of one page |
 | `kit.sections({ now, items: [{ id, icon, title, to }], body* })` | Settings with a menu of topics |
 | `kit.rows([{ icon?, title, text, control* }])` with `kit.toggle({ on, label, do, arg })` | Settings lines |
-| `kit.offers([{ title, price, per, text, star?, facts?, gets?, menu*?, act }])` | Plans and prices beside each other. `star` marks the recommended one |
+| `kit.offers([{ title, price, per, text, star?, facts?, gets?, menu*?, act }])` | Plans and prices beside each other: three in a row, or four when there are exactly four. `star` marks the recommended one. A name fits on one line: two or three words |
 | `kit.pick({ id, label, options: [[value, title]] })`, `kit.picked(id, first)` | A choice such as "30 days, 12 months" |
-| `kit.photo({ name, photo, do, title?, text? })` | A person's own photo, with "Upload a photo", "Change photo" and "Remove". `do` names something from `does`, which gets the picture, or "" when it's removed, and saves it in the data. Put it above the form of the profile. If the requirements keep no photo of people, write `kit.photo({ name, none: true, text? })`: it shows the first letters of the name and no buttons. Give nobody a portrait then |
+| `kit.photo({ name, photo, do, title?, text? })` | A person's own photo, with "Upload a photo", "Change photo" and "Remove". `do` names something from `does`, which gets the picture, or "" when it's removed, and saves it in the data. Put it above the form of the profile. `text` says who sees the photo and the name, such as "Your team sees your photo and your name. JPG or PNG, up to 5 MB." If the requirements keep no photo of people, write `kit.photo({ name, none: true, text? })`: it shows the first letters of the name and no buttons. Give nobody a portrait then |
 | `kit.portrait(name)` | A drawn photo for a sample person. Give one to each person in `who`, and to about 4 of 10 people in a list |
 | `kit.badge(text, tone)`, `kit.person(name, line, photo?)`, `kit.face(name, "s" or "l", photo?)` | States and people. Tones: good, warn, bad, main, "", and `plain` |
 | `kit.note({ tone?, icon?, title?, text, acts? })`, `kit.empty({ icon, title, text, acts })`, `kit.says([…])` | A message on the page, an empty place, what will happen |
 | `kit.menu({ id, label or title, items: () => […] })`, `kit.button({ … })`, `kit.icon(name, size)` | A menu, a button, an icon |
-| `kit.door({ title, text, body*, promise, more, art*?, dark?, place? })` | The page before somebody is signed in |
+| `kit.door({ title, text, body*, promise, more, art*?, dark?, place?, back?: [title, to] })` | The page before somebody is signed in. Where the product has a website, `back` leads there: from the logo, and from a link with that title |
 | `kit.signIn({ who, links: [[title, to]], note*?, code?: "page" })` | A sign-in that is filled in and works. `code` goes on to a page that asks for a code |
 | `kit.form({ id, values, fields, after?*, save })` | See below |
 
@@ -72,18 +72,18 @@ Icons: home chart people person addPerson layers ticket card message mail horn s
 
 `{ id, label, rows, columns, search, find, filters, views, view?, sort, to or open, acts, bulk, name, size, empty, req, few?, short?, box? }`
 
-- The first column is the heading of each card on a phone: put what people know it by there, not a number.
+- The first column is the heading of each card on a phone: put what people know it by there, not a number. Below it the other columns stand in one line without their titles, and only a number (`right`) keeps its title. So show a value that says by itself what it is, such as "Today, 10:00", and hide with `off` what a phone can do without.
 - `columns: [{ title, value: (r) => sortable, show?*: (r) => html, right?, off?, still? }]`. `right` for numbers, `off` hides it on a phone, `still` can't be sorted.
 - `search: ["name", (r) => r.owner.name]`, `find: "Search by name"`, `filters: [{ title, of: (r) => "Paid", options? }]`, `sort: { by: "Day", down: true }`.
 - `views: [{ title, of: (r) => true, tone?, sort? }]`: tabs with numbers above the table. The first one is open at the start, so begin with what people need today, and end with "All". `view` comes from the address, so that `"payments/Failed"` opens it.
-- `to: (r) => "user/" + r.id` opens a page, `open: "plan"` a dialog. `acts: (r) => [items]` is the row's menu. `bulk: [{ title, icon, do or open }]` works for a selection: `arg` then has all ids with commas.
+- `to: (r) => "user/" + r.id` opens a page, `open: "plan"` a dialog. `acts: (r) => [items]` is the row's menu. `bulk: [{ title, icon, do or open }]` works for a selection: `arg` then has all ids with commas. Offer only what fits the chosen rows, with its number, such as "Begin work (3)": `bulk: (rows) => [...]` gets them, and an entry that is `0` or `false` is left out.
 - `row: (r) => "<li data-key=…>…</li>"` draws the entries as you like, for something like tasks. Then `orders: [{ title, value, down? }]` replaces the sorting by column.
 - **At least 60 rows**, and hundreds where real life has hundreds: the program searches, sorts, filters and turns pages. If there can never be many, say why: `few: "A shop has three plans"`.
 - `short: true` is for the five latest entries inside another page. `box: "w7"` is its width in a grid.
 
 ### `kit.form`
 
-`fields: [{ name, title, type?, like?, hint?, missing?, check?, free?, when?, before?, options? }]`. Two in an inner list stand beside each other. Types: text, email, password, date, time, number, `long`, `select` (`options: [[value, title]]`), `options` (cards: `[[value, title, small, off]]`, `off` for one that can't be chosen now, or a function of the values that returns them), `check` (`title*`). `check: (value, all) => ""` or what is wrong. `free: true` may stay empty. `after: (values) => html` shows a preview or the button `kit.button({ title, look: "main", form: id })`. `save: (values) => { … }` gets text; return `false` to stay open.
+`fields: [{ name, title, type?, like?, hint?, missing?, check?, free?, when?, before?, options? }]`. Two in an inner list stand beside each other. Types: text, email, password, date, time, number, `long`, `select` (`options: [[value, title]]`), `options` (cards: `[[value, title, small, off]]`, `off` for one that can't be chosen now, or a function of the values that returns them), `chips` (the same as small tiles, for many short choices such as days and times), `check` (`title*`). A dialog or panel shows its button and what is chosen without scrolling on a laptop: use `select` or `chips` where cards would make it long. `check: (value, all) => ""` or what is wrong. `free: true` may stay empty. `after: (values) => html` shows a preview or the button `kit.button({ title, look: "main", form: id })`. `save: (values) => { … }` gets text; return `false` to stay open.
 
 ## Small helpers
 

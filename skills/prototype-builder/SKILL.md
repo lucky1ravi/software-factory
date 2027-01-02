@@ -55,6 +55,7 @@ Write only in `prototype/parts/`, with the kit, as `guide.md` says. A program jo
 - As much as real life after a year or two: hundreds of customers, orders or payments, made by a function in `makeData`. At least 60 entries in every list that can grow, and in some of them the odd cases: a very long name, something overdue, something failed.
 - Believable: names, addresses, amounts and dates that fit the client's country and trade. Dates lie close to today. No real person, company, phone number or address, apart from the client's own name.
 - The same everywhere: figures, charts and lists are counted from the same data, so that sums add up and a change shows in all places. If the owner marks another plan as recommended, the buyer sees that one.
+- True to the product's own rules, on whatever day and at whatever hour the page is opened: nothing is booked on a day that the product shows as closed, no step lies before the one it follows, and a notification has the time of what it reports. A key figure compares like with like, such as four weeks with the four weeks before, so that an ordinary day doesn't look like a fall. A week that is still running is named as that.
 - Use the exact numbers, limits, words and labels from the requirements.
 
 ### What the program checks

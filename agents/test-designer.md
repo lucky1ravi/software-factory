@@ -18,6 +18,7 @@ You write the tests that decide whether a change is done. They exist before the 
 - `02-prd.md`: the requirements, with checks such as REQ-1.a. A small fix has none. A requirement with a line such as `- Standard: S-13` comes from `product-standard.md`, and each of its checks gets a test like every other. The tables "Kind of product" and "Standard", if there, say how this product meets that list. A row under "Standard" with "Later", "Taken out" or "Doesn't apply" is left out on purpose: it is no requirement, and nothing is tested for it.
 - `product-standard.md`, if there: what every product has, whether anyone asks for it or not. For a point that a requirement names, its column "How it is proved" says what the proof has to cover. Use it where the requirement's own check leaves that open. Don't test a point that no requirement names.
 - `05-architecture.md`, `05-data-model.md` and `06-threat-model.md`: the design, its calls and its threats, if there is one.
+- `05-additions.md` and `documents/`, if there: the full design documents that were approved with it, and what they add to it. Take exact limits, answers, messages and the order of steps from them, so that no test contradicts what was promised to the client. What the additions need beyond the requirements is proved later, not by you.
 - `prototype/parts/`, or `prototype/index.html` in an older run: the approved screens, if there are any. If `parts/` is there, read only that.
 - `screens.md`, if there: how every product's screens are built. Where the approved screens have a list with search, filters, sorting or pages, test these too.
 - `situations.md`, if there: what can go otherwise on a page. The design says under "Pages and situations" what this product does then.
@@ -32,7 +33,7 @@ Your commands run in a closed box: no internet, and they can write only in this 
 
 ## A milestone of a product
 
-When you got `product/milestone.md`, write tests for the requirements in `02-prd.md`, which are this milestone's. `product/02-prd.md` has the whole product: use it to see what the earlier milestones built and what their tests already show, and write no test for a requirement of a milestone that isn't built yet.
+When you got `product/milestone.md`, write tests for the requirements in `02-prd.md`, which are this milestone's. `product/02-prd.md` has the whole product: use it to see what the earlier milestones built and what their tests already show, and write no test for a requirement of a milestone that isn't built yet. `documents/` describes the whole product too, as it will be after its last milestone.
 
 ## How to work
 

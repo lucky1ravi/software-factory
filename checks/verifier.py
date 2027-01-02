@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from factory import additions
 from factory.checks import CheckInput, Finding
 from factory.documents import PRD, part, readable, requirements, table_rows
 
@@ -72,7 +73,8 @@ def _complete(given: CheckInput) -> Iterator[str]:
 def _wanted(folder: Path, task: str | None) -> set[str]:
     if task is not None:
         tasks = yaml.safe_load(_read(folder / TASKS))["tasks"]
-        return {name for one in tasks if one["id"] == task for name in one["checks"]}
+        checks = {name for one in tasks if one["id"] == task for name in one["checks"]}
+        return checks | set(additions.of_task(folder, task))
     own = part(readable(_read(folder / PLAN)), "What must be true") or ""
     known = requirements(_read(folder / PRD)) or requirements(f"## Requirements\n{own}")
     return {f"{item.name}.{letter}" for item in known for _, letter, _ in item.checks}

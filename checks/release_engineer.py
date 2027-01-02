@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
+from factory import additions
 from factory.checks import CheckInput, CodeFacts, Finding
 from factory.code import lines_with
 from factory.documents import part, readable, table_rows
@@ -49,6 +50,12 @@ def _plan(folder: Path, code: CodeFacts | None) -> Iterator[str]:
             yield f'{PLAN}: number the steps under "## {heading}".'
     if part(text, "Watch") and not list(table_rows(part(text, "Watch") or "")):
         yield f'{PLAN} needs a table with at least one row under "## Watch".'
+    for name in additions.of_the_release(folder):
+        if not re.search(rf"\b{name}\b", text):
+            yield (
+                f"{PLAN} doesn't name {name} of {additions.FILE}. Say in which step it "
+                "is set up, or who does it, and how they see that it works."
+            )
     says_none = (part(text, "Servers") or "").lower().startswith("no change")
     if says_none and code and code.changed:
         yield f'You changed servers, but "## Servers" in {PLAN} says "No change".'

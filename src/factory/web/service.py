@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
@@ -14,7 +14,7 @@ from typing import Any
 
 import yaml
 
-from factory import creating, providers, several
+from factory import creating, design_set, papers, providers, several
 from factory.config import App, Factory, Workflow
 from factory.errors import ConfigError, NotAllowedError
 from factory.flow import TASKS_FILE
@@ -326,7 +326,9 @@ class Service:
             return found
         # What a printed copy says about itself, as the Word file does.
         control = views.document_control(run.state, self.settings.factory, name)
-        return {**found, "control": control}
+        # A drawing is shown as a picture, as in the Word file, and not as its text.
+        text, pictures = design_set.on_a_screen(content)
+        return {**found, "content": text, "pictures": pictures, "control": control}
 
     def word(self, run_id: str, name: str) -> tuple[str, bytes]:
         """One document of a run as a Word file. Returns its file name too."""
@@ -337,6 +339,10 @@ class Service:
         data = self.reader.blob(sha)
         if len(data) > LARGEST_FILE:
             raise NotFound("This file is too large to show.")
+        formal = next((one for one in papers.standard() if one.file == name), None)
+        if formal:
+            paper = design_set.design_paper(self._material(run), formal)
+            return paper.file, paper.data
         title = next(
             (d.title for d in views.documents(run) if d.name == name), Path(name).stem
         )
@@ -346,6 +352,27 @@ class Service:
         control = views.document_control(run.state, self.settings.factory, name)
         file = re.sub(r"[^\w .-]+", "-", f"{run_id} {title}").strip("- ")
         return f"{file}.docx", word_file(title, control, text)
+
+    def design_documents(self, run_id: str) -> tuple[str, bytes]:
+        """All design documents of a run as Word files, in one package."""
+        run = self._run(self.reader.snapshot(), run_id)
+        if not any(name in run.files for name in papers.files()):
+            raise NotFound("This run has no design documents.")
+        material = self._material(run)
+        found = design_set.design_set(material)
+        file = re.sub(r"[^\w .-]+", "-", f"{material.product} - Design documents")
+        return f"{file.strip('- ')}.zip", design_set.as_package(found)
+
+    def _material(self, run: Run) -> design_set.Material:
+        """What the documents are made of. The files come together, and only once."""
+        needed = [
+            sha
+            for name, sha in run.files.items()
+            if name.endswith((".md", "pages.json")) or "/pictures/" in name
+        ]
+        self.reader.fetch(needed)
+        titles = {n: spec.title for n, spec in self.settings.factory.agents.items()}
+        return design_set.Material(run.state, _Files(self.reader, run.files), titles)
 
     def page(self, run_id: str, name: str) -> str:
         """A page that an agent made, to click through."""
@@ -978,6 +1005,26 @@ class Service:
     def _is_current(snapshot: Snapshot, run: Run) -> bool:
         newest = next((r for r in snapshot.runs if r.issue == run.issue), run)
         return newest.state.run_id == run.state.run_id
+
+
+class _Files(Mapping[str, bytes]):
+    """The files of a run by name. Each is read when somebody looks at it."""
+
+    def __init__(self, reader: Reader, files: Mapping[str, str]) -> None:
+        self._reader = reader
+        self._files = files
+
+    def __getitem__(self, name: str) -> bytes:
+        return self._reader.blob(self._files[name])
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._files
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._files)
+
+    def __len__(self) -> int:
+        return len(self._files)
 
 
 def _order(line: str) -> str:

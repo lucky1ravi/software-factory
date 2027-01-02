@@ -300,3 +300,15 @@ def test_a_change_without_a_pull_request_can_not_be_approved(bench: Bench) -> No
     bench.people.send_back(RUN, "gate-3", RAVI, "verifier: check again")
     bench.go()
     assert "approved" in bench.approve("gate-3")
+
+
+def test_the_plan_names_every_promise_that_it_sets_up(folder: Path) -> None:
+    tasks = stand_in.TASKS + "for_release: [B1]\nbefore_release: ['B12: Ask.']\n"
+    (folder / "08-tasks.yaml").write_text(tasks)
+    alarm, person = found(folder)
+    assert "doesn't name B1 of" in alarm.text
+    assert "doesn't name B12 of" in person.text
+    text = (folder / PLAN).read_text()
+    done = text.replace("## Undo", "The alarm is B1, and B12 is asked.\n\n## Undo")
+    (folder / PLAN).write_text(done)
+    assert found(folder) == []

@@ -254,3 +254,10 @@ mistakes:
       owner's first page was a table of totals, lists had no search, sorting or pages,
       "Sign out" was a menu item, and shared tasks weren't apart from one's own. Fulfilled
       requirements are the least, not the goal.
+  - id: K35
+    agents: [design-writer]
+    seen: our-tests
+    rule: >-
+      A person refused design documents that had every heading, but only repeated the short
+      notes of the agents before. They had no volumes, no rival for a choice, and no word on
+      what happens when a part fails. Answer what the notes leave open.

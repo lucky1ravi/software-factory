@@ -198,7 +198,7 @@ jobs:
           AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
       # The page comes from an agent, so this step has no login.
-      - name: Open the prototype in a browser
+      - name: Open the prototype in a browser, or draw the documents
         if: steps.work.outputs.pages == 'true'
         timeout-minutes: 45
         run: |

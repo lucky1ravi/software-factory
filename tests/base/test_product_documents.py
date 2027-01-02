@@ -6,10 +6,10 @@ from pathlib import Path
 
 import yaml
 
-from factory import milestones, product
+from factory import additions, design_set, milestones, papers, product
 from factory.records import Records
 from factory.routes import RouteStep
-from factory.state import RunState
+from factory.state import Approval, Attempt, RunState
 
 WHOLE = """# Requirements
 
@@ -192,3 +192,149 @@ def test_a_gate_stops_only_for_what_is_new(tmp_path: Path) -> None:
     # A run that is no milestone stops at every gate.
     other = run(records, "0005-x", "Change a word", [])
     assert product.nothing_new(other, records.folder("0005-x"), "gate-1") == ""
+
+
+# The four design documents, of which a product also has one set.
+
+ADDED = """# Added by the design documents
+
+| No | What has to be built | Why | Where | Described in | Milestone |
+| --- | --- | --- | --- | --- | --- |
+| B1 | An alarm for errors | Nobody would notice | `infra/` | Architecture | M1 |
+| B2 | An index for shared tasks | Slow without it | Migration | Database | M2 |
+"""
+OPEN = (
+    "## Decisions needed\n\n| No | Decision | Why | Suggestion |\n|---|---|---|---|\n"
+)
+
+
+def written(day: str) -> Attempt:
+    """The Design Writer's work on one day of January."""
+    return Attempt("design-writer", 1, "t", f"2026-01-{day}T08:00:00+00:00", 1, 60)
+
+
+def documented(tmp_path: Path) -> Records:
+    """The same product, whose run also had its four documents written and approved."""
+    records = the_product(tmp_path)
+    state, folder = records.load("0001-whole"), records.folder("0001-whole")
+    (folder / "documents").mkdir()
+    for name in papers.files():
+        (folder / name).write_text(
+            f"# Document\n\n{OPEN}| D1 | Which region? | x | EU |\n"
+        )
+    (folder / "05-additions.md").write_text(ADDED)
+    wrote = written("02")
+    wrote.files = {name: "first" for name in papers.files()}
+    state.attempts.append(wrote)
+    state.approvals.append(
+        Approval("gate-2", "ann", "2026-01-03T08:00:00+00:00", None, state.versions)
+    )
+    product.ended(records, state, folder)
+    return records
+
+
+def a_milestone(records: Records, run_id: str, number: str) -> tuple[RunState, Path]:
+    state = run(records, run_id, f"Task Desk {number}: Something", [])
+    product.give(records, "Task Desk", number, records.folder(run_id))
+    return state, records.folder(run_id)
+
+
+def test_each_milestone_builds_its_own_promises(tmp_path: Path) -> None:
+    records = documented(tmp_path)
+    # The product's run builds nothing, and nothing of it is left open.
+    whole = records.folder("0001-whole")
+    assert list(additions.without_a_milestone(whole)) == []
+    assert additions.nobody_builds(whole, ["gate-2"]) == []
+    (whole / "05-additions.md").write_text(ADDED.replace("| M1 |", "|  |"))
+    (problem,) = additions.without_a_milestone(whole)
+    assert "B1 of 05-additions.md doesn't say which milestone builds it" in problem
+    _, folder = a_milestone(records, "0002-m2", "M2")
+    assert product.number(folder) == "M2"
+    assert list(additions.promised(folder)) == ["B2"]
+    assert list(additions.without_a_milestone(folder)) == []
+    plan = {"tasks": [{"id": "T-001", "additions": ["B1", "B2"]}]}
+    (problem,) = additions.without_a_place(plan, additions.promised(folder), False)
+    assert "B1" in problem and "another milestone builds it" in problem
+
+
+def test_a_milestone_adds_only_its_own_lines(tmp_path: Path) -> None:
+    _, folder = a_milestone(documented(tmp_path), "0002-m2", "M2")
+    path = folder / "05-additions.md"
+    new = "| B3 | A limit on sharing | Abuse | Server | Architecture | {} |\n"
+    path.write_text(ADDED + new.format("M2"))
+    assert list(additions.without_a_milestone(folder)) == []
+    path.write_text(ADDED + new.format("M1"))
+    (problem,) = additions.without_a_milestone(folder)
+    assert "B3 of 05-additions.md is new, so M2 builds it" in problem
+    gone = "\n".join(line for line in ADDED.splitlines() if "B1" not in line)
+    path.write_text(gone)
+    (problem,) = additions.without_a_milestone(folder)
+    assert "B1 is gone" in problem and "M1 builds it" in problem
+
+
+def test_the_documents_may_name_the_whole_product(tmp_path: Path) -> None:
+    _, folder = a_milestone(documented(tmp_path), "0002-m2", "M2")
+    (folder / "02-prd.md").write_text(
+        "## Requirements\n\n### REQ-2: Share a task\n\n### REQ-3: Stop sharing\n"
+    )
+    assert papers.read_design(folder).requirements == ["REQ-2", "REQ-3", "REQ-1"]
+    (folder / papers.files()[0]).write_text("# Document\n\nREQ-1, REQ-3 and REQ-9.\n")
+    unknown = [p.text for p in papers.problems(folder) if "isn't in 02-prd" in p.text]
+    assert unknown == ["REQ-9 isn't in 02-prd.md."]
+
+
+def test_a_new_decision_goes_to_the_person(tmp_path: Path) -> None:
+    state, folder = a_milestone(documented(tmp_path), "0002-m2", "M2")
+    design = "# Design\n\n## Parts\nOne.\n\n## Changes\nNothing changed.\n"
+    (folder / "05-architecture.md").write_text(design)
+    (folder / "01-intake.yaml").write_text("touches: []\n")
+    # The decision that the person has seen before doesn't stop the run again.
+    assert "only adds" in product.nothing_new(state, folder, "gate-2")
+    path = folder / papers.files()[0]
+    path.write_text(
+        path.read_text() + "| D2 | How long do links last? | x | 7 days |\n"
+    )
+    assert product.nothing_new(state, folder, "gate-2") == ""
+
+
+def test_versions_go_on_from_milestone_to_milestone(tmp_path: Path) -> None:
+    records = documented(tmp_path)
+    two, first = a_milestone(records, "0002-m2", "M2")
+    three, second = a_milestone(records, "0003-m3", "M3")
+    titles = {"design-writer": "Design Writer"}
+    architecture = papers.standard()[1]
+
+    def table(state: RunState, folder: Path) -> list[tuple[str, str, str, str]]:
+        found = design_set.of_run(folder, state, titles)
+        assert found is not None
+        return design_set._history(found, architecture, [architecture.file])
+
+    before = [
+        ("0.1", "2026-01-02", "Design Writer", "Wrote the document."),
+        ("1.0", "2026-01-03", "ann", "Approved at Gate 2, before building."),
+    ]
+    assert table(two, first) == before
+    for state, folder, day in ((two, first, "05"), (three, second, "06")):
+        wrote = written(day)
+        wrote.files = {architecture.file: day}
+        (folder / architecture.file).write_text(f"# Document\n\nAs of {day}.\n")
+        state.attempts.append(wrote)
+        state.status = "done"
+    changed = (
+        "1.1",
+        "2026-01-05",
+        "Design Writer",
+        "Changed the document for milestone M2.",
+    )
+    assert table(two, first) == [*before, changed]
+    # Both were built at the same time, and the product's list has both.
+    product.ended(records, two, first)
+    product.ended(records, three, second)
+    four, last = a_milestone(records, "0004-m4", "M4")
+    assert [row[0] for row in table(four, last)] == ["0.1", "1.0", "1.1", "1.2"]
+    joined = (product.store(records, "Task Desk") / "to-join.md").read_text()
+    assert "`documents/architecture.md`" in joined and "versions" not in joined
+    # A run that ends once more is written down once.
+    product.ended(records, three, second)
+    five, again = a_milestone(records, "0005-m5", "M5")
+    assert len(table(five, again)) == 4

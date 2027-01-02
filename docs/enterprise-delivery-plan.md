@@ -6,7 +6,8 @@ not, is in `backlog.md`.
 
 **How we work through it**
 
-1. One step at a time. The next one starts when you have accepted the one before.
+1. One step at a time. The next one starts when you have accepted the one before. Only
+   step 13a runs beside step 3, because the two touch nothing in common.
 2. At the start of a step I show you only what is new since this plan, on one screen. You say yes.
 3. At its end you see the result yourself, I say what was checked and what wasn't, and I ask
    before the merge.
@@ -23,7 +24,7 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 1 | Ask before assuming | 2 | **Done** | |
 | 2 | Prototypes that a client would accept | 4, 17 | **Done**, merged on 31 December | |
 | 3 | The same screens in finished products | 5, 7, 8, 9, 10 | **Done**, merged on 31 December | |
-| 4 | The product standard | 2, 3 | **Built** on 1 January, waits for your yes to merge: the list has 86 points, every agent knows what was settled, Gate 1 shows it in one sentence, and an app can be compared with it | Everything after it hangs on what a product must have |
+| 4 | The product standard | 2, 3 | **Done**, merged on 1 January: the list has 86 points, every agent knows what was settled, Gate 1 shows it in one sentence, and an app can be compared with it | Everything after it hangs on what a product must have |
 | 5 | Large products in milestones | 1, 15 | Not started | Large requests can't be reviewed in one piece |
 | 6 | One proof list for each product | a program | Not started | It follows every requirement from here to the release |
 | 7 | Every requirement clicked through in a browser | 7 | Plan written, on hold | Fills the first column of the proof list |
@@ -33,7 +34,8 @@ tight limit on money, turns or time** (see "Limits on a run").
 | 10 | Every change right | 6, 7, 8, 9, 10, new 19 | Not started | Before request 254 is built |
 | 11 | The finished product as a whole | 6, 10, 17 | Not started | With request 254 as the first real case |
 | 12 | The first real release | 11 | Not started | The factory has never released a product |
-| 13 | The documents | 12, a program | Not started | When there is something real to describe |
+| 13a | The four design documents | new 20, a program | **Done**, merged on 1 January: an agent writes them to a standard, a second reader checks them, and every drawing says what to see in it | A client reads them before building starts. It touches nothing that step 3 changes, so it ran beside it |
+| 13b | The other documents, and all of them kept true | 12, a program | Not started | When there is something real to describe |
 | 14 | After the release | 12, 13, 14 | Not started | When there is something real to run |
 | 15 | The factory itself, and what is left | 16, the app | Not started | Moves up before the team or a client uses the factory |
 
@@ -226,7 +228,7 @@ step.
 
 # Step 4. The product standard
 
-Agents: 2, 3. State: **built** on 1 January, and it waits for your yes to merge. You reviewed
+Agents: 2, 3. State: **done**, merged on 1 January. You reviewed
 the list three times, and it has 86 points now. The Product Analyst settles it for each new
 product, and a program refuses gaps. The Spec Critic checks whether each point is settled truly.
 The agents after them know what was settled, the Product Planner settles it once for a product
@@ -448,7 +450,7 @@ that didn't happen.
   you see it at the gate. "A person must check it" stays on the list until that person has.
 - You see it as one sentence ("212 of 214 proved, 2 need you"), then those two. Never as a list of
   214.
-- The sign-off report (step 12) and the documents (step 13) are made from it.
+- The sign-off report (step 12) and the documents (steps 13a and 13b) are made from it.
 
 # Step 7. Every requirement clicked through in a browser
 
@@ -498,7 +500,6 @@ Agents: 5, 6, new 18. State: not started.
 - **Choices are compared** where they are expensive to change later, with the reason against each.
 - **A second look,** as for prototypes: it plays the five most important journeys and the three
   worst failures through its own design, and corrects it.
-- **Pictures:** the parts, the main flows and the data, drawn by a program from its text.
 - **From your review of 31 December:** the history and the monitoring are services of their own
   behind a queue, so that no other part waits for them. A provider for messages or payments is a
   connector that is set up and changed in the product, without a release. `standards.md` says
@@ -511,6 +512,9 @@ Agents: 5, 6, new 18. State: not started.
   Today `standards.md` names one tool for each purpose, and the starter kits are built with them.
   Another choice has no kit, so the Project Starter (step 15) makes the start, which takes longer
   and is tested less. The design says what such a choice costs.
+
+The full documents for the client are written by the Design Writer (step 13a). What is decided here
+makes them better, because it then stands in the design and not only in the additions.
 
 ## Security Reviewer (6)
 
@@ -699,28 +703,94 @@ requirements with results, speed, security, privacy, recovery, what is open, wha
 whom, and who signed. Production is refused without it and a person's UAT answer. UAT comes with a
 script: who tries what, with which account, and what should happen.
 
-# Step 13. The documents
+# Step 13a. The four design documents
 
-Agents: 12, a program. State: not started.
+Agents: new 20 (Design Writer), a program. State: **done**. On 1 January you put the four next to
+your own set and accepted them, with two notes (pull request 261). Moved forward on 31 December.
 
-This was in the first plan already. Made from what the agents already write, so facts are written
-once, with document control (version, history, prepared, reviewed, approved).
+A client reads these before building starts, so they are made for Gate 2. Each has a cover, document
+control (version, history, prepared, reviewed, approved), contents, page numbers and a place to sign.
+
+**Changed on 31 December.** The first set was refused: a program had only put the agents' short notes
+in order, so the documents were as thin as the notes. No agent had ever been told to write a document.
+Now one is: the **Design Writer (20)** works after the Security Reviewer and before Gate 2. The writing
+that step 8 was to bring is therefore done here. Step 8 still makes the design itself better.
 
 | Document | For | What it holds |
 | --- | --- | --- |
-| Solution design | Client, management | Scope and what is left out, milestones and how they are accepted, who uses what, integrations, scale, risks and decisions |
-| Architecture | Engineers | Targets and how each is measured, the parts and flows, identity, deployment, failure and recovery, monitoring, decisions |
-| Database design | Engineers | Every table and column, keys, indexes, personal data, size, how long it is kept, backup |
-| Data protection and security | Client's security team | What is at stake, attackers, how customer companies and people are kept apart, logins, keys, rights, laws, what happens after a leak, what risk remains |
+| Solution design | Client, management | Why, scope and what is left out, users and what each may do, journeys, how much it is used, options, integrations, tests, milestones and acceptance, cost, risks, assumptions and decisions |
+| Architecture | Engineers | Targets and how each is measured, parts and flows, every call, limits and what gets slow first, background work, failure and recovery, deployment, release and going back, monitoring, decisions |
+| Database design | Engineers | Every table and column, keys, each index with its query, transactions, size in one and three years, how long it is kept, change without stopping, backup and restoring |
+| Data protection and security | Client's security team | What is at stake, attackers, attacks on this product step by step, how companies and people are kept apart, logins, keys, rights, laws, what happens after a leak, what risk remains |
+
+- **One standard for writing and for checking.** `src/factory/papers/standard.yaml` says for every
+  chapter what it holds, which tables it needs and how deep they go. The agent writes to it, and a
+  program measures the documents with the same file.
+- **Refused by the program:** a chapter, requirement, user, call, table, decision or threat that is
+  missing, and anything that the design doesn't have. This goes back every time. A chapter that is
+  only thin goes back once. What is still thin then is on the run's list of open points.
+- **Promised means built.** What a document needs beyond the design (an alarm, an index, a job) gets a
+  number in `05-additions.md`. You see the list at Gate 2, and everybody who builds gets it. The Task
+  Planner gives every number one place: a task, the release or a person. The Builder reports on each,
+  the Verifier proves it, and the release plan names the rest. A program sends back what is missing.
+- **A second reader.** In the first graded test the documents were deep enough, but contradicted each
+  other in 16 and 19 places. So somebody who had no part in the writing now reads all four against
+  each other and the design, and the writer corrects them, up to four times, because each reading
+  finds only a part. What the program measured goes to the writer in the same go. A program checks
+  that a risk has the same severity everywhere.
+- **When the second reading can't do its work** (the model is busy, the Claude plan is used up), the
+  run goes on. Its list of open points names each document that nobody read a second time, and the
+  places that were found and not corrected.
+- **Drawings.** 24 chapters must have one, of the parts, the steps or the data. A program draws them
+  from the agent's text. Each has a title that says what to see, a colour for each kind of thing,
+  straight lines and a figure number. A list of figures follows the contents, and the key to the
+  colours stands in "About this document". Pictures of the prototype's screens are added.
+- **A drawing that nobody could read goes back to the writer:** more than 12 boxes, letters that
+  would get too small, a box that doesn't say what it is, words on a line that find no room. One that
+  can't be drawn at all goes back every time. On a machine without a browser the Word file can't
+  get its pictures, so the same content stands there as a table.
+- **Existing projects:** a request that already passed Gate 2 has no such documents. It gets them with
+  its next change of the design, or at once: with **Write the documents** on the request's page, or
+  `/documents` on its issue. An approver may do that when the request waits at a gate or is finished.
+  If its tasks were planned already, what the documents add stands on the list of open points.
+  Documents that were written before keep their pictures. They get the new look when they are
+  written again.
+- **In the app:** the request's page gives the four files together or one at a time, and shows each
+  document with its drawings as pictures.
+- **Done when:** you put the four next to a set that you consider good, and accept them.
+
+**Your two notes of 1 January, and what is true today**
+
+1. **Is every piece of work in the documents planned and built?** Everything with a number is, and
+   a program counts it. Each check of a requirement needs a test, or a written reason, and exactly
+   one task. Each addition (B1, B2 and so on) needs one place in the plan, a line in the Builder's
+   log and a proof by the Verifier. What has no number is only read by agents: the Verifier reports where the code does
+   something else than the documents say. Two gaps were found. Work for people, such as a weekly
+   comparison or a yearly practice run, had no number; since pull request 264 it has one. And a
+   decision that is still open is only shown at Gate 2; that is a small task.
+2. **Do the documents stay true while building?** Only in part. The code is held to the documents,
+   and a changed request or a design that is sent back goes through the Design Writer again. But
+   an answer of yours during the build changes the code and not the documents, nobody touches them
+   after the request is finished, and every request writes a set of its own. That is step 13b.
+
+# Step 13b. The other documents, and all of them kept true
+
+Agents: 12, a program. State: not started.
+
+| Document | For | What it holds |
+| --- | --- | --- |
 | User guide | Every kind of user | The main tasks with pictures from the real product, made anew with each release |
 | Customer admin's guide | Admins of a customer company, only if there are several | Connecting the company's login, people, roles, settings, export, leaving |
 | Operator's handbook | Whoever runs it | Alarms and what to do for each, release, going back, restoring, keys, contacts |
 | API description | Other teams | Every call with an example, only if others call it |
 
-- The factory can write Word files already, without pictures and without a package. Pictures of
-  the design and the screens are added.
-- A program compares them with the code: a table or a call that isn't in the document stops the
-  release.
+- **The four design documents stay true** (your note of 1 January):
+  - What you answer or decide during the build reaches them in the same run, and Gate 4 shows what
+    changed in them since Gate 2.
+  - There is one set for each product, kept with the product. The next request changes that set,
+    and the document's history says which request changed what.
+  - A program compares them with the code: a table or a call that is only in one of the two stops
+    the release.
 - **Done when:** you put them next to a set that you consider good, and accept them.
 
 # Step 14. After the release
@@ -739,7 +809,7 @@ Agents: 12, 13, 14. State: not started.
 
 ## Handed over, and learned from: Handover & Learning (12)
 
-- Updates the documents of step 13 instead of writing separate ones, and checks them against the
+- Updates the documents of steps 13a and 13b instead of writing separate ones, and checks them against the
   code.
 - **Every "no" of a person becomes a test.** When you refuse something, the refused work and your
   words go into the test set of the agent that should have noticed. The Design Reviewer was proved
@@ -862,6 +932,8 @@ attack test, and the final yes.
 | Tight limits on money, turns and time for an agent? | Removed for every agent |
 | Step 9 in one piece? | No. 9a is what request 254 needs, 9b is the rest |
 | Products for several customer companies, each with its own login? | Yes, in every step |
+| The design documents only after the first release? | No. The four design documents are made now, beside step 3, and the rest after the release |
+| The first set of design documents? | Refused as too thin. An agent of its own now writes them to a standard, before Gate 2 |
 
 # Limits on a run
 

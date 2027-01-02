@@ -16,7 +16,7 @@
         "additionalProperties": false,
         "required": ["check", "holds", "proof", "where", "words"],
         "properties": {
-          "check": { "type": "string", "pattern": "^REQ-[0-9]+\\.[a-z]$" },
+          "check": { "type": "string", "pattern": "^(REQ-[0-9]+\\.[a-z]|B[0-9]+)$" },
           "holds": { "enum": ["yes", "no", "a person must look"] },
           "proof": { "enum": ["test", "code", "none"] },
           "where": { "type": "string" },

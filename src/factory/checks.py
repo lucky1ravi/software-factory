@@ -92,6 +92,8 @@ class CheckInput:
     asked: tuple[str, ...] = ()
     # The walks through the changed app's screens that worked in a browser.
     walked: tuple[str, ...] = ()
+    # Whether this agent had a hand-over sent back at this step already.
+    failed_before: bool = False
 
 
 class AgentChecks(Protocol):

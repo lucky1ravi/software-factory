@@ -341,10 +341,10 @@ def test_a_list_behind_an_open_dialog_stops_nothing(tmp_path: Path) -> None:
     for path in EXAMPLE:
         shutil.copy(path, tmp_path / PARTS)
     join(tmp_path)
-    screen = Screen("repairs-new", "Repairs: a new one", "Workshop owner")
+    screen = Screen("repairs-over", "Repairs: behind a panel", "Workshop owner")
     with _browser() as browser:
         source = (tmp_path / PAGE).read_text(encoding="utf-8")
-        state = '"repairs-new": { title: "New one", of: "repairs", opens: ["repair"] },'
+        state = '"repairs-over": { title: "Panel", of: "repairs", opens: ["service"] },'
         source = source.replace("  pages: {", f"  pages: {{ {state}", 1)
         visit = _Visit(browser, source, tmp_path)
         with visit._page(LAPTOP) as page:

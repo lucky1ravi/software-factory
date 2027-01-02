@@ -23,7 +23,7 @@ from pathlib import Path
 
 import yaml
 
-from factory import creating, milestones
+from factory import creating, design_set, documents, milestones, papers
 from factory.records import Records
 from factory.state import RunState
 
@@ -43,7 +43,15 @@ GOES_ON = (
     "05-*.md",
     "adr/*.md",
     "06-threat-model.md",
+    "documents/*.md",
+    "documents/pictures/*.png",
 )
+DECISIONS = design_set.DECISIONS
+# What the documents ask a person to decide, as it was when the run got them.
+ASKED = f"{GIVEN}/decisions.yaml"
+ADDITIONS = "05-additions.md"
+# What the documents promised when the run got them, to see which lines it adds.
+BEFORE = f"{GIVEN}/before/{ADDITIONS}"
 # A milestone's requirements document says here what it changed for the product.
 CHANGED = "Changed for the product"
 LISTED = "Requirements of this milestone"
@@ -65,11 +73,32 @@ def ended(records: Records, state: RunState, folder: Path) -> list[str]:
         return []
     if milestones.only_planned(state, folder):
         keep(records, app, folder)
+        _keep_versions(records, app, state, "", folder)
         return [f"its documents are now the documents of {app}"]
     mine = milestones.module_of(state, folder)
     if mine and (store(records, app) / PRD).is_file():
-        return give_back(records, app, mine[1], folder)
+        said = give_back(records, app, mine[1], folder)
+        _keep_versions(records, app, state, mine[1], folder)
+        return said
     return []
+
+
+def number(folder: Path) -> str:
+    """The milestone that this run builds, such as M2. Empty if it isn't one."""
+    about = folder / MILESTONE
+    return milestones.number_in(about.read_text("utf-8")) if about.is_file() else ""
+
+
+def _keep_versions(
+    records: Records, app: str, state: RunState, mine: str, folder: Path
+) -> None:
+    """The versions of the product's documents go on with what this run did to them."""
+    if not (folder / papers.files()[0]).is_file():
+        return
+    kept = store(records, app) / design_set.VERSIONS
+    before = kept.read_text("utf-8") if kept.is_file() else ""
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    kept.write_text(design_set.versions_after(state, mine, before), encoding="utf-8")
 
 
 def keep(records: Records, app: str, folder: Path) -> None:
@@ -106,6 +135,13 @@ def give(records: Records, app: str, number: str, folder: Path) -> bool:
             _copy(path, mine)
             taken[name] = _sha(path)
     (folder / TAKEN).write_text(yaml.safe_dump(taken), encoding="utf-8")
+    if (kept / ADDITIONS).is_file():
+        _copy(kept / ADDITIONS, folder / BEFORE)
+    if (kept / design_set.VERSIONS).is_file():
+        _copy(kept / design_set.VERSIONS, folder / design_set.VERSIONS)
+    (folder / ASKED).write_text(
+        yaml.safe_dump(_to_decide(kept), allow_unicode=True), encoding="utf-8"
+    )
     return True
 
 
@@ -233,7 +269,8 @@ def _about(records: Records, app: str, number: str, whole: str) -> str:
         f"{app} is built in {len(modules) or 'several'} milestones. Its requirements, "
         "its prototype and the design of what all milestones share are approved. "
         f"They are the product's documents: `{GIVEN}/{PRD}` has all requirements, and "
-        "the prototype and the design are in this run's folder for you to go on with. "
+        "the prototype, the design and the documents about it are in this run's folder "
+        "for you to go on with. "
         "This run builds one milestone. It adds to these documents what it learns, "
         "and writes none of them a second time.",
         "",
@@ -316,8 +353,24 @@ def nothing_new(_state: RunState, folder: Path, gate: str) -> str:
             _part(folder / "05-architecture.md", "Changes")
         ):
             return ""
+        known = (
+            (folder / ASKED).read_text("utf-8") if (folder / ASKED).is_file() else ""
+        )
+        if set(_to_decide(folder)) - set(yaml.safe_load(known) or []):
+            return ""
         return "the design only adds to the one that you approved"
     return ""
+
+
+def _to_decide(folder: Path) -> list[str]:
+    """What the design documents in this folder ask a person to decide."""
+    texts = [papers.read(folder / name) for name in papers.files()]
+    return [
+        row[1]
+        for text in texts
+        for row in documents.table_rows(papers.section(text, DECISIONS) or "")
+        if len(row) > 1
+    ]
 
 
 def _part(path: Path, name: str) -> str | None:

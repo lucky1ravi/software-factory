@@ -11,7 +11,7 @@ from conftest import RAVI, RUN, Bench
 LOOP = "2 3 1 "
 BUILD = "9 10 6 G3 "
 ROUTES = [
-    ("new_product", {}, f"1 {LOOP}4 17 3 G1 5 6 G2 7 8 {BUILD * 2}11 10 G4 12"),
+    ("new_product", {}, f"1 {LOOP}4 17 3 G1 5 6 20 G2 7 8 {BUILD * 2}11 10 G4 12"),
     ("change", {}, f"1 {LOOP}G1 7 8 {'9 10 G3 ' * 2}11 10 G4 12"),
     (
         "change",
@@ -21,11 +21,11 @@ ROUTES = [
     (
         "change",
         {"changes": ["data_model"]},
-        f"1 {LOOP}G1 5 6 G2 7 8 {BUILD * 2}11 10 G4 12",
+        f"1 {LOOP}G1 5 6 20 G2 7 8 {BUILD * 2}11 10 G4 12",
     ),
     ("change", {"touches": ["login"]}, f"1 {LOOP}G1 7 8 {BUILD * 2}11 10 G4 12"),
-    ("migration", {}, f"1 {LOOP}G1 5 6 G2 7 8 {BUILD * 2}11 10 G4 12"),
-    ("document", {}, f"1 {LOOP}G1 5 6 G2 12"),
+    ("migration", {}, f"1 {LOOP}G1 5 6 20 G2 7 8 {BUILD * 2}11 10 G4 12"),
+    ("document", {}, f"1 {LOOP}G1 5 6 20 G2 12"),
     ("demo", {}, f"1 {LOOP}4 17 3 G1"),
     ("small_fix", {}, "1 7 9 10 G3 11 10 G4"),
 ]
