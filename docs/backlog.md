@@ -1217,7 +1217,8 @@ Errors and special cases of it:
   wait an hour for a few changed places.
 - What a task has built isn't called "not built" when the documents are corrected after it.
 
-Checked: all 2,605 tests of the factory pass on Linux. The nine real decisions of the paid-listings
+Checked: the tests of the factory pass on GitHub's Linux machines (2,601 passed, 6 skipped there,
+none failed). The nine real decisions of the paid-listings
 set as questions in the app, in Chrome, on computer and phone size: each fits the screen, and what
 the app sent was read back exactly as it was chosen. The approval screens of Gate 2 and Gate 4 with
 the 33 real additions, in Chrome on computer size.
