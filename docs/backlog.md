@@ -865,6 +865,27 @@ The second journey (run 53163457298) was cut off by the same limit, after 16 ste
 also before Gate 1. Its records are kept. So no journey has reached a milestone yet, and what
 happens from Gate 1 on is shown only by program tests.
 
+**Fifth part, 2 January: master came in, and with it the Design Writer.** It writes the four design
+documents before Gate 2 (step 13a). Put together as they were, the two would have broken each other.
+Now:
+
+- **One set of the four documents for a product,** as of everything else. They are written once,
+  with the design of what all milestones share, and each milestone brings them up to date. The
+  versions go on from run to run: 1.0 when you approved them, 1.1 with M1, and so on.
+- **Every promise of the documents has its milestone.** The list of what they add to the design
+  has a last column, "Milestone". A milestone's Task Planner gives a place to its own lines, and a
+  program refuses a plan with a line of another milestone, and a line without a milestone.
+- **The checks know the whole product.** Before, each milestone's documents would have come back,
+  because they name requirements that the milestone itself doesn't have.
+- **Gate 2 of a milestone stops for you when the documents ask for a new decision,** also if the
+  design itself didn't change. A decision that you have seen before doesn't stop it again.
+- **M1, M2 and so on mean the product's milestones only.** The Design Writer used the same numbers
+  for the steps inside one release.
+- **A product whose run is finished can still get its documents** (`/documents`), and they become
+  the product's.
+
+Checked: 2,600 program tests in Docker and 158 screen tests after the merge, and the build.
+
 Weak points and not done:
 
 - The architect's test set `cases` fails by itself: three times now, each time with other

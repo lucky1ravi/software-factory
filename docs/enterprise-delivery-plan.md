@@ -364,6 +364,7 @@ guess. While there are too few finished runs, it says "no estimate yet".
 | Product Analyst (2), Spec Critic (3) | Take the milestone's approved requirements as they are, and sharpen them in the product's one requirements document. Ask only what is new. Change nothing that you approved without showing it |
 | Prototype Builder (4), Design Reviewer (17) | There is one prototype, of the whole product. A milestone adds new or changed screens to it, and draws nothing again that stands |
 | Architect (5), Security Reviewer (6) | The architecture of the whole product is decided once, before the first milestone: what all milestones share. A milestone adds the details of its part to the same document, and says what it changes in the whole |
+| Design Writer (20) | Writes the four design documents once, for the whole product, before Gate 2. A milestone brings the same four up to date, and every addition in them names the milestone that builds it |
 | Test Designer (7), Task Planner (8) | Cut the milestone into tasks. This is where the small slices are made |
 | Builder (9), Verifier (10) | As today, task by task |
 | Release Engineer (11) | Releases the milestone. One approval for production per milestone |
@@ -373,8 +374,8 @@ guess. While there are too few finished runs, it says "no estimate yet".
 ## One set of documents, and a tracker
 
 No milestone gets documents of its own. The requirements, the prototype, the product plan, the
-architecture and solution, the threats, the test plan and the description of the product as it
-is today each exist **once for the product**. A milestone starts from them as they are that day
+architecture and solution, the four design documents, the threats, the test plan and the
+description of the product as it is today each exist **once for the product**. A milestone starts from them as they are that day
 and writes its changes back, as the understanding gets better. At a gate you see what changed,
 not the whole document again.
 
@@ -788,7 +789,8 @@ Agents: 12, a program. State: not started.
   - What you answer or decide during the build reaches them in the same run, and Gate 4 shows what
     changed in them since Gate 2.
   - There is one set for each product, kept with the product. The next request changes that set,
-    and the document's history says which request changed what.
+    and the document's history says which request changed what. Step 5 already does this for a
+    product in milestones.
   - A program compares them with the code: a table or a call that is only in one of the two stops
     the release.
 - **Done when:** you put them next to a set that you consider good, and accept them.
