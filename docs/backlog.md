@@ -912,9 +912,10 @@ It also showed four faults that no program test had found. All are corrected:
 - **A part that has to wait was written out of the requirement,** such as the deposit that comes with
   M2. Now it stays, with a line that says which milestone builds it, and that milestone is told.
 
-The new checks were tried on the journey's real files: they find all of this, and accept the approved
-prototype and design. 2,642 program tests pass, with pull request 265 in it. The browser now looks at up to 120 screens of a
-prototype, because this product's needed all 80 that were possible.
+The new checks were tried on the journey's real files. They find all of this. They accept the approved
+prototype, and the approved design except for one point, which came from my mixing the files of two
+runs for this trial. 2,642 program tests pass, with pull request 265 in it. The browser now looks at
+up to 120 screens of a prototype, because this product's needed all 80 that were possible.
 
 Weak points and not done:
 
